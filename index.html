@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta name="campaign-layout" content="landscape">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#090f1d">
@@ -196,69 +197,9 @@ button{outline-offset:2px;-webkit-touch-callout:none}
 .tactile #stage h1,.tactile #stage b{font-size:max(12px,calc(1.7 * var(--unit)))}
 .tactile #goal,.tactile #life{font-size:max(10px,calc(1.4 * var(--unit)))}
 .tactile #bonus{font-size:max(10px,calc(1.15 * var(--unit)))}
-#game.wide #startScreen{padding-top:65.2vh;padding-top:65.2dvh}
-#game.wide.home #best{bottom:1%}
-#rotateView{display:none}
 #game.sideways{flex:none;transform:rotate(90deg);--left:max(env(safe-area-inset-top),8px);--right:max(env(safe-area-inset-bottom),8px);--bottom:0px}
 #game.sideways #tools{top:calc(1.3 * var(--unit))}
 #game.sideways.home #startScreen{padding-top:var(--wideTop)}
-#game.tactile.vertical.home #rotateView,#game.sideways.home #rotateView{display:flex;gap:6px;position:absolute;top:calc(0px - var(--startTop) + max(calc(3.5 * var(--unit)),env(safe-area-inset-top)));left:calc(3.5 * var(--unit));padding:0 10px;height:calc(9 * var(--unit));font-size:calc(3.28 * var(--unit));background:#09152ad9;border:1px solid #fff;border-radius:20px;color:#fff}
-#game.sideways.home #rotateView{top:calc(1.3 * var(--unit));left:var(--left);height:34px;font-size:14px}
-#game.vertical{background:radial-gradient(ellipse at 50% 40%,#1e4676,#0d1a31 68%,#060f24)}
-#game.vertical:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(116deg,transparent 0 14px,#6bbdff09 14px 16px);pointer-events:none}
-.vertical #field{top:var(--sceneTop);height:var(--sceneH);box-shadow:0 -2px 0 #8acaff55,0 3px 0 #060e21;z-index:0}
-.vertical #hud{background:linear-gradient(#0e203a 0%,transparent 15%,transparent 69%,#05132766)}
-.vertical #tools{top:max(calc(3.5 * var(--unit)),env(safe-area-inset-top));gap:calc(1.5 * var(--unit));right:calc(3 * var(--unit))}
-.vertical .tool,.vertical .close{width:calc(9 * var(--unit));height:calc(9 * var(--unit));border-width:calc(.4 * var(--unit))}
-.vertical #hpWrap{top:max(calc(3.5 * var(--unit)),env(safe-area-inset-top));left:calc(4 * var(--unit));width:calc(53 * var(--unit));height:calc(12 * var(--unit))}
-.vertical #portrait{height:calc(12 * var(--unit));border-width:calc(.5 * var(--unit))}
-.vertical .health{width:calc(41 * var(--unit))}
-.vertical .health header{font-size:calc(3.4 * var(--unit));line-height:1.4}
-.vertical .health header small{font-size:calc(2.5 * var(--unit))}
-.vertical #life{font-size:calc(2.95 * var(--unit))}
-.vertical .track{height:calc(3.4 * var(--unit));border-width:calc(.48 * var(--unit))}
-.vertical #guardbar{height:calc(1.48 * var(--unit));border-width:calc(.3 * var(--unit))}
-.vertical #bonus{display:none}
-.vertical #stage{top:calc(var(--sceneTop) + calc(2.3 * var(--unit)));display:flex;align-items:center;gap:calc(1.6 * var(--unit));width:100%;padding-left:calc(4 * var(--unit))}
-.vertical #stage h1,.vertical #stage b{font-size:calc(3.2 * var(--unit))}
-.vertical #goal{font-size:calc(2.85 * var(--unit))}
-.vertical #score{top:calc(var(--sceneTop) + calc(3.2 * var(--unit)));right:calc(4 * var(--unit));font-size:calc(2.8 * var(--unit))}
-.vertical #score b{font-size:calc(4 * var(--unit))}
-.vertical #controls{--base:calc(var(--bottom) + var(--padbase));--end:calc(8 * var(--ctrl))}
-.vertical #stick{left:calc(var(--left) + calc(133 * var(--ctrl)));bottom:calc(var(--base) + calc(201 * var(--ctrl)));width:calc(220 * var(--ctrl));height:calc(220 * var(--ctrl))}
-.vertical #stickzone{right:56%;top:49%}
-.vertical #moveset button[data-press=j]{--x:calc(132 * var(--ctrl));--y:calc(154 * var(--ctrl))}
-.vertical #moveset button[data-press=g]{--x:calc(307 * var(--ctrl));--y:calc(91 * var(--ctrl))}
-.vertical #moveset button[data-press=i]{--x:calc(321 * var(--ctrl));--y:calc(239 * var(--ctrl))}
-.vertical #moveset button[data-press=k]{--x:calc(229 * var(--ctrl));--y:calc(358 * var(--ctrl))}
-.vertical #moveset button[data-press=u]{--x:calc(87 * var(--ctrl));--y:calc(351 * var(--ctrl))}
-.vertical #moveset button[data-press=l]{--x:calc(455 * var(--ctrl));--y:calc(113 * var(--ctrl))}
-.vertical #moveset button[data-press=w]{left:calc(var(--left) + calc(300 * var(--ctrl)));--y:calc(353 * var(--ctrl))}
-.vertical #moveset button[data-press=o]{--x:calc(595 * var(--ctrl));--y:calc(432 * var(--ctrl))}
-.vertical #moveset .label{font-size:calc(22 * var(--ctrl))}
-.vertical.home #field{top:var(--posterTop);height:var(--posterH)}
-.vertical.home #startScreen{padding:0;top:var(--startTop);right:0;bottom:auto;left:0;height:auto;gap:min(calc(3.8 * var(--unit)),1.7vh);display:flex;flex-wrap:wrap;flex-direction:row;justify-content:center}
-.vertical.home #start{width:calc(64 * var(--unit));margin:0 calc(14 * var(--unit)) calc(1.7 * var(--unit));height:min(calc(14 * var(--unit)),8.5vh);font-size:min(calc(6.3 * var(--unit)),4.5vh);border-width:calc(.76 * var(--unit));box-shadow:0 calc(.9 * var(--unit)) var(--red),0 calc(1.7 * var(--unit)) var(--ink)}
-.vertical.home #guide,.vertical.home #resumeRun{font-size:min(calc(4.2 * var(--unit)),3.4vh);padding:calc(1.4 * var(--unit)) calc(4 * var(--unit));min-height:min(calc(10.5 * var(--unit)),7.3vh);position:static;border:calc(.35 * var(--unit)) solid #e2e8ff;order:2}
-.vertical.home #resumeRun{order:1}
-.vertical.home #best{font-size:min(calc(3.1 * var(--unit)),2.65vh);position:static;order:3;width:100%;text-align:center}
-.vertical #card,.vertical #card.manual,.vertical #card.pick,.vertical.tactile #card:not(.manual){width:calc(91 * var(--unit));padding:calc(5 * var(--unit)) calc(4 * var(--unit)) calc(6 * var(--unit));border-width:calc(.78 * var(--unit));box-shadow:0 0 0 calc(.38 * var(--unit)) white,calc(1.6 * var(--unit)) calc(1.8 * var(--unit)) #060e19,calc(2.6 * var(--unit)) calc(2.8 * var(--unit)) var(--gold)}
-.vertical #card h2,.vertical #card.manual h2{font-size:calc(7.6 * var(--unit));margin:calc(2 * var(--unit)) auto calc(2.8 * var(--unit))}
-.vertical #card .kicker,.vertical #card p,.vertical #card.manual p{font-size:calc(3.6 * var(--unit))}
-.vertical #card .sm{font-size:calc(3.25 * var(--unit))}
-.vertical #card .big,.vertical #card.manual .big{height:calc(11 * var(--unit));min-width:calc(48 * var(--unit));font-size:calc(4.8 * var(--unit));margin:calc(4 * var(--unit)) auto calc(1 * var(--unit));border-width:calc(.65 * var(--unit))}
-.vertical #card .actions,.vertical #card .perks{gap:calc(2.2 * var(--unit));margin-top:calc(5 * var(--unit))}
-.vertical #card .sub{font-size:calc(3.3 * var(--unit));padding:calc(2 * var(--unit))}
-.vertical #card .result{font-size:calc(3.1 * var(--unit));padding-block:calc(2 * var(--unit));margin:calc(3 * var(--unit)) 0 calc(4 * var(--unit))}
-.vertical #card .result b{font-size:calc(5.55 * var(--unit))}
-.vertical #card .perks button{font-size:calc(4.3 * var(--unit));padding:calc(3 * var(--unit)) calc(1.6 * var(--unit));line-height:1.35;gap:calc(1.6 * var(--unit))}
-.vertical #card .perks span{font-size:calc(3.3 * var(--unit))}
-.vertical #card .hints{gap:calc(1.1 * var(--unit));grid-template-columns:1fr;margin:calc(3 * var(--unit)) auto}
-.vertical #card .tips{gap:calc(2.3 * var(--unit));line-height:1.25;padding:calc(.7 * var(--unit)) calc(.6 * var(--unit))}
-.vertical #card .tips b{font-size:calc(3.5 * var(--unit))}
-.vertical #card .tips .art{width:calc(7.8 * var(--unit));height:calc(7.8 * var(--unit))}
-.vertical #card .tips span{font-size:calc(3.05 * var(--unit))}
-.vertical #card .close{right:calc(1.8 * var(--unit));top:calc(1.8 * var(--unit));width:calc(7.5 * var(--unit));height:calc(7.5 * var(--unit))}
 #card .tips .art{background-size:200% 200%;background-position:var(--pos);background-image:var(--sheet)}
 @media(max-height:360px) and (orientation:landscape){#game #card.manual .big{height:32px}#game #guide{min-height:28px}}
 
@@ -266,12 +207,19 @@ button{outline-offset:2px;-webkit-touch-callout:none}
 #choice #start,#choice #versus{width:calc(22 * var(--unit));min-width:0;padding:0;letter-spacing:.04em;height:max(40px,calc(5.9 * var(--unit)));font-size:max(17px,calc(2.3 * var(--unit)));white-space:nowrap;color:var(--ink);text-decoration:none}
 #choice #versus{background:linear-gradient(165deg,#b3fcff,#55e5ff 50%,#26a4ff);box-shadow:inset 0 2px #dbfbff,0 3px #2954ff,0 6px var(--ink);display:flex;align-items:center;justify-content:center;position:relative}
 #choice #versus svg{width:1em;height:1em;fill:currentColor}
-#game.vertical.home #choice{width:100%;flex-direction:column;gap:min(3.8vw,1.85vh)}
-#game.vertical.home #choice #start,#game.vertical.home #choice #versus{width:min(65vw,36vh);height:min(13vw,6.4vh);margin:0;font-size:min(6vw,3.4vh)}
-#game.vertical.home #startScreen{top:66%;gap:min(3.6vw,1.8vh);--startTop:66dvh}
-#game.tactile.vertical.home #rotateView{top:calc(-66vh + max(3.5vw,env(safe-area-inset-top)));top:calc(-66dvh + max(3.5vw,env(safe-area-inset-top)))}
-#game:not(.vertical).home #best{bottom:1.6%;left:3%;text-align:left}
-#game:not(.vertical).home #guide{margin-top:3px}
+#game.home #best{bottom:1.6%;left:3%;text-align:left}
+#game.home #guide{margin-top:3px}
+
+#game.home #startScreen{padding-top:var(--wideTop)}
+#card .close{z-index:2}
+@media (orientation:portrait){
+ #loader{top:50%;left:50%;right:auto;bottom:auto;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+@media (max-height:360px),(max-width:360px){
+ #game #card.manual .big{height:32px}
+ #game #guide{min-height:28px}
+ #game.home #choice button,#game.home #choice a{min-width:111px;font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -280,7 +228,7 @@ button{outline-offset:2px;-webkit-touch-callout:none}
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
     <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
-    <button id="rotateView"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M18.5 10.5v3"/></svg><span>切换横屏</span></button>
+
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>
   </section>
@@ -340,9 +288,8 @@ const moves=[
  {id:'w',name:'跳跃',alt:1,pos:'100% 100%',cd:0,desc:'跃过地面攻击与飞来的辣汤弹'}
 ];
 const arrowSvg='';
-let vertical=false,touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
+const vertical=false;let touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
 let sideways=false;
-$('#rotateView').onclick=()=>{sideways=!sideways;resetKeys();resize()};
 let checkpoint=null,parries=0,shieldFlash=0,worldX=1;
 const closeBtn='<button class="close" data-cmd="back" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>';
 const markup=(command,label,cls='big')=>'<button class="'+cls+'" data-cmd="'+command+'">'+label+(cls==='big'?arrowSvg:'')+'</button>';
@@ -1284,26 +1231,19 @@ function fitCard(){
 }
 function resize(){
  let vw=Math.max(1,Math.round((window.visualViewport||{}).width||innerWidth||document.documentElement.clientWidth||360)),vh=Math.max(1,Math.round((window.visualViewport||{}).height||innerHeight||document.documentElement.clientHeight||640));
- if(vw>=vh&&sideways){sideways=false;resetKeys()}
+ const turned = vw < vh;
+ if(turned!==sideways){sideways=turned;resetKeys()}
  if(sideways){const temp=vh;vh=vw;vw=temp}
  game.classList.toggle('sideways',sideways);
- $('#rotateView span').textContent=sideways?'切换竖屏':'切换横屏';
- const was=vertical;vertical=vw/vh<1.18;
  const home=game.classList.contains('home');
- const width=vertical?Math.min(vw,vh*.88):Math.min(vw,vh*(touch?2.46:1.94));
- const height=vertical?vh:Math.min(vh,width*.64);
- const unit=vertical?width/100:Math.min(width/100,height/53.1);
- const ctrl=vertical?Math.min(width/768,height/1320):Math.min(width/1250,height/712);
- game.classList.toggle('vertical',vertical);game.classList.toggle('tactile',touch);
- game.classList.toggle('wide',!vertical&&width/height>1.88);
+ const width=Math.min(vw,vh*(touch?2.46:1.94)),height=Math.min(vh,width*.64);
+ const unit=Math.min(width/100,height/53.1),ctrl=Math.min(width/1250,height/712);
+ game.classList.toggle('tactile',touch);
  game.style.width=width+'px';game.style.height=height+'px';
- game.style.setProperty('--wideTop',height*.652+'px');
- const posterH=height,posterTop=0;
- const st=Math.min(width*.194,height*.122),sceneH=Math.min(width*.93,height*.57,Math.max(170,height-st-ctrl*505-18));
- const padbase=Math.max(8,(height-st-sceneH-ctrl*478)*.42);
- for(const [key,val] of Object.entries({unit,ctrl,posterH,posterTop,sceneH,sceneTop:st,startTop:height*.694,padbase}))game.style.setProperty('--'+key,val+'px');
- if(was!==vertical)resetKeys();
- const h=vertical?(home?posterH:sceneH):height;
+ game.style.setProperty('--unit',unit+'px');
+ game.style.setProperty('--ctrl',ctrl+'px');
+ game.style.setProperty('--wideTop',Math.min(height*.652,height-88)+'px');
+ const h=height;
  const dpr=Math.min(window.devicePixelRatio||1,2,1800/width,1350/h);
  const wpx=Math.round(width*dpr),hpx=Math.round(h*dpr);
  if(wpx!==canvas.width||hpx!==canvas.height){canvas.width=wpx;canvas.height=hpx}

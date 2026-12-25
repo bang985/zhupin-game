@@ -25,11 +25,23 @@ function enableSound(){try{if(!snd)snd=new(window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',enableSound,true);
 function toast(t){clearTimeout(timerMsg);$('#toast').textContent=t;$('#toast').hidden=false;timerMsg=setTimeout(()=>$('#toast').hidden=true,2350)}
 function modal(content,fn){
- $('#dialog').innerHTML=content;$('#overlay').hidden=false;
+ $('#dialog').innerHTML=content;$('#dialog').scrollTop=0;$('#overlay').hidden=false;
  $('#dialog').onclick=e=>{const el=e.target.closest('[data-do]');if(!el)return;const cmd=el.dataset.do;if(cmd==='copy')return copyInvite();closeModal();if(fn)fn(cmd)}
 }
 function closeModal(){$('#overlay').hidden=true;$('#dialog').innerHTML=''}
 const action=(k,t,main=false)=>'<button class="'+(main?'hot':'lite')+'" data-do="'+k+'">'+t+'</button>';
+let backup=false;
+$('#more').onclick=()=>{
+ modal('<h3>连接设置</h3><p>默认与好友直连，会向对手共享网络地址。只把邀请发给熟人。</p><label id="line"><input id="relay" type="checkbox" '+(backup?'checked':'')+'>下次建房使用备用线路</label><p>直连失败时，房主可改用备用线路建房。对局数据经加密后由公共测试服务中转，延迟可能更高。</p>'+action('close','完成',true));
+ $('#relay').onchange=()=>{backup=$('#relay').checked;$('#create').textContent=backup?'创建备用房间':'创建房间'}
+};
+function openPicker(){
+ if(ready)return toast('取消准备后可以更换角色和秘卷');
+ if(room&&!game)$('#picker').hidden=false
+}
+$('#members').onclick=e=>{if(e.target.closest('#loadout'))openPicker()};
+$('#confirmPick').onclick=()=>{$('#picker').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
 $('#help').onclick=()=>modal('<h3>天台对决</h3><p>两人准备后开始。每局 60 秒，率先击倒对手获胜。时间到，血量高的一方赢，同血量平局。</p><p>左手摇杆可上下走位，右手按住普攻三连击。前两拳打中后能接技能。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。手机横握游玩，战斗中切后台会暂停。</p>'+action('ok','知道了',true));
 function skills(){
  const a=H[hero].skills[slot];$('#skillText').textContent=a.desc+(slot?' · '+a.cd+' 秒冷却':'');
@@ -55,7 +67,7 @@ const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
 function invite(){return location.origin+location.pathname+'#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
- modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,4)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
+ modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
 }
 async function copyInvite(){
  const url=invite();
@@ -65,13 +77,13 @@ async function copyInvite(){
  if(ok)toast('邀请链接已复制');else{modal('<h3>长按复制链接</h3><input readonly id="urlbox">'+action('close','关闭'));$('#urlbox').value=url;$('#urlbox').select()}}
 }
 $('#qr').onclick=showQR;$('#copy').onclick=copyInvite;
-$('#relay').onchange=()=>{$('#privacy').textContent=$('#relay').checked?'备用线路通过公共测试服务转发加密对局数据，可能有延迟。':'直连会与对手共享网络地址，请只邀请熟人。'};
-$('#create').onclick=()=>connect(roomCode($('#relay').checked),true);
-$('#join').onsubmit=e=>{e.preventDefault();const c=readCode($('#code').value);if(valid(c))connect(c,false);else $('#err').textContent='请输入以 D 或 R 开头的 8 位房间码'};
+$('#create').onclick=()=>connect(roomCode(backup),true);
+$('#join').onsubmit=e=>{e.preventDefault();const c=readCode($('#code').value);$('#code').blur();if(valid(c))connect(c,false);else $('#err').textContent='请输入以 D 或 R 开头的 8 位房间码'};
+$('#code').oninput=()=>{$('#err').textContent=''};
 $('#switchLink').onclick=()=>{
  if(!room)return;
- if(!me){leave();$('#relay').checked=true;$('#relay').onchange();connect(roomCode(true),true);toast('已新建备用房，请把新链接发给好友')}
- else {leave();$('#err').textContent='请让房主勾选「备用线路」重新建房，再用新房间码加入。'}
+ if(!me){leave();connect(roomCode(true),true);toast('已新建备用房，请把新链接发给好友')}
+ else {leave();$('#err').textContent='请让房主改用备用线路，再用新房间码加入'}
 };
 $('#leave').onclick=()=>leave();
 $('#ready').onclick=()=>{if(!room||!room.online||loading)return;ready=!ready;sync();updateRoom();if(!me)tryStart();sound('ok')};
@@ -85,31 +97,37 @@ function setStatus(a){
 }
 function updateRoom(){
  if(!room)return;
- $('#roomId').textContent=room.code;$('#inviteBar').hidden=me===1;
- $('#status').textContent=label||(op?'好友已入房':!room.online?'正在连接…':me?'正在加入房间…':'等待好友加入');
+ txt($('#roomId'),room.code);$('#inviteBar').hidden=me===1||!!op;
+ txt($('#status'),label||(op?'好友已入房':!room.online?'正在连接…':me?'正在加入房间…':'等待好友加入'));
  $('#status').classList.toggle('online',!!op);
- $('#switchLink').hidden=room.relay||!!op||clock()-started<8200;
+ $('#switchLink').hidden=room.relay||!!op||clock()-started<8200||(!me&&room.online&&clock()-started<30000);
  $('#ready').disabled=loading||!room.online||!!me&&!op;
- $('#ready').textContent=loading?'载入角色…':ready?'取消准备':'准备';
+ txt($('#ready'),loading?'载入角色…':ready?'取消准备':'准备');
  const labels=[{hero,seal,ready},op];if(me)labels.reverse();
- const html=labels.map((p,i)=>'<div class="member team'+i+'"><b>'+(i?'2P':'1P')+'</b><span>'+(p?H[p.hero].name+' · '+S[p.seal].name:'等待加入')+(me===i?'（我）':'')+'</span><strong>'+(p?p.ready?'已准备':'未准备':'')+'</strong></div>').join('');
- if($('#members').innerHTML!==html)$('#members').innerHTML=html;
- $('#waitText').textContent=(room.relay?'备用线路':'好友直连')+' · '+(ready?'等待对方准备':'准备后请留在此页面')
+ const html=labels.map((p,i)=>{
+  if(!p)return '';
+  const mine=i===me;
+  const name='<span><b>'+(mine?'我':(i+1)+'P')+'</b> '+H[p.hero].name+' · '+S[p.seal].name+'</span>';
+  const sub='<small>'+(p.ready?'已准备':mine?'更换角色与秘卷 ›':'未准备')+'</small>';
+  return mine?'<button id="loadout" class="member team'+i+'">'+name+sub+'</button>':'<div class="member team'+i+'">'+name+sub+'</div>'
+ }).join('');
+ if(lastMembers!==html){$('#members').innerHTML=html;lastMembers=html;paintLobby()}
 }
 function connect(c,host){
  if(room)return;
  mode='lobby';me=host?0:1;them=1-me;started=clock();lastPacket=started;
  if(!picked){hero=me;seal=me;slot=1;roster()}
  opId='';op=null;round=0;nonce=stamp();ready=false;label='';didEnd=false;rtt=0;
- $('#err').textContent='';$('#entry').hidden=true;$('#room').hidden=false;
+ $('#err').textContent='';$('#entry').hidden=true;$('#room').hidden=false;$('.back').hidden=true;$('#leave').hidden=false;
+ $('#code').blur();lastMembers='';
  const ref=room=duelLink(c,host,a=>{if(room===ref)setStatus(a)},(m,id)=>{if(room===ref)accept(m,id)});
  updateRoom();
- if(innerWidth<670)requestAnimationFrame(()=>$('.network').scrollIntoView({block:'nearest'}))
 }
-function hideGame(){closeModal();releaseAll();arena.hidden=true;$('#lobby').hidden=false;document.body.classList.remove('playing');mode='lobby';game=null;ready=false;paused=false;didEnd=false;updateRoom()}
+function hideGame(){closeModal();releaseAll();arena.hidden=true;$('#lobby').hidden=false;document.body.classList.remove('playing');mode='lobby';game=null;ready=false;paused=false;didEnd=false;updateRoom();paintLobby()}
 function leave(msg){
  if(room){const old=room;old.send({k:'bye'},opId);room=null;setTimeout(()=>old.close(),230)}
  hideGame();op=null;opId='';ready=false;label='';$('#room').hidden=true;$('#entry').hidden=false;$('#err').textContent=msg||'';
+ $('#picker').hidden=true;$('.back').hidden=false;$('#leave').hidden=true;$('#code').value='';paintLobby();
  if(location.hash)history.replaceState(null,'',location.pathname);
 }
 function sync(){
@@ -169,7 +187,7 @@ function tryStart(){
 }
 function begin(s,r){
  game=s;round=r;mode='match';ready=false;op.ready=false;paused=false;didEnd=false;stepLeft=0;lead=0;
- closeModal();$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
+ closeModal();$('#picker').hidden=true;$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
  pulses.fill(0);received.fill(0);other=zero();theirs=zero();frameNo=lastInput=0;releaseAll();
  hero=s.p[me].hero;seal=s.p[me].seal;
  setupHUD();resize();lastPacket=lastView=clock();sounds=null;draw();sound('charge');if(me){sendInput();sync()}
@@ -189,8 +207,89 @@ function finish(w){
  setTimeout(()=>{
  if(!game||round!==endRound||mode!=='match')return;
  modal('<small>第 '+round+' 局　·　'+(game.time<=0?'时间到':'击倒')+'</small><h3>'+txt+'</h3><p>剩余血量　'+H[game.p[0].hero].name+' '+game.p[0].hp+'　/　'+H[game.p[1].hero].name+' '+game.p[1].hp+'</p>'+action('again','再战一局',true)+'<div class="buttons">'+action('pick','更换角色')+action('leave','退出房间')+'</div>',cmd=>{
- if(cmd==='leave')return leave();hideGame();ready=cmd==='again';updateRoom();sync();tryStart()})
+ if(cmd==='leave')return leave();hideGame();ready=cmd==='again';updateRoom();sync();tryStart();if(cmd==='pick')openPicker()})
  },580)
+}
+
+const shell=$('#shell'),scene=$('#scene'),bg=scene.getContext('2d');
+let turned=false,designW=0,designH=0,lastMembers='',codeFocus=null;
+function paintLobby(){
+ if(!designW||game)return;
+ const w=designW,h=designH,scale=Math.min(w/844,h/390);
+ const d=Math.min(devicePixelRatio||1,2,2200/w);
+ scene.width=Math.round(w*d);scene.height=Math.round(h*d);
+ bg.setTransform(scene.width/w,0,0,scene.height/h,0,0);
+ const floor=room?.69:.77,mid=h*.5;
+ const stage=imgs.stages;
+ if(stage){
+  const sourceH=stage.height/1619;
+  bg.drawImage(stage,0,1080*sourceH,stage.width,536*sourceH,0,0,w,h)
+ }else{
+  const sky=bg.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#0d2459');sky.addColorStop(.6,'#c2688b');sky.addColorStop(1,'#10294d');bg.fillStyle=sky;bg.fillRect(0,0,w,h)
+ }
+ const cover=bg.createLinearGradient(0,0,w,0);
+ for(const [s,cl] of [[0,'#08276549'],[.20,'#040e2a39'],[.39,'#051437cc'],[.61,'#051437cc'],[.8,'#120e2639'],[1,'#4414284a']])cover.addColorStop(s,cl);
+ bg.fillStyle=cover;bg.fillRect(0,0,w,h);
+ const vignette=bg.createLinearGradient(0,0,0,h);
+ vignette.addColorStop(0,'#06112969');vignette.addColorStop(.58,'#06112900');vignette.addColorStop(1,'#060d24ce');bg.fillStyle=vignette;bg.fillRect(0,0,w,h);
+ const players=room?(me?[op,{hero}]:[{hero},op]):[{hero:0},{hero:1}];
+ const sprite=imgs.sprites;
+ if(!sprite)return;
+ const unit=sprite.width/1774,v=sprite.height/887;
+ for(let i=0;i<2;i++){
+  const p=players[i],model=p?p.hero:i;
+  const x=w*(i?.798:.202),y=mid+(floor-.5)*390*scale;
+  const h0=scale*(room?191:210);
+  bg.save();
+  bg.translate(x,y);
+  const light=bg.createRadialGradient(0,-h0*.38,0,0,-h0*.34,h0*.77);
+  light.addColorStop(0,i?'#fc41248c':'#00afffb5');light.addColorStop(1,'rgba(8,18,39,0)');bg.fillStyle=light;bg.fillRect(-h0,-h0*1.16,h0*2,1.6*h0);
+  bg.beginPath();bg.ellipse(0,3*scale,h0*.42,h0*.066,0,0,Math.PI*2);bg.fillStyle='#03081cbf';bg.fill();bg.strokeStyle=i?'#ff7957':'#70ebff';bg.lineWidth=1.5*scale;bg.stroke();
+  const [sx,sy,sw,sh,px,py]=model?[81,446,256,441,208,880]:[28,6,333,431,197,431];
+  const k=h0/sh;
+  bg.scale(k*(model===i?1:-1),k);
+  if(!p)bg.globalAlpha=.24;
+  bg.drawImage(sprite,sx*unit,sy*v,sw*unit,sh*v,sx-px,sy-py,sw,sh);
+  bg.restore()
+ }
+}
+function point(x,y){
+ const box=shell.getBoundingClientRect();
+ return turned?{x:y-box.top,y:box.right-x}:{x:x-box.left,y:y-box.top}
+}
+function localBox(el){
+ const r=el.getBoundingClientRect();
+ const a=point(r.left,r.top),b=point(r.right,r.bottom);
+ return {left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y)}
+}
+function resize(){
+ const viewport=window.visualViewport;
+ const w=Math.round(viewport&&viewport.width||innerWidth),h=Math.round(viewport&&viewport.height||innerHeight);
+ if(!w||!h)return;
+ const typing=codeFocus&&!room&&document.activeElement===$('#code')&&h<codeFocus.h*.82&&Math.abs(w-codeFocus.w)<90;
+ turned=typing?codeFocus.turned:h>w;
+ designW=turned?h:w;designH=turned?w:h;
+ const unit=Math.min(designW/844,designH/390);
+ shell.classList.toggle('turned',turned);shell.classList.toggle('typing',!!typing);
+ shell.style.width=designW+'px';shell.style.height=designH+'px';
+ shell.style.left=(w*.5+(viewport?viewport.offsetLeft:0))+'px';
+ shell.style.top=(h*.5+(viewport?viewport.offsetTop:0))+'px';
+ shell.style.setProperty('--s',unit+'px');
+ shell.style.setProperty('--space',designH+'px');
+ if(!game){paintLobby();return}
+ const ah=Math.min(designH,designW*.65);
+ arena.style.height=ah+'px';arena.style.setProperty('--u',Math.min(designW/1280,ah/670)+'px');
+ const factor=Math.min(devicePixelRatio||1,2,1900/designW);
+ canvas.width=Math.max(1,Math.round(canvas.clientWidth*factor));canvas.height=Math.max(1,Math.round(canvas.clientHeight*factor));
+ ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);ctx.lineJoin='round';ctx.lineCap='round';releaseAll()
+}
+$('#code').onfocus=()=>{codeFocus={turned,h:innerHeight,w:innerWidth}};
+$('#code').onblur=()=>{codeFocus=null;requestAnimationFrame(resize)};
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,220));
+if(window.visualViewport){
+ visualViewport.addEventListener('resize',resize);
+ visualViewport.addEventListener('scroll',()=>{if(codeFocus)resize()})
 }
 
 const physical=new Set(),fingers=new Map(),tap=zero(),keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO'];
@@ -221,17 +320,19 @@ function down(id,x,y,element){
   const k=Number(el.dataset.attack);el.classList.add('pressed');fingers.set(id,k);press(k);return true
  }
  if(!element.closest('#joypad')||joy.id!==null)return false;
- const rect=stickBtn.getBoundingClientRect(),zone=$('#joypad').getBoundingClientRect(),r=rect.width/2;
+ const touch=point(x,y);
+ const rect=localBox(stickBtn),zone=localBox($('#joypad')),r=rect.width/2;
  let cx=rect.left+r,cy=rect.top+r;
- if(Math.hypot(x-cx,y-cy)>r*1.1){
-  cx=Math.max(zone.left+r,Math.min(zone.right-r,x));cy=Math.max(zone.top+r,Math.min(zone.bottom-r,y));
+ if(Math.hypot(touch.x-cx,touch.y-cy)>r*1.1){
+  cx=Math.max(zone.left+r,Math.min(zone.right-r,touch.x));cy=Math.max(zone.top+r,Math.min(zone.bottom-r,touch.y));
   stickBtn.style.left=(cx-zone.left)+'px';stickBtn.style.top=(cy-zone.top)+'px'
  }
  joy={id,cx,cy,r:r*.65,x:0,y:0};drag(id,x,y);return true
 }
 function drag(id,x,y){
  if(id!==joy.id)return;
- const dx=x-joy.cx,dy=y-joy.cy,d=Math.max(.01,Math.hypot(dx,dy)),a=Math.max(0,Math.min(1,(d/joy.r-.11)/.89));
+ const touch=point(x,y);
+ const dx=touch.x-joy.cx,dy=touch.y-joy.cy,d=Math.max(.01,Math.hypot(dx,dy)),a=Math.max(0,Math.min(1,(d/joy.r-.11)/.89));
  joy.x=dx*a/d;joy.y=dy*a/d;
  stickBtn.firstElementChild.style.transform='translate('+joy.x*joy.r+'px,'+joy.y*joy.r+'px)';
  if(me&&clock()-lastMove>(room&&room.relay?85:28)){lastMove=clock();sendInput()}
@@ -279,18 +380,6 @@ function setupHUD(){
  barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states')}));
  $('#callout').hidden=true;$('#hint').hidden=true;oldTimer=0
 }
-function resize(){
- const v=window.visualViewport;const w=Math.round(v&&v.width||innerWidth),h=Math.round(v&&v.height||innerHeight);
- const vert=w/h<1.16;
- arena.classList.toggle('tall',vert);
- const u=vert?Math.min(w/690,h/1100):Math.min(w/1280,h/670);
- arena.style.setProperty('--u',u+'px');arena.style.setProperty('--scene',vert?Math.min(h-u*425,w*1.05,h*.63)+'px':h+'px');
- if(!game)return;
- const pixel=Math.min(devicePixelRatio||1,2,1900/Math.max(1,w));
- canvas.width=Math.max(1,Math.round(canvas.clientWidth*pixel));canvas.height=Math.max(1,Math.round(canvas.clientHeight*pixel));
- ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);ctx.lineJoin='round';ctx.lineCap='round';releaseAll()
-}
-window.addEventListener('resize',resize);if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 function txt(el,value){if(el.textContent!==value)el.textContent=value}
 function draw(){
  if(!game)return;
@@ -364,7 +453,7 @@ setInterval(()=>{
 window.duelInfo=()=>JSON.parse(JSON.stringify({mode,me,game,paused,round,ready,op}));
 function imageFile(key){
  return new Promise(resolve=>{
-  const im=new Image();let tries=0;im.onload=()=>{imgs[key]=im;resolve()};
+  const im=new Image();let tries=0;im.onload=()=>{imgs[key]=im;paintLobby();resolve()};
   im.onerror=()=>{if(!tries++)im.src='../'+key+'-6.webp?retry=1';else resolve()};
   im.src='../'+key+'-6.webp'
  })
@@ -374,7 +463,7 @@ function boot(){
  document.addEventListener('DOMContentLoaded',()=>{
   if(!window.gamePreviews)return;
   for(const k of ['sprites','stages']){
-   const preview=new Image();preview.onload=()=>{if(!imgs[k])imgs[k]=preview};
+   const preview=new Image();preview.onload=()=>{if(!imgs[k]){imgs[k]=preview;paintLobby()}};
    preview.src=window.gamePreviews[k]
   }
  });
