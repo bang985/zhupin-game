@@ -10,6 +10,9 @@
     soup:   ['#620634','#bb1230','#ff5806','#ffb114','#fe4b0c','#9c0523'],
     hook:   ['#5e102d','#df4721','#ffb213','#ffff9b','#ffe032','#e56c13'],
     pot:    ['#4c092b','#b60039','#ff5003','#ffd745','#ff4a28','#b00720'],
+    dumbbell:['#230f5d','#6525c8','#af64ff','#efcfff','#deeaff','#7688ce'],
+    drive:  ['#4f0f5b','#b9299d','#ff7957','#ffdb7b','#ffdc81','#ec383e'],
+    vortex: ['#150840','#3726a3','#9b37ff','#a1f9ff','#c0fbff','#4489fb'],
     armor:  ['#512409','#ab4714','#eaa21e','#fff188','#ffe368','#e36f06'],
     scatter:['#291066','#6510bb','#c246fc','#9cfbff','#ebffff','#4f48ed'],
     sub:    ['#450656','#ac006b','#fa26a2','#ff9bcc','#fffaff','#fd58b6'],
@@ -96,6 +99,34 @@
           path('M21 44C22 36 73 34 75 44Q48 57 21 44Z','#e93309')+
           dot(35,43,4,'#ffe369')+dot(62,42,4,'#ffe369')+line('M27 39L34 40M48 48L54 44','#afec4a',3.5)+
           line('M33 32C20 25 41 23 33 15M48 39C32 28 57 21 49 11M62 31C54 26 67 22 63 17','#fffde2',4.5)+star(71,52,8);
+        break;
+      case 'dumbbell': {
+        const plates=face('M10 31H20V58H10L7 53V36Z','#7364b2')+
+          face('M21 22H30L34 27V62L30 67H21L17 62V27Z')+
+          path('M20 37H31V59L28 63H23L20 59Z','#494586')+
+          line('M24 28H27M12 37V41',white,3);
+        icon=path('M5 78L29 58 25 75 45 58 40 75 84 61 66 76 90 73 59 85 28 84Z','#ffbb23')+
+          '<g transform="rotate(-33 48 45)">'+face('M26 38H70V51H26Z')+
+          line('M34 42H62',white,2.4)+plates+'<g transform="translate(96 0) scale(-1 1)">'+plates+'</g></g>'+
+          star(52,19,10)+star(36,60,8);
+        break;
+      }
+      case 'drive':
+        icon=path('M0 36L46 31 27 38 51 40 11 48 34 48 0 65 33 56 7 79 49 65 36 81 82 60Z',light)+
+          '<g transform="rotate(-16 48 48)">'+
+          face('M30 33L44 32 60 23 79 24Q85 24 85 32V39L82 44 83 51 79 56 78 62 71 67 52 65 43 59 30 59Z')+
+          face('M55 42L62 34 82 34 80 43H67L62 52 52 54Z','#ffb34b',2.6)+
+          line('M81 53H67M76 61H65M45 33L50 53',dark,2.8)+
+          face('M26 31H40L43 62H28Z','#ffce60')+
+          line('M31 37L32 53M63 28L78 29',white,3.4)+'</g>'+
+          line('M6 47L34 40M13 68L40 56',white,3)+star(81,21,10);
+        break;
+      case 'vortex':
+        icon=face('M10 33C22 9 80 7 84 29C89 49 44 57 25 50C52 45 73 34 62 29C52 24 36 27 32 33L53 36C27 47 5 44 10 33Z')+
+          face('M7 43Q32 70 89 39C78 67 13 77 7 43Z','#cf92ff')+
+          face('M22 65Q48 71 73 56Q61 73 49 72L51 84Q38 74 22 65Z')+
+          line('M20 28Q39 13 67 21M28 59Q56 61 72 50',white,3.2)+
+          star(73,29,11)+star(20,55,7);
         break;
       case 'armor':
         icon=face('M48 9L61 17 80 22Q81 64 48 84Q15 64 16 22L34 17Z')+

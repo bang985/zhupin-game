@@ -14,6 +14,12 @@
       move('辣汤弹','泼出热汤，落地溅射伤害',3.5),
       move('拉面钩','甩出长面条，将对手拉至身前',5.4),
       move('沸腾锅','在对手脚下煮出一锅持续灼伤的辣汤',10)
+    ]},
+    { name:'健身房怪人', skills:[
+      move('普攻','按住打出三拳，末拳击退',.32),
+      {...move('拿哑铃砸！','高举哑铃砸向对手，震晕落点附近的敌人',4.6),short:'哑铃砸'},
+      move('猛冲拳','向前短冲，一拳将对手打出硬直',4.9),
+      move('铁腕旋风','移动中旋转挥拳，最多五击，末击震飞',10.8)
     ]}
   ];
   const seals = [
@@ -22,15 +28,15 @@
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
   const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot']];
-  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46};
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex']];
+  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,vortex:1.06};
   const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const bounded=x=>clip(x,115,1165);
   const lane=z=>clip(z,-64,64);
   const dec=(v,dt)=>v<=dt+1e-7?0:v-dt;
   const gap=(a,b)=>Math.hypot(a.x-b.x,(a.z-b.z)/.47);
   function player(pick,i){
-    const hero=pick&&pick.hero===1?1:0;
+    const hero=pick&&Number.isInteger(pick.hero)&&heroes[pick.hero]?pick.hero:0;
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     return {hero,seal,x:i?962:318,z:0,face:i?-1:1,hp:400,max:400,
       cd:[0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,
@@ -98,6 +104,7 @@
     p.cd[k]=k?heroes[p.hero].skills[k].cd:p.dur;
     if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
     if(a==='pot')effect(s,'warnPot',i,q,.49,182);
+    if(a==='dumbbell')effect(s,'warnBell',i,q,.55,132);
   }
   function drive(s,i,input,dt,hits){
     const p=s.p[i],q=s.p[1-i],keys=input.hit||[];
@@ -126,7 +133,7 @@
       else if(keys[0]&&!p.cd[0])begin(s,i,0);
     }
     const a=p.act,t=p.dur-p.swing;
-    const mobility=!a?1:a==='punch'?.60:a==='paper'||a==='soup'?.38:.0;
+    const mobility=!a?1:a==='punch'||a==='vortex'?.60:a==='paper'||a==='soup'?.38:.0;
     if(mobility&&Math.hypot(x,y)>.075){
       const step=dt*mobility*(p.speed?1.45:1);
       p.x=bounded(p.x+x*step*345);
@@ -155,6 +162,17 @@
         p.mark=1;hits.push({i,dmg:46,stun:.36,force:1320});
       }
     }
+    if(a==='drive'&&!p.mark&&t>=.066&&t<.29){
+      p.x=bounded(p.x+p.face*dt*1320);
+      if(Math.abs(p.x-q.x)<=135&&Math.abs(p.z-q.z)<=48&&(q.x-p.x)*p.face>-20){
+        p.mark=1;hits.push({i,dmg:39,stun:.35,force:260});
+      }
+    }
+    if(a==='vortex'&&p.mark<5&&t>=.12+p.mark*.19){
+      p.mark++;
+      const last=p.mark===5;
+      if(gap(p,q)<=230)hits.push({i,dmg:last?23:19,stun:last?.22:.09,force:last?1020:0});
+    }
   }
   function fly(s,dt,hits){
     s.shots=s.shots.filter(a=>{
@@ -177,6 +195,20 @@
     for(const e of s.fx){
       e.life=dec(e.life,dt);
       const i=e.owner,q=s.p[1-i];
+      if(e.type==='warnBell'){
+        const wielder=s.p[i];
+        if(!e.released){
+          // The swing can be interrupted before release. Afterwards the dumbbell flies independently.
+          if(wielder.act!=='dumbbell'){e.life=0;continue}
+          if(wielder.dur-wielder.swing>=.30-1e-6){
+            e.released=true;e.sx=wielder.x;e.sz=wielder.z;e.flight=e.life;
+          }
+        }
+        if(!e.life){
+          e.type='bellImpact';e.life=e.max=.43;
+          if(gap(q,e)<=e.r)hits.push({i,dmg:55,stun:.30,force:395});
+        }
+      }
       if(!e.life&&e.type==='warnBolt'){
         e.type='bolt';e.life=e.max=.39;
         if(gap(q,e)<e.r)hits.push({i,dmg:82,stun:.44,force:520});

@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   const TAU=Math.PI*2, ground=462, ink='#0b1028', white='#fffefa', lemon='#ffde4d';
-  const cyan='#74f7ff', hot='#ff6745', teams=[cyan,'#ff7957'];
+  const cyan='#74f7ff', hot='#ff6745', violet='#ce8cff', teams=[cyan,'#ff7957'];
   const clamp=(n,l=0,h=1)=>Math.max(l,Math.min(h,n));
   const atlas=[
     [[28,6,333,431,197,431],[452,21,391,415,658,428],[939,13,305,423,1081,429],[1290,17,484,421,1502,430]],
@@ -90,6 +90,12 @@
       }
     }
     function avatar(p,x,y,pose,lean,alpha){
+      if(p.hero===2){
+        if(!window.Gym||!loaded(images.gym))return;
+        c.save();c.translate(x,y);c.scale(stretch,1);
+        window.Gym.draw(c,images.gym,pose,0,0,size,p.face,lean,alpha);
+        c.restore();return
+      }
       const pic=images.sprites;
       if(!loaded(pic))return;
       const [sx,sy,w,h,cx,cy]=atlas[+p.hero][pose], scale=size/(p.hero?432:420);
@@ -98,9 +104,31 @@
       c.scale(scale*p.face*(p.hero?-1:1),scale);c.globalAlpha*=alpha;
       c.drawImage(pic,sx*a,sy*b,w*a,h*b,sx-cx,sy-cy,w,h);c.restore()
     }
+    function cyclone(x,y,q,front){
+      c.save();c.translate(x,y);c.globalAlpha=clamp(Math.min(q*8,(1-q)*7));
+      const theta=q*TAU*5;
+      for(let j=0;j<4;j++){
+        const r=207-j*14+10*Math.cos(theta+.6*j);
+        const line=[],inner=[];
+        for(let k=0;k<=28;k++){
+          const u=k/28, angle=(front?0:Math.PI)+u*Math.PI;
+          const dx=Math.cos(angle),dy=Math.sin(angle);
+          const h=-45-33*j+dy*29+13*Math.sin(theta+angle*2+j*1.41);
+          const width=Math.sin(u*Math.PI)*(13+7*Math.cos(theta+angle*3));
+          line.push(dx*r,h);inner.unshift(dx*(r-6),h+width);
+        }
+        poly(line.concat(inner),j%2?'#a755ffc4':'#7741f7c4');
+        poly(line,null,j%2?violet:'#f0e6ff',3.5,false);
+      }
+      if(front)for(let j=0;j<8;j++){
+        const phi=j*2.37+theta;
+        star(194*Math.cos(phi),-85+57*Math.sin(2*phi+j),6+j%3*4,4,j%2?lemon:white,phi)
+      }
+      c.restore()
+    }
     function fighter(p,i){
       const a=delta(p),act=p.act,dir=p.face,y=ground+p.z;
-      const charge=act==='rush'&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
+      const charge=(act==='rush'||act==='drive')&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
       let lean=0, pose=0, dx=0,dy=0;
       if(p.hp<=0){lean=-dir*1.21;dy=-8}
       else if(p.stun>0||act==='hurt'){lean=-dir*.115;dx=-6*dir}
@@ -108,7 +136,16 @@
         const force=Math.sin(clamp((a-.08)*1.35)*Math.PI);
         pose=a<.075||a>.92?0:3;
         lean=(force*.065-.023)*dir;dx=(force*15-4)*dir;
-        if(charge){pose=1;lean=dir*.22;dy=-6}
+        if(charge){pose=act==='drive'?3:1;lean=dir*.22;dy=-6}
+        if(act==='dumbbell'){
+          const phase=p.dur-p.swing;
+          const raised=phase<.30-1e-6;
+          pose=raised?4:phase<.73?5:0;
+          lean=dir*(raised?-.08:.035);
+          dx=dir*(raised?-8:11);
+          dy=raised?-6*Math.sin(phase*10):0
+        }
+        if(act==='vortex'){pose=3;lean=dir*.07;dx=0;dy=-8*Math.abs(Math.sin(5*TAU*a))}
       }else if(p.moving){
         const stride=t*5;pose=Math.floor(stride*2)%2+1;
         dy=-Math.abs(Math.sin(stride*TAU))*5
@@ -119,7 +156,7 @@
         c.save();c.translate(x,y-90);c.scale(dir,1);
         for(let j=0;j<8;j++){
           const y1=16*j-60;
-          poly([-120-(j*41+t*890)%118,y1,44,y1-4,68,y1,27,y1+3],j%2?'#44e8f5b0':'#faffff9e')
+          poly([-120-(j*41+t*890)%118,y1,44,y1-4,68,y1,27,y1+3],j%2?(act==='drive'?'#cc60ffbd':'#44e8f5b0'):'#faffff9e')
         }
         c.restore()
       }
@@ -130,7 +167,13 @@
           star(x+stretch*(72*Math.sin(j*9+q)),y-188*q,9*(1-q*.66),4,'#ffe477',q*4)
         }
       }
-      avatar(p,x,y+dy,pose,lean,p.inv>0?.72:1);
+      if(act==='vortex'){
+        cyclone(x,y,a,false);
+        const spin=Math.cos(5*TAU*a);
+        c.save();c.translate(x,y+dy);c.scale((spin<0?-1:1)*(.76+.24*Math.abs(spin)),1);
+        avatar(p,0,0,pose,lean,p.inv>0?.72:1);c.restore();
+        cyclone(x,y,a,true)
+      }else avatar(p,x,y+dy,pose,lean,p.inv>0?.72:1);
       if(p.armor>0||p.inv>0||p.safe>0){
         const glow=p.armor>0?'#ffcf48':p.safe>0?'#c7a6ff':cyan;
         for(let j=0;j<3;j++){
@@ -141,14 +184,15 @@
       if(attack&&a>.09&&a<.83){
         c.save();c.translate(x,y-112);c.scale(dir*stretch,1);
         if(act==='punch'){
-          const col=p.combo===3?lemon:p.hero?hot:cyan;
+          const col=p.combo===3?lemon:p.hero===2?violet:p.hero?hot:cyan;
           c.rotate((a-.42)*(p.combo===2?-2:2));
           c.globalAlpha=clamp((.83-a)*3);
           poly([3,-76,107,-42,154,-7,102,43,26,58,97,19,122,-6,86,-40],col+'cb');
           poly([47,-58,121,-30,158,-7,96,36,127,-6,106,-26],white)
         }else if(charge){
-          poly([27,-97,106,-42,153,16,44,106,98,14], '#28f3e8ca');
+          poly([27,-97,106,-42,153,16,44,106,98,14],act==='drive'?'#ce8cffd5':'#28f3e8ca');
           poly([46,-77,139,12,47,93,111,14],white)
+          if(act==='drive')star(126,5,52,7,lemon,t*6)
         }else if(act==='bolt'||act==='pot'){
           halo(95,-15,69,p.hero?'#fe5721':'#67ebff');
           star(95,-15,28,7,white,t*6)
@@ -162,7 +206,8 @@
       const status=p.armor>0?'霸体':p.safe>p.stun?'保护':p.speed>0?'疾风':p.stun>.25?'眩晕':'';
       const self=i===me, half=self?47:30;
       const bias=p.x<foe.x||p.x===foe.x&&i===0?-1:1;
-      const x=clamp(p.x+(prox?bias*46*stretch:0),half*stretch+10,1270-half*stretch);
+      const lifting=p.act==='dumbbell'&&p.dur-p.swing<.30-1e-6;
+      const x=clamp(p.x+(lifting?-p.face*127*stretch:prox?bias*46*stretch:0),half*stretch+10,1270-half*stretch);
       c.save();c.translate(x,ground+p.z-size-37+(calm?0:2*Math.sin(t*4+i)));c.scale(stretch,1);
       poly([-half+3,-16,half+4,-16,half-3,13,7,13,-1,23,-9,13,-half-4,13],teams[i],ink,3);
       type((i+1)+'P'+(self?' 我':''),0,0,21,ink,0);
@@ -221,7 +266,7 @@
           poly([x-12,y,x+6,y-h1,x+17,y],'#ff7521');poly([x-9,y,x+7,y-h1*.55,x+12,y],lemon)
         }
       }else{
-        const col=v.type==='warnPot'?'#ff6939':'#65eaff';
+        const col=v.type==='warnBell'?violet:v.type==='warnPot'?'#ff6939':'#65eaff';
         oval(0,0,r,h,'#ec342c54',white,3);
         oval(0,0,r*q,h*q,col+'66',col,4);
         for(let j=0;j<8;j++){
@@ -234,10 +279,58 @@
       }
       c.restore()
     }
+    function bell(x,y,angle,scale){
+      c.save();c.translate(x,y);c.scale(stretch*scale,scale);c.rotate(angle);
+      halo(0,0,124,'#a35aff');
+      poly([-57,-9,57,-9,57,9,-57,9],'#dbbdff',white,4);
+      poly([-41,-6,41,-6,41,-2,-41,-2],white);
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);
+        poly([29,-27,37,-36,51,-36,57,-26,57,26,51,36,37,36,29,27],'#9e40ffdc',white,4);
+        poly([34,-22,38,-32,49,-32,53,-22,53,18,34,18],violet);
+        poly([36,-25,39,-31,49,-31,50,-26],white);
+        poly([54,-22,61,-27,71,-27,75,-22,75,22,71,27,61,27,54,22],'#7d34eddd',white,4);
+        poly([58,-19,63,-24,69,-24,73,-19,73,-14,58,-14],violet);
+        poly([37,20,52,20,48,29,40,29],'#c28efa');
+        c.restore()
+      }
+      c.restore()
+    }
+    function bellTrail(v){
+      // The sprite slams its own weight down. Its glowing echo arcs to the marked spot.
+      const u=clamp(1-v.life/v.flight),start=v.sx+v.face*65*stretch;
+      const arc=u=>[start+(v.x-start)*u,ground+v.sz+(v.z-v.sz)*u-26-550*u*(1-u)];
+      if(u<.48){
+        const k=1-u/.48;
+        oval(start,ground+v.sz,124*(1-k),43*(1-k),null,violet,2+10*k);
+        star(start,ground+v.sz-9,84*k,8,white,u);
+      }
+      for(const d of [-1,0,1]){
+        const tail=[];
+        for(let j=0;j<=12;j++){
+          const [x,y]=arc(Math.max(0,u-.25+j/48));tail.push(x,y+d*17)
+        }
+        poly(tail,null,d?'#ba6dffad':'#ffe9ffbc',d?6:12,false)
+      }
+      const [x,y]=arc(u);
+      bell(x,y,(u*1.25-.25)*TAU*v.face,.67+.3*u)
+    }
     function effect(v){
       const r=v.r||130,a=clamp(v.life/v.max),q=1-a,owner=s.p[v.owner];
       c.save();c.translate(v.x,ground+v.z);c.globalAlpha=clamp(a*2.6);
-      if(v.type==='bolt'){
+      if(v.type==='bellImpact'){
+        const spread=1-a*a;
+        oval(0,0,r*spread,r*.47*spread,'#9d4bfe55',violet,11*a+2);
+        oval(0,0,r*spread*.85,r*.37*spread,null,white,5*a+2);
+        for(let j=0;j<11;j++){
+          const angle=j*TAU/11,dx=Math.cos(angle),dy=.46*Math.sin(angle),l=r*spread;
+          poly([dx*l*.34,dy*l*.34,dx*l*.68-7*dy,dy*l*.68+5*dx,dx*l,dy*l],ink);
+          const x=dx*l*.96,y=dy*l-(30+16*(j%4))*Math.sin(q*Math.PI);
+          poly([x-6,y+5,x-4,y-6,x+8,y-3,x+6,y+6],j%2?violet:'#f1dffe',ink,2)
+        }
+        bell(0,-28-30*Math.sin(q*Math.PI),q*.26*v.face,1-.42*q);
+        star(0,-9,74*a,8,lemon,q);star(0,-9,49*a,7,white,q+.26)
+      }else if(v.type==='bolt'){
         const line=[0,0],jig=Math.floor(q*6);
         for(let j=1;j<=14;j++)line.push(37*Math.sin(j*36+jig*9)+(j%3===0?32:-9),-43*j);
         poly(line,null,'#537bff74',76*a+10,false);poly(line,null,cyan,33*a+8,false);poly(line,null,white,15*a+2,false);
@@ -321,19 +414,19 @@
     c.save();c.lineJoin='round';c.lineCap='round';
     if(!calm){
       let shake=0;
-      for(const v of fx)if(v.type==='hit'&&v.n>12||v.type==='bolt')shake=Math.max(shake,clamp(1-(v.max-v.life)*7));
+      for(const v of fx)if(v.type==='hit'&&v.n>12||v.type==='bolt'||v.type==='bellImpact')shake=Math.max(shake,clamp(1-(v.max-v.life)*7));
       if(shake)c.translate(Math.sin(t*116)*shake*5,Math.cos(t*86)*shake*4)
     }
     c.save();
     if(!hi)rooftop();
     if(zoom!==1){c.translate(640,0);c.scale(zoom,1);c.translate(-focus,0)}
     if(hi)rooftop();
-    for(const v of fx)if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='pot')field(v);
+    for(const v of fx)if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot')field(v);
     for(let i=0;i<2;i++)shadow(s.p[i],i);
     const first=s.p[0].z>s.p[1].z?1:0;
     fighter(s.p[first],first);fighter(s.p[1-first],1-first);
     for(const shot of s.shots||[])missile(shot);
-    for(const v of fx)effect(v);
+    for(const v of fx)if(v.type==='warnBell'&&v.released)bellTrail(v);else effect(v);
     for(let i=0;i<2;i++)tag(s.p[i],i);
     for(const v of fx)if(v.type==='hit'&&v.n)damage(v);
     c.restore();

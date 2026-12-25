@@ -1,7 +1,8 @@
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), clock=()=>performance.now();
-const H=Fight.heroes,S=Fight.seals,icons=[['punch','plane','rush','bolt'],['punch','soup','hook','pot']],scrolls=['armor','scatter','wind'];
+const H=Fight.heroes,S=Fight.seals,icons=[['punch','plane','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex']],scrolls=['armor','scatter','wind'];
+const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
 const stamp=()=>Math.random().toString(36).slice(2,12);
 const imgs={},zero=()=>({x:0,y:0,hit:[false,false,false,false,false,false]});
 let room=null,mode='lobby',game=null,hero=0,seal=0,slot=0,me=0,them=1,ready=false,op=null,round=0;
@@ -44,15 +45,15 @@ $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
 $('#help').onclick=()=>modal('<h3>天台对决</h3><p>两人准备后开始。每局 60 秒，率先击倒对手获胜。时间到，血量高的一方赢，同血量平局。</p><p>左手摇杆可上下走位，右手按住普攻三连击。前两拳打中后能接技能。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。手机横握游玩，战斗中切后台会暂停。</p>'+action('ok','知道了',true));
 function skills(){
- const a=H[hero].skills[slot];$('#skillText').textContent=a.desc+(slot?' · '+a.cd+' 秒冷却':'');
+ const a=H[hero].skills[slot];$('#skillText').textContent=(a.short?a.name+'　':'')+a.desc+(slot?' · '+a.cd+' 秒冷却':'');
  $$('[data-skill]').forEach((e,i)=>e.classList.toggle('chosen',slot===i))
 }
 function roster(){
  $$('[data-hero]').forEach((e,i)=>{e.classList.toggle('selected',hero===i);e.setAttribute('aria-pressed',String(hero===i))});
- $('#abilities').innerHTML=H[hero].skills.map((a,k)=>'<button data-skill="'+k+'"><i>'+duelIcon(icons[hero][k])+'</i>'+a.name+'</button>').join('');
+ $('#abilities').innerHTML=H[hero].skills.map((a,k)=>'<button data-skill="'+k+'" aria-label="'+a.name+'"><i>'+duelIcon(icons[hero][k])+'</i>'+(a.short||a.name)+'</button>').join('');
  $('#seals').innerHTML=S.map((a,k)=>'<button data-seal="'+k+'" class="'+(k===seal?'chosen':'')+'"><i>'+duelIcon(scrolls[k])+'</i>'+a.name+'</button>').join('');
  $('#sealText').textContent=S[seal].desc+' · '+S[seal].cd+' 秒冷却';
- $('#roleText').textContent=hero?'拉近对手，封锁走位':'远近连招，落雷收尾';skills()
+ $('#roleText').textContent=['远近连招，落雷收尾','拉近对手，封锁走位','哑铃重砸，冲拳追击'][hero];skills()
 }
 $('.roster').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -64,7 +65,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=9#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -144,7 +145,7 @@ function accept(m,id){
    op=null;opId='';hideGame();toast('好友已离开');return
  }
  if(m.k==='seat'){
-  if(![0,1].includes(m.hero)||![0,1,2].includes(m.seal)||typeof m.life!=='string'||typeof m.round!=='number')return;
+  if(!validHero(m.hero)||![0,1,2].includes(m.seal)||typeof m.life!=='string'||typeof m.round!=='number')return;
   const first=!op;opId=id;lastPacket=clock();
   if(me&&Number.isFinite(m.time))room.send({k:'pong',time:m.time},id);
   if(me&&mode==='lobby'&&first)round=m.round;
@@ -167,7 +168,7 @@ function accept(m,id){
  if(me&&m.k==='frame'&&Number.isInteger(m.round)&&m.round>=round&&m.game&&m.game.p&&m.game.p.length===2&&Array.isArray(m.game.fx)&&Array.isArray(m.game.shots)){
   if(m.round===round&&(mode!=='match'||m.n<=frameNo))return;
   const g=m.game;
-  if(![0,1,2,-1].includes(g.win)||!g.p.every(p=>p&&[0,1].includes(p.hero)&&[0,1,2].includes(p.seal)&&Array.isArray(p.cd)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.z)))return;
+  if(![0,1,2,-1].includes(g.win)||!g.p.every(p=>p&&validHero(p.hero)&&[0,1,2].includes(p.seal)&&Array.isArray(p.cd)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.z)))return;
   if(m.round>round)begin(g,m.round);
   if(!game)return;
   frameNo=m.n;lastPacket=clock();
@@ -234,8 +235,7 @@ function paintLobby(){
  vignette.addColorStop(0,'#06112969');vignette.addColorStop(.58,'#06112900');vignette.addColorStop(1,'#060d24ce');bg.fillStyle=vignette;bg.fillRect(0,0,w,h);
  const players=room?(me?[op,{hero}]:[{hero},op]):[{hero:0},{hero:1}];
  const sprite=imgs.sprites;
- if(!sprite)return;
- const unit=sprite.width/1774,v=sprite.height/887;
+ const unit=sprite?sprite.width/1774:1,v=sprite?sprite.height/887:1;
  for(let i=0;i<2;i++){
   const p=players[i],model=p?p.hero:i;
   const x=w*(i?.798:.202),y=mid+(floor-.5)*390*scale;
@@ -245,6 +245,11 @@ function paintLobby(){
   const light=bg.createRadialGradient(0,-h0*.38,0,0,-h0*.34,h0*.77);
   light.addColorStop(0,i?'#fc41248c':'#00afffb5');light.addColorStop(1,'rgba(8,18,39,0)');bg.fillStyle=light;bg.fillRect(-h0,-h0*1.16,h0*2,1.6*h0);
   bg.beginPath();bg.ellipse(0,3*scale,h0*.42,h0*.066,0,0,Math.PI*2);bg.fillStyle='#03081cbf';bg.fill();bg.strokeStyle=i?'#ff7957':'#70ebff';bg.lineWidth=1.5*scale;bg.stroke();
+  if(model===2){
+   if(imgs.gym)Gym.draw(bg,imgs.gym,0,0,0,h0,i?-1:1,0,1);
+   bg.restore();continue
+  }
+  if(!sprite){bg.restore();continue}
   const [sx,sy,sw,sh,px,py]=model?[81,446,256,441,208,880]:[28,6,333,431,197,431];
   const k=h0/sh;
   bg.scale(k*(model===i?1:-1),k);
@@ -374,7 +379,7 @@ $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'音效关':
 let moveEls=[],barEls=[];
 function setupHUD(){
  const actions=[...H[hero].skills,S[seal],Fight.sub];
- $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+'" aria-label="'+a.name+'" title="'+a.desc+'"><i>'+duelIcon(objKey(hero,k))+'<em></em></i><strong></strong><span>'+a.name+'</span><kbd>'+keyList[k].slice(-1)+'</kbd></button>').join('');
+ $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+'" aria-label="'+a.name+'" title="'+a.name+'　'+a.desc+'"><i>'+duelIcon(objKey(hero,k))+'<em></em></i><strong></strong><span>'+(a.short||a.name)+'</span><kbd>'+keyList[k].slice(-1)+'</kbd></button>').join('');
  moveEls=$$('[data-attack]').map((el,k)=>({el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}));
  $('#bars').innerHTML=game.p.map((p,i)=>'<div class="hp side'+i+'"><div class="fighterName"><strong>'+(i===me?'我 · ':'')+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="states"></div></div>').join('');
  barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states')}));
@@ -468,7 +473,13 @@ function boot(){
   }
  });
  const start=readCode(location.hash.slice(1));if(valid(start))connect(start,false);
- const pics=Promise.all(['sprites','stages'].map(imageFile));
+ const refreshGym=pic=>{
+   imgs.gym=pic;const avatar=$('#gymFace');
+   Gym.portrait(avatar.getContext('2d'),pic,avatar.width,avatar.height,-.175);paintLobby()
+ };
+ window.addEventListener('gymart',()=>refreshGym(imgs.gym));
+ const gym=Gym.load('../').then(refreshGym);
+ const pics=Promise.all([imageFile('sprites'),imageFile('stages'),gym]);
  Promise.race([pics,new Promise(r=>setTimeout(r,4500))]).then(()=>{loading=false;updateRoom()});
  window.addEventListener('hashchange',()=>{const c=readCode(location.hash.slice(1));if(valid(c)&&!room)connect(c,false)})
 }
