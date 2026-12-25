@@ -140,18 +140,18 @@ Axis.portrait=function(c,img,w,h){
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), clock=()=>performance.now();
 const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
 const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
-const stamp=()=>Math.random().toString(36).slice(2,12);
+
 const imgs={},zero=()=>({x:0,y:0,hit:Array(7).fill(false)});
-let room=null,mode='lobby',game=null,hero=0,seal=0,slot=0,me=0,them=1,ready=false,op=null,round=0;
+let room=null,mode='lobby',game=null,hero=0,seal=0,slot=0,me=0,ready=false,round=0;
 let lastView=0,lastPacket=0,frameNo=0,muted=false,started=0,loading=true;
-let other=zero(),theirs=zero(),pulses=Array(7).fill(0),received=Array(7).fill(0),lastInput=0;
+let pulses=Array(7).fill(0),lastInput=0;
 let picked=false,paused=false,didEnd=false,sentAt=0,timerMsg=0,rtt=0,snd=null;
-let alive=0,opId='',nonce='',stepLeft=0,lead=0;
+let alive=0,stepLeft=0;
 const arena=$('#arena'),canvas=$('#field'),ctx=canvas.getContext('2d',{alpha:false});
 const objKey=(h,k)=>k<4?icons[h][k]:k===4?scrolls[seal]:k===5?'sub':icons[h][4];
 const loadoutMoves=h=>H[h].extra?[...H[h].skills,H[h].extra]:H[h].skills;
 let snapNoise;
-const lastSnap=[-10,-10];
+const lastSnap=Array(6).fill(-10);
 function shotSound(burst){
  if(muted||!snd||snd.state!=='running')return;
  const c=snd,t=c.currentTime;
@@ -189,17 +189,17 @@ function closeModal(){$('#overlay').hidden=true;$('#dialog').innerHTML=''}
 const action=(k,t,main=false)=>'<button class="'+(main?'hot':'lite')+'" data-do="'+k+'">'+t+'</button>';
 let backup=false;
 $('#more').onclick=()=>{
- modal('<h3>连接设置</h3><p>默认与好友直连，会向对手共享网络地址。只把邀请发给熟人。</p><label id="line"><input id="relay" type="checkbox" '+(backup?'checked':'')+'>下次建房使用备用线路</label><p>直连失败时，房主可改用备用线路建房。对局数据经加密后由公共测试服务中转，延迟可能更高。</p>'+action('close','完成',true));
+ modal('<h3>连接设置</h3><p>默认与好友直连，房主和好友会互相共享网络地址。只把邀请发给熟人。</p><label id="line"><input id="relay" type="checkbox" '+(backup?'checked':'')+'>下次建房使用备用线路</label><p>直连失败时，房主可改用备用线路建房。对局数据经加密后由公共测试服务中转，延迟可能更高。</p>'+action('close','完成',true));
  $('#relay').onchange=()=>{backup=$('#relay').checked;$('#create').textContent=backup?'创建备用房间':'创建房间'}
 };
 function openPicker(){
  if(ready)return toast('取消准备后可以更换角色和秘卷');
  if(room&&!game)$('#picker').hidden=false
 }
-$('#members').onclick=e=>{if(e.target.closest('#loadout'))openPicker()};
+
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>两人准备后开始。每局 60 秒，率先击倒对手获胜。时间到，血量高的一方赢，同血量平局。</p><p>左手摇杆可上下走位，按住普攻可连打，草山羊发射狙击弹，回民博士发射翠焰法球。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩，战斗中切后台会暂停。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，自动瞄准最近的敌人，不会误伤队友。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>左手摇杆可上下走位，按住普攻可连打，草山羊发射狙击弹，回民博士发射翠焰法球。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];$('#skillText').textContent=(a.short&&slot?a.name+'　':'')+a.desc+(slot?' · '+a.cd+' 秒冷却':'');
  $$('[data-skill]').forEach((e,i)=>e.classList.toggle('chosen',slot===i))
@@ -221,7 +221,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=14#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=15#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -243,136 +243,287 @@ $('#switchLink').onclick=()=>{
  else {leave();$('#err').textContent='请让房主改用备用线路，再用新房间码加入'}
 };
 $('#leave').onclick=()=>leave();
-$('#ready').onclick=()=>{if(!room||!room.online||loading)return;ready=!ready;sync();updateRoom();if(!me)tryStart();sound('ok')};
+// One host owns the room, seat assignments and the authoritative simulation.
+// Seats alternate blue/red. A guest only transmits its own loadout and input.
+let size=2,preferred=2,members=[],peers=[],hostId='',rosterSeq=0;
+let moveSeq=0,inputs=[],lastResult=null,holdReason='',pendingSeat=-1;
+const modeTitle=()=>size/2+'V'+size/2;
+const localMember=()=>({hero,seal,ready,hidden:document.hidden,round,mode});
+const seatLabel=i=>(i+1)+'P';
+function chooseSize(n){
+ if(room||![2,4,6].includes(n))return;
+ preferred=size=n;
+ $$('[data-size]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.size===size)));
+ paintLobby()
+}
+$('#sizes').onclick=e=>{const b=e.target.closest('[data-size]');if(b){chooseSize(+b.dataset.size);sound('ok')}};
+$('#members').onclick=e=>{
+ if(e.target.closest('#loadout'))return openPicker();
+ const seat=e.target.closest('[data-seat]');
+ if(!seat||!room||!me||!hostId||ready)return;
+ pendingSeat=+seat.dataset.seat;sync()
+};
+$('#ready').onclick=()=>{
+ if(!room||!room.online||loading||me&&!hostId)return;
+ ready=!ready;sync();updateRoom();tryStart();sound('ok')
+};
 let label='';
 function setStatus(a){
  if(a==='online'){label='';sync()}
- else {
- label=({missing:'没找到房间，请核对房间码',occupied:'房间码已占用，请重新创建',unsupported:'浏览器不支持此线路，请换用系统浏览器',lost:'连接中断，正在重试…'})[a]||'连接中…'
- }
+ else label=({missing:'没找到房间，请核对房间码',occupied:'房间码已占用，请重新创建',unsupported:'浏览器不支持此线路，请换用系统浏览器',lost:'连接中断，正在重试…'})[a]||'连接中…';
  updateRoom()
 }
+function playerCard(p,i){
+ const mine=i===me;
+ if(!p){
+  if(size===2)return '';
+  const swap=me&&hostId&&!ready;
+  const tag=swap?'button':'div';
+  return '<'+tag+' class="member vacant" '+(swap?'data-seat="'+i+'"':'')+'><span>'+seatLabel(i)+'　'+(swap?'换到这里':'等待加入')+'</span></'+tag+'>'
+ }
+ const name='<span><b>'+(mine?'我':seatLabel(i))+'</b> '+H[p.hero].name+' · '+S[p.seal].name+'</span>';
+ const sub='<small>'+(p.hidden?'暂离':p.ready?'已准备':mine?'更换角色与秘卷 ›':'未准备')+'</small>';
+ const tag=mine?'button':'div';
+ const face=size===2?'':'<canvas data-face="'+p.hero+'" width="120" height="120"></canvas>';
+ return '<'+tag+(mine?' id="loadout"':'')+' class="member team'+(i%2)+(p.ready?' set':'')+'">'+face+name+sub+'</'+tag+'>'
+}
 function updateRoom(){
- if(!room)return;
- txt($('#roomId'),room.code);$('#inviteBar').hidden=me===1||!!op;
- txt($('#status'),label||(op?'好友已入房':!room.online?'正在连接…':me?'正在加入房间…':'等待好友加入'));
- $('#status').classList.toggle('online',!!op);
- $('#switchLink').hidden=room.relay||!!op||clock()-started<8200||(!me&&room.online&&clock()-started<30000);
- $('#ready').disabled=loading||!room.online||!!me&&!op;
+ if(!room||game)return;
+ if(!me||hostId)members[me]=localMember();
+ const joined=members.filter(Boolean).length,full=joined===size;
+ const waiting=!!me&&!hostId;
+ txt($('#roomId'),room.code);
+ $('#inviteBar').hidden=!!me||full;
+ txt($('#status'),label||(!room.online?'正在连接…':waiting?'正在加入房间…':size>2?modeTitle()+'　'+joined+' / '+size+' 人　'+members.filter(p=>p?.ready).length+' 已准备':full?'好友已入房':'等待好友加入'));
+ $('#status').classList.toggle('online',full);
+ $('#switchLink').hidden=room.relay||full||clock()-started<8200||(!me&&room.online&&clock()-started<30000);
+ $('#ready').disabled=loading||!room.online||waiting;
  txt($('#ready'),loading?'载入角色…':ready?'取消准备':'准备');
- const labels=[{hero,seal,ready},op];if(me)labels.reverse();
- const html=labels.map((p,i)=>{
-  if(!p)return '';
-  const mine=i===me;
-  const name='<span><b>'+(mine?'我':(i+1)+'P')+'</b> '+H[p.hero].name+' · '+S[p.seal].name+'</span>';
-  const sub='<small>'+(p.ready?'已准备':mine?'更换角色与秘卷 ›':'未准备')+'</small>';
-  return mine?'<button id="loadout" class="member team'+i+'">'+name+sub+'</button>':'<div class="member team'+i+'">'+name+sub+'</div>'
- }).join('');
+ $('#room').classList.toggle('teams',size>2);
+ const html=size===2?members.map(playerCard).join(''):[0,1].map(t=>
+  '<div class="squad squad'+t+'"><h3>'+(t?'红队':'蓝队')+'</h3>'+members.map((m,i)=>i%2===t?playerCard(m,i):'').join('')+'</div>').join('');
  if(lastMembers!==html){$('#members').innerHTML=html;lastMembers=html;paintLobby()}
 }
 function connect(c,host){
  if(room)return;
- mode='lobby';me=host?0:1;them=1-me;started=clock();lastPacket=started;
+ mode='lobby';me=host?0:1;started=lastPacket=clock();
+ size=host?preferred:2;
  if(!picked){hero=me;seal=me;slot=hero===0?4:1;roster()}
- opId='';op=null;round=0;nonce=stamp();ready=false;label='';didEnd=false;rtt=0;
+ members=Array(size).fill(null);peers=Array(size).fill(null);
+ hostId='';round=0;ready=false;label='';didEnd=false;rtt=0;
+ pendingSeat=-1;moveSeq=rosterSeq=0;lastResult=null;holdReason='';
  $('#err').textContent='';$('#entry').hidden=true;$('#room').hidden=false;$('.back').hidden=true;$('#leave').hidden=false;
  $('#code').blur();lastMembers='';
  const ref=room=duelLink(c,host,a=>{if(room===ref)setStatus(a)},(m,id)=>{if(room===ref)accept(m,id)});
- updateRoom();
+ updateRoom()
 }
-function hideGame(){closeModal();releaseAll();arena.hidden=true;$('#lobby').hidden=false;document.body.classList.remove('playing');mode='lobby';game=null;ready=false;paused=false;didEnd=false;updateRoom();paintLobby()}
+function hideGame(){
+ closeModal();releaseAll();arena.hidden=true;$('#lobby').hidden=false;document.body.classList.remove('playing');
+ mode='lobby';game=null;ready=false;paused=false;didEnd=false;holdReason='';
+ updateRoom();paintLobby()
+}
 function leave(msg){
  if(room){
-  const old=room,peerId=opId;
-  old.send({k:'bye'},peerId);room=null;
-  // The fallback relay has no delivery receipt. Allow departures to survive a dropped packet.
-  if(old.relay&&peerId)for(const delay of [280,920,1800])setTimeout(()=>old.send({k:'bye'},peerId),delay);
-  setTimeout(()=>old.close(),old.relay&&peerId?2400:230)
+  const old=room,id=hostId;
+  old.send({k:'bye'},id);room=null;
+  if(old.relay)for(const delay of [280,920,1800])setTimeout(()=>old.send({k:'bye'},id),delay);
+  setTimeout(()=>old.close(),old.relay?2400:230)
  }
- hideGame();op=null;opId='';ready=false;label='';$('#room').hidden=true;$('#entry').hidden=false;$('#err').textContent=msg||'';
- $('#picker').hidden=true;$('.back').hidden=false;$('#leave').hidden=true;$('#code').value='';paintLobby();
- if(location.hash)history.replaceState(null,'',location.pathname);
+ members=[];peers=[];lastResult=null;hostId='';me=0;size=preferred;
+ hideGame();label='';$('#room').hidden=true;$('#entry').hidden=false;$('#err').textContent=msg||'';
+ $('#picker').hidden=true;$('.back').hidden=false;$('#leave').hidden=true;$('#code').value='';
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 }
 function sync(){
  if(!room||!room.online)return;
  alive=clock();
- room.send({k:'seat',hero,seal,ready,round,mode,life:nonce,hidden:document.hidden,time:Date.now()},opId)
+ if(me){
+  if(hostId)members[me]=localMember();
+  room.send({k:'join15',...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  pendingSeat=-1
+ }else{
+  members[0]=localMember();
+  const ids=peers.map(p=>p?.id||'');
+  if(ids.some(Boolean))room.send({k:'list15',members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+ }
+}
+function dropSeat(i){
+ if(!peers[i])return;
+ peers[i]=members[i]=null;
+ if(game&&!didEnd){
+  if(size===2){hideGame()}
+  else{
+   Fight.forfeit(game,i);inputs[i]=zero();
+   sendFrame();if(game.win!==-1)finish(game.win)
+  }
+ }
+ sync();updateRoom();toast(seatLabel(i)+' 已离开')
+}
+function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
+function onJoin(m,id,i){
+ if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
+ const first=i<1;
+ if(first){
+  if(game&&!didEnd){room.send({k:'busy'},id);return}
+  i=members.findIndex((v,k)=>k>0&&!v);
+  if(i<0){room.send({k:'full'},id);return}
+  peers[i]={id,seq:0,rtt:0,last:clock()};sound('ok')
+ }
+ const link=peers[i];
+ if(m.n<=link.seq)return;
+ link.seq=m.n;link.last=clock();
+ if(game&&!didEnd&&m.round<round){sendFrame();return}
+ if(lastResult&&m.mode==='match'&&m.round===round&&(!game||didEnd))room.send(lastResult,id);
+ const prev=members[i];
+ if(!first&&!game&&size>2&&m.seat>0&&Number.isInteger(m.seat)&&m.seat<size&&!members[m.seat]&&!m.ready&&!prev.ready){
+  peers[i]=members[i]=null;i=m.seat;peers[i]=link
+ }
+ const proposed={hero:m.defaultPick?(first?i:prev.hero):m.hero,seal:m.seal,ready:!!m.ready&&m.round===round&&m.mode==='lobby',hidden:!!m.hidden,round:m.round,mode:m.mode};
+ if(!first&&game&&!didEnd){
+  proposed.hero=game.p[i].hero;proposed.seal=game.p[i].seal;proposed.ready=false
+ }
+ if(proposed.hidden&&!prev?.hidden)link.away=clock();
+ if(!proposed.hidden)link.away=0;
+ members[i]=proposed;
+ if(first||m.seat>0||!prev||Object.keys(proposed).some(k=>prev[k]!==proposed[k])){
+  if(members.every(Boolean)&&$('#square'))closeModal();
+  sync();updateRoom();tryStart()
+ }
+}
+function receiveList(m,id){
+ if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
+ const i=m.ids.indexOf(room.id);
+ if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
+ if(game&&(i!==me||size!==m.members.length))return;
+ const first=!hostId;
+ hostId=id;rosterSeq=m.n;size=m.members.length;me=i;members=m.members;
+ if(first){
+  round=members[0].round;
+  if(!picked){hero=members[me].hero;slot=hero===0?4:1;roster()}
+  closeModal();sound('ok')
+ }
+ if(size===2&&game&&!didEnd&&members[0].mode==='lobby'&&members[0].round===round)hideGame();
+ holdReason=typeof m.hold==='string'?m.hold:'';
+ lastPacket=clock();label='';members[me]=localMember();
+ room.send({k:'pong',time:m.time},id);
+ if(first)sync();
+ updateRoom()
 }
 function accept(m,id){
  if(!room)return;
- if(opId&&opId!==id){if(!me&&m.k==='seat')room.send({k:'full'},id);return}
- if(m.k==='full'&&me){leave('房间已满，请让好友新建房间');return}
- if(m.k==='bye'&&opId===id){
-   if(me)return leave('房主已离开，房间已关闭');
-   op=null;opId='';hideGame();toast('好友已离开');return
- }
- if(m.k==='seat'){
-  if(!validHero(m.hero)||![0,1,2].includes(m.seal)||typeof m.life!=='string'||typeof m.round!=='number')return;
-  const first=!op;opId=id;lastPacket=clock();
-  if(me&&Number.isFinite(m.time))room.send({k:'pong',time:m.time},id);
-  if(me&&mode==='lobby'&&first)round=m.round;
-  op={hero:m.hero,seal:m.seal,ready:!!m.ready,hidden:!!m.hidden,round:m.round,mode:m.mode};
-  if(me&&mode==='match'&&m.mode==='lobby'&&m.round===round&&!didEnd)hideGame();
-  if(first){closeModal();sync();sound('ok')}
-  label='';updateRoom();if(!me)tryStart();
+ if(!me){
+  const i=peers.findIndex(p=>p?.id===id);
+  if(m.k==='seat')return room.send({k:'full'},id);
+  if(m.k==='join15')return onJoin(m,id,i);
+  if(i<1)return;
+  if(m.k==='bye')return dropSeat(i);
+  const link=peers[i];
+  if(m.k==='pong'){
+   const ms=Date.now()-m.time;
+   if(ms>=0&&ms<=5000)link.rtt=Math.round(link.rtt?.7*link.rtt+.3*ms:ms);
+   rtt=Math.max(...peers.map(p=>p?.rtt||0));return
+  }
+  if(m.k!=='input'||!game||didEnd||m.round!==round||!Number.isInteger(m.n)||m.n<=link.lastInput||!Array.isArray(m.btn)||m.btn.length!==7)return;
+  link.lastInput=m.n;link.last=clock();link.echo=m.at;
+  const input=inputs[i];
+  input.x=Number.isFinite(m.x)?Math.min(1,Math.max(-1,m.x)):0;
+  input.y=Number.isFinite(m.y)?Math.min(1,Math.max(-1,m.y)):0;
+  input.hit[0]=!!m.a;
+  for(let k=0;k<7;k++)if(Number.isInteger(m.btn[k])&&m.btn[k]>link.seen[k]){
+   link.seen[k]=m.btn[k];link.taps[k]=true
+  }
   return
  }
- if(!op||id!==opId)return;
- if(!me&&m.k==='pong'){
-  const ms=Date.now()-m.time;
-  if(ms>=0&&ms<=5000)rtt=Math.round(rtt?.7*rtt+.3*ms:ms);return
+ if(hostId&&id!==hostId)return;
+ if(m.k==='full'||m.k==='busy')return leave(m.k==='full'?'房间已满，请让好友新建房间':'对战已开始，请等本局结束后加入');
+ if(m.k==='list15')return receiveList(m,id);
+ if(!hostId)return;
+ if(m.k==='bye')return leave('房主已离开，房间已关闭');
+ if(m.k!=='frame'||!Number.isInteger(m.round)||m.round<round||!Number.isInteger(m.n))return;
+ if(m.round===round&&(!game||m.n<=frameNo))return;
+ const g=m.game;
+ if(!g||!Array.isArray(g.p)||g.p.length!==size||!Array.isArray(g.fx)||!Array.isArray(g.shots)||!Array.isArray(m.inputs)||m.inputs.length!==size||!m.inputs.every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))return;
+ if(size>2)g.p=g.p.map(p=>({...defaults,...p}));
+ if(![0,1,2,-1].includes(g.win)||!g.p.every(p=>memberValid(p)&&Array.isArray(p.cd)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.z)))return;
+ if(m.round>round)begin(g,m.round);
+ if(!game)return;
+ frameNo=m.n;lastPacket=lastView=clock();holdReason=m.hold||'';
+ const dt=Date.now()-m.echo?.[me];
+ if(dt>=0&&dt<3500)rtt=Math.round(rtt>500||!rtt?dt:.74*rtt+.26*dt);
+ if(game.t>3&&g.win===-1&&g.t>3&&g.p[me].hp&&g.p[me].stun<=0&&g.p[me].inv<=0){
+  const gap=game.p[me].x-g.p[me].x;
+  if(Math.abs(gap)<48){g.p[me].x+=gap*.36;g.p[me].z+=(game.p[me].z-g.p[me].z)*.35}
  }
- if(!me&&m.k==='input'&&mode==='match'&&m.round===round&&Number.isInteger(m.n)&&m.n>lastInput&&Array.isArray(m.btn)&&(m.btn.length===6||m.btn.length===7)){
-  lastInput=m.n;lastPacket=clock();other.x=+m.x||0;other.y=+m.y||0;other.hit[0]=!!m.a;
-  for(let k=0;k<m.btn.length;k++)if(Number.isInteger(m.btn[k])&&m.btn[k]>received[k]){received[k]=m.btn[k];theirs.hit[k]=true}
-  lead=m.at;return
- }
- if(me&&m.k==='frame'&&Number.isInteger(m.round)&&m.round>=round&&m.game&&m.game.p&&m.game.p.length===2&&Array.isArray(m.game.fx)&&Array.isArray(m.game.shots)){
-  if(m.round===round&&(mode!=='match'||m.n<=frameNo))return;
-  const g=m.game;
-  if(![0,1,2,-1].includes(g.win)||!g.p.every(p=>p&&validHero(p.hero)&&[0,1,2].includes(p.seal)&&Array.isArray(p.cd)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.z)))return;
-  if(m.round>round)begin(g,m.round);
-  if(!game)return;
-  frameNo=m.n;lastPacket=clock();
-  if(m.at){const dt=Date.now()-m.at;if(dt>=0&&dt<3500)rtt=Math.round(rtt>500||!rtt?dt:.74*rtt+.26*dt)}
-  if(game&&game.t>3&&g.win===-1&&g.t>3&&g.p[me].stun<=0&&g.p[me].inv<=0){
-   const gap=game.p[me].x-g.p[me].x;
-   if(Math.abs(gap)<48){g.p[me].x+=gap*.36;g.p[me].z+=(game.p[me].z-g.p[me].z)*.35}
-  }
-  game=g;stepLeft=0;other=m.input||zero();lastView=clock();
-  if(g.win!==-1)finish(g.win)
- }
+ game=g;stepLeft=0;
+ inputs=m.inputs.map(a=>({x:a[0],y:a[1],hit:[!!a[2],false,false,false,false,false,false]}));
+ if(g.win!==-1)finish(g.win)
 }
 function tryStart(){
- if(!me&&room&&op&&mode==='lobby'&&ready&&op.ready&&op.round===round&&!op.hidden&&!document.hidden&&clock()-lastPacket<2400){
-  begin(Fight.create([{hero,seal},op]),round+1);sendFrame();sync()
+ if(!room||me||game||!ready||document.hidden||!room.online)return;
+ if(members.every((p,i)=>!i||p?.ready&&p.round===round&&!p.hidden&&clock()-peers[i].last<2400)){
+  begin(Fight.create(members),round+1);sendFrame();sync()
  }
 }
 function begin(s,r){
- lastSnap.fill(-10);
- game=s;round=r;mode='match';ready=false;op.ready=false;paused=false;didEnd=false;stepLeft=0;lead=0;
+ lastSnap.fill(-10);lastResult=null;holdReason='';
+ game=s;round=r;mode='match';ready=false;paused=false;didEnd=false;stepLeft=0;
+ members.forEach(p=>{if(p)p.ready=false});
  closeModal();$('#picker').hidden=true;$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
- pulses.fill(0);received.fill(0);other=zero();theirs=zero();frameNo=lastInput=0;releaseAll();
+ inputs=game.p.map(zero);pulses.fill(0);frameNo=lastInput=0;releaseAll();
+ for(const p of peers)if(p){p.seen=Array(7).fill(0);p.taps=Array(7).fill(false);p.echo=p.lastInput=0}
  hero=s.p[me].hero;seal=s.p[me].seal;
  setupHUD();resize();lastPacket=lastView=clock();sounds=null;draw();sound('charge');if(me){sendInput();sync()}
 }
+// Each network snapshot is independent. Omit unchanged defaults to limit
+// upload on the host phone when it has to send five copies per frame.
+const defaults=Fight.create().p[0];
+function wirePlayer(player){
+ const out={};
+ for(const key in player)if(player[key]!==defaults[key])out[key]=player[key];
+ return out
+}
 function sendFrame(){
- if(!room||me||!game||!op)return;
- sentAt=clock();room.send({k:'frame',n:++frameNo,at:lead,round,game,input:control()},opId)
+ if(!room||me||!game)return;
+ sentAt=clock();
+ const axes=inputs.map((a,i)=>{if(!i)a=control();return [+a.x.toFixed(2),+a.y.toFixed(2),+a.hit[0]]});
+ const frame={k:'frame',n:++frameNo,round,game,hold:holdReason,inputs:axes,echo:peers.map(p=>p?.echo||0)};
+ if(size>2)frame.game={...game,p:game.p.map(wirePlayer)};
+ if(game.win!==-1)lastResult=frame;
+ room.send(frame,'',peers.map(p=>p?.id||''))
 }
 function sendInput(){
- if(!room||!me||!game||!op||didEnd)return;
- const i=control();sentAt=clock();room.send({k:'input',round,n:++lastInput,x:+i.x.toFixed(2),y:+i.y.toFixed(2),btn:pulses.slice(0,H[hero].extra?7:6),a:i.hit[0],at:Date.now()},opId)
+ if(!room||!me||!game||!hostId||didEnd)return;
+ const i=control();sentAt=clock();
+ room.send({k:'input',round,n:++lastInput,x:+i.x.toFixed(2),y:+i.y.toFixed(2),btn:pulses.slice(),a:i.hit[0],at:Date.now()},hostId)
 }
 function finish(w){
- if(didEnd)return;didEnd=true;ready=false;releaseAll();sound('ko');
- const txt=w===2?'平分秋色':w===me?'胜利！':'惜败';
- const endRound=round;
+ if(didEnd)return;didEnd=true;ready=false;paused=false;releaseAll();sound('ko');
+ const text=w===2?'平分秋色':w===me%2?'胜利！':'惜败';
+ const endRound=round,oldRoom=room;
  setTimeout(()=>{
- if(!game||round!==endRound||mode!=='match')return;
- modal('<small>第 '+round+' 局　·　'+(game.time<=0?'时间到':'击倒')+'</small><h3>'+txt+'</h3><p>剩余血量　'+H[game.p[0].hero].name+' '+game.p[0].hp+'　/　'+H[game.p[1].hero].name+' '+game.p[1].hp+'</p>'+action('again','再战一局',true)+'<div class="buttons">'+action('pick','更换角色')+action('leave','退出房间')+'</div>',cmd=>{
- if(cmd==='leave')return leave();hideGame();ready=cmd==='again';updateRoom();sync();tryStart();if(cmd==='pick')openPicker()})
+  if(!game||room!==oldRoom||round!==endRound||!didEnd)return;
+  const totals=[0,0];game.p.forEach((p,i)=>totals[i%2]+=Math.round(p.hp*10));
+  const scores=game.p.map((p,i)=>H[p.hero].name+' '+p.hp);
+  const desc=size===2?'剩余血量　'+scores.join('　/　'):'蓝队 '+totals[0]/10+'　 /　红队 '+totals[1]/10;
+  modal('<small>'+modeTitle()+'　·　第 '+round+' 局　·　'+(game.time<=0?'时间到':size===2?'击倒':'全队倒下')+'</small><h3>'+text+'</h3><p>'+desc+'</p>'+action('again','再战一局',true)+'<div class="buttons">'+action('pick','更换角色')+action('leave','退出房间')+'</div>',cmd=>{
+   if(cmd==='leave')return leave();hideGame();ready=cmd==='again';updateRoom();sync();tryStart();if(cmd==='pick')openPicker()
+  })
  },580)
+}
+
+function drawSeats(){
+ for(const canvas of $$('canvas[data-face]')){
+  const h=+canvas.dataset.face,c=canvas.getContext('2d');
+  c.clearRect(0,0,120,120);
+  if(h<2){
+   const img=imgs.sprites;if(!img)continue;
+   const u=img.width/1774,v=img.height/887;
+   c.drawImage(img,(h?112:96)*u,(h?448:8)*v,196*u,196*v,0,0,120,120)
+  }else{
+   const source=imgs[['','','gym','goat','doctor','axis'][h]];
+   if(source)[null,null,Gym,Goat,Doctor,Axis][h].portrait(c,source,120,120,h===2?-.175:0)
+  }
+ }
 }
 
 const shell=$('#shell'),scene=$('#scene'),bg=scene.getContext('2d');
@@ -396,7 +547,8 @@ function paintLobby(){
  bg.fillStyle=cover;bg.fillRect(0,0,w,h);
  const vignette=bg.createLinearGradient(0,0,0,h);
  vignette.addColorStop(0,'#06112969');vignette.addColorStop(.58,'#06112900');vignette.addColorStop(1,'#060d24ce');bg.fillStyle=vignette;bg.fillRect(0,0,w,h);
- const players=room?(me?[op,{hero}]:[{hero},op]):[{hero:0},{hero:1}];
+ if(room&&size>2){drawSeats();return}
+ const players=room?members:[{hero:0},{hero:1}];
  const sprite=imgs.sprites;
  const unit=sprite?sprite.width/1774:1,v=sprite?sprite.height/887:1;
  for(let i=0;i<2;i++){
@@ -487,7 +639,7 @@ function hint(text){
  const el=$('#hint');el.hidden=false;el.textContent=text;clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.hidden=true,900)
 }
 function press(k){
- if(!game||didEnd||paused||game.count>0)return;
+ if(!game||didEnd||paused||game.count>0||!game.p[me].hp)return;
  if(k===6&&!H[hero].extra)return;
  const p=game.p[me];
  if(k===5&&p.cd[k]<=0&&p.escape<=0&&p.stun<=0)hint('受击时才能使用替身');
@@ -495,7 +647,7 @@ function press(k){
 }
 const surface=$('#ui');
 function down(id,x,y,element){
- if(!game||didEnd||paused||!$('#overlay').hidden)return;
+ if(!game||didEnd||paused||!game.p[me].hp||!$('#overlay').hidden)return;
  const el=element.closest('[data-attack]');
  if(el){
   const k=Number(el.dataset.attack);el.classList.add('pressed');fingers.set(id,k);press(k);return true
@@ -541,16 +693,16 @@ if(window.PointerEvent){
  },{passive:false})
 }
 window.addEventListener('keydown',e=>{
- if(mode!=='match'||!$('#overlay').hidden||e.repeat||e.ctrlKey||e.metaKey)return;
+ if(mode!=='match'||!game.p[me].hp||!$('#overlay').hidden||e.repeat||e.ctrlKey||e.metaKey)return;
  const k=keyList.indexOf(e.code);physical.add(e.code);
  if(k>=0){press(k);e.preventDefault()}else if(e.code.startsWith('Arrow'))e.preventDefault()
 });
 window.addEventListener('keyup',e=>{physical.delete(e.code);if(me&&game)sendInput()});
 window.addEventListener('blur',releaseAll);
-window.addEventListener('pagehide',e=>{if(!e.persisted&&room)room.send({k:'bye'},opId)});
-document.addEventListener('visibilitychange',()=>{releaseAll();if(op)sync()});
+window.addEventListener('pagehide',e=>{if(!e.persisted&&room)room.send({k:'bye'},hostId)});
+document.addEventListener('visibilitychange',()=>{releaseAll();if(room)sync()});
 arena.addEventListener('contextmenu',e=>e.preventDefault());
-$('#quit').onclick=()=>{if(didEnd)return;releaseAll();modal('<h3>退出对战？</h3><p>确认后离开房间。对战仍在进行。</p><div class="buttons">'+action('leave','退出房间')+action('cancel','继续对战',true)+'</div>',a=>{if(a==='leave')leave()})};
+$('#quit').onclick=()=>{if(didEnd)return;releaseAll();modal('<h3>退出对战？</h3><p>'+(!me?'你是房主，退出将关闭整个房间。':size>2?'退出将视为本局被淘汰，其他人可继续对战。':'退出后结束本局。')+'</p><div class="buttons">'+action('leave','退出房间')+action('cancel','继续对战',true)+'</div>',a=>{if(a==='leave')leave()})};
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'音效关':'音效开';sound('ok')};
 let moveEls=[],barEls=[];
 function setupHUD(){
@@ -559,7 +711,14 @@ function setupHUD(){
  $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+'" aria-label="'+a.name+'" title="'+a.name+'　'+a.desc+'"><i>'+duelIcon(objKey(hero,k))+'<em></em></i><strong></strong><span>'+(a.short||a.name)+'</span><kbd>'+keyList[k].slice(-1)+'</kbd></button>').join('');
  moveEls=$$('[data-attack]').map((el,k)=>({el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}));
  $('#moves').classList.toggle('puffer',hero===0);
- $('#bars').innerHTML=game.p.map((p,i)=>'<div class="hp side'+i+'"><div class="fighterName"><strong>'+(i===me?'我 · ':'')+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="effects"><div class="states"></div><div class="coatTime" hidden></div></div></div>').join('');
+ arena.classList.toggle('teamplay',size>2);
+ const per=size/2,spacing=37/per;
+ $('#bars').innerHTML=game.p.map((p,i)=>{
+  const side=i%2;
+  const pos=size>2?' style="width:'+(spacing-.6)+'%;'+(side?'right':'left')+':calc(var(--'+(side?'right':'left')+') + 12em + '+(Math.floor(i/2)*spacing)+'%)"':'';
+  const prefix=i===me?(size===6?'我 ':'我 · '):size>2?seatLabel(i)+' ':'';
+  return '<div class="hp side'+side+(i===me?' own':'')+(size===6&&p.hero===2?' compact':'')+'"'+pos+'><div class="fighterName"><strong>'+prefix+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="effects"><div class="states"></div><div class="coatTime" hidden></div></div></div>'
+ }).join('');
  barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states'),coat:el.querySelector('.coatTime')}));
  $('#callout').hidden=true;$('#hint').hidden=true;$('#reverseNotice').hidden=true;stickBtn.classList.remove('inverted');oldTimer=0
 }
@@ -568,11 +727,11 @@ function draw(){
  if(!game)return;
  const s=game,m=s.p[me];
  paintArena(ctx,s,imgs,me,s.t);
- const inv=m.reverse>0,opposite=s.p[1-me].reverse>0,notice=$('#reverseNotice');
+ const inv=m.reverse>0,opposite=s.p.find((p,i)=>i%2!==me%2&&p.reverse>0),notice=$('#reverseNotice');
  notice.hidden=didEnd||(!inv&&!opposite);
  stickBtn.classList.toggle('inverted',inv&&!didEnd);
  if(!notice.hidden){
-  const seconds=inv?m.reverse:s.p[1-me].reverse;
+  const seconds=inv?m.reverse:opposite.reverse;
   notice.classList.toggle('mine',inv);
   txt(notice.querySelector('span'),inv?'方向颠倒':'对手方向颠倒');
   txt(notice.querySelector('strong'),(Math.ceil(seconds*10-1e-7)/10).toFixed(1)+' 秒')
@@ -580,9 +739,12 @@ function draw(){
  for(const v of s.fx)if(v.type==='trace'&&s.t-lastSnap[v.owner]>.28){
   lastSnap[v.owner]=s.t;shotSound(v.triple)
  }
- for(let i=0;i<2;i++){
+ const out=size>2&&m.hp<=0&&!didEnd;
+ arena.classList.toggle('watching',out);$('#spectate').hidden=!out||paused;
+ for(let i=0;i<s.p.length;i++){
   const p=s.p[i],b=barEls[i];
-  b.bar.style.transform='scaleX('+p.hp/p.max+')';txt(b.num,p.hp+' / '+p.max);
+  b.num.closest('.hp').classList.toggle('out',p.hp<=0);
+  b.bar.style.transform='scaleX('+p.hp/p.max+')';txt(b.num,size>2?String(p.hp):p.hp+' / '+p.max);
   txt(b.states,S[p.seal].name+(p.cd[4]?' '+Math.ceil(p.cd[4])+'s':' ✓')+'　替身'+(p.cd[5]?' '+Math.ceil(p.cd[5])+'s':' ✓'));
   b.coat.hidden=!(p.coat>0&&p.hp>0&&!didEnd);
   if(!b.coat.hidden)txt(b.coat,'移速 −50%　'+(Math.ceil(p.coat*10-1e-7)/10).toFixed(1)+'s');
@@ -595,7 +757,7 @@ function draw(){
  for(const b of moveEls){
   const left=m.cd[b.k],usable=b.k!==5||m.escape>0||m.stun>0;
   const cd=left>0&&b.k>0;
-  if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.owner!==me));
+  if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&(v.target??1-v.owner)===me));
   if(b.k===6)b.el.classList.toggle('inflated',m.coat>0&&!didEnd);
   const canCleanse=b.k===4&&m.seal===1&&m.blind>0;
   b.el.classList.toggle('cool',cd);b.el.classList.toggle('sleep',!cd&&!usable);b.el.classList.toggle('glow',!cd&&!didEnd&&((b.k===5&&usable)||canCleanse));
@@ -605,25 +767,40 @@ function draw(){
  const secs=Math.ceil(s.time);txt($('#timer'),String(secs));$('#timer').classList.toggle('low',secs<=10);
  const info=room.relay?'中转':'直连';txt($('#linkInfo'),info+(rtt?' '+Math.round(rtt)+'ms':''));
  const n=Math.ceil(s.count);if(n!==oldTimer){if(!n)sound('charge');else sound('ok');oldTimer=n}
- const tip=didEnd?s.time<=0?'时间到':'K.O.':paused?op&&op.hidden?'等待好友返回':'连接中断 · 等待重连':n?String(n):s.t<3.48?'开战！':'';
+ const tip=didEnd?s.time<=0?'时间到':'K.O.':paused?holdReason||'等待重连':n?String(n):s.t<3.48?'开战！':'';
  const el=$('#callout');el.hidden=!tip;txt(el,tip);el.classList.toggle('pause',paused)
 }
-function blocked(now){return !op||op.hidden||document.hidden||!room||!room.online||now-lastPacket>2350}
+function blocked(now){
+ if(!room||!room.online||document.hidden)return '等待连接';
+ if(me)return now-lastPacket>3000||now-lastView>3200?'等待房主重连':holdReason;
+ for(let i=1;i<size;i++){
+  if(!peers[i]||game.p[i].hp<=0)continue;
+  if(members[i]?.hidden||now-peers[i].last>3200)return '等待 '+seatLabel(i)+' 返回'
+ }
+ return ''
+}
 function simulate(dt,now){
- if(mode!=='match'||!game||didEnd)return;
- const hold=blocked(now);
- if(hold!==paused){paused=hold;releaseAll();stepLeft=0}
+ if(!game||didEnd)return;
+ const reason=blocked(now);
+ if(!me)holdReason=reason;
+ if(!!reason!==paused){paused=!!reason;releaseAll();stepLeft=0}
  if(paused)return;
- stepLeft+=Math.min(.12,dt);
+ stepLeft+=Math.min(.2,dt);
  let guard=0;
- while(stepLeft>=1/60&&guard++<8){
+ while(stepLeft>=1/60&&guard++<13){
   stepLeft-=1/60;
   if(me&&now-lastView>185)continue;
   const input=control();
   for(let k=0;k<tap.hit.length;k++)input.hit[k]=input.hit[k]||tap.hit[k];
-  const opInput={x:other.x,y:other.y,hit:other.hit.map((b,k)=>b||theirs.hit[k])};
-  Fight.step(game,me?[opInput,input]:[input,opInput],1/60);
-  tap.hit.fill(false);theirs.hit.fill(false);
+  const frameInputs=inputs.slice();frameInputs[me]=input;
+  if(!me)peers.forEach((peer,i)=>{
+   if(!peer)return;
+   const a=inputs[i];
+   frameInputs[i]={x:a.x,y:a.y,hit:a.hit.map((v,k)=>v||peer.taps[k])};
+   peer.taps.fill(false)
+  });
+  Fight.step(game,frameInputs,1/60);
+  tap.hit.fill(false);
   if(game.win!==-1){
    if(!me){sendFrame();finish(game.win)}
    break
@@ -637,20 +814,25 @@ function render(){
 setInterval(()=>{
  if(!room)return;
  const now=clock();
- if(now-alive>640)sync();
- if(op&&now-lastPacket>35000){
-  if(me)leave('与房主的连接已断开，请重新加入');
-  else {op=null;opId='';hideGame();toast('对方已断开，可邀请其他好友')}
-  return
+ if(now-alive>690)sync();
+ if(me){
+  if(now-lastPacket>35000)return leave(hostId?'与房主的连接已断开，请重新加入':'加入超时，请检查房间码并刷新游戏');
+ }else{
+  for(let i=1;i<size;i++){
+   const p=peers[i];if(!p)continue;
+   const grace=size===2?35000:18000;
+   if(now-p.last>grace||game&&!didEnd&&size>2&&p.away&&now-p.away>grace)dropSeat(i)
+  }
  }
  if(mode==='lobby'){
-  if(!op&&now-started>8000)updateRoom();
+  if(now-started>8000&&now-alive<25)updateRoom();
   if(!me)tryStart();return
  }
- const rate=room.relay?125:46;
+ const rate=room.relay?125:me||size===2?46:60;
  if(now-sentAt>(didEnd?420:rate)){if(!me)sendFrame();else if(!didEnd)sendInput()}
 },16);
-window.duelInfo=()=>JSON.parse(JSON.stringify({mode,me,game,paused,round,ready,op}));
+window.duelInfo=()=>JSON.parse(JSON.stringify({mode,me,game,paused,round,ready,size,members,op:members[me?0:1]||null}));
+
 function imageFile(key){
  return new Promise(resolve=>{
   const im=new Image();let tries=0;im.onload=()=>{imgs[key]=im;paintLobby();resolve()};

@@ -172,3 +172,44 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #hint{top:70%;font-size:22em;pointer-events:none}
 @media (pointer:coarse),(max-width:900px){#moves kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Format picker and team benches */
+#entry .matchtype{margin:1em auto .9em}
+#sizes{display:flex;transform:skew(-7deg);margin:0 0 15em;gap:5em}
+#sizes button{display:flex;flex-direction:column;flex:1;gap:.13em;font-size:16em;line-height:1.1;height:3.12em;border:1px solid #93c6ecaa;box-shadow:0 .16em #030b22;background:#05132cdb;color:#d7e8ff}
+#sizes b{font:italic 900 .82em Arial;color:#a5c4e5;letter-spacing:.08em}
+#sizes [aria-pressed=true]{background:linear-gradient(#abfaff,#55dffa);border-color:#fff;color:#041c37;box-shadow:0 .14em #1e8ab5,0 .3em #071329}
+#sizes [aria-pressed=true] b{color:#064366}
+#shell.typing #sizes{display:none}
+.teams .middle{width:236em}
+.teams #roomId{font-size:2.25em}
+.squad{position:absolute;top:52%;transform:translate(-50%,-50%);width:218em;--key:#67f6ff;--panel:#104380;left:18%}
+.squad1{left:82%;--key:#ff9674;--panel:#872338}
+.squad h3{color:var(--key);text-align:center;font-size:20em;line-height:1.45;letter-spacing:.15em;transform:skew(-8deg);text-shadow:2px 2px #081528}
+.squad .member{position:relative;inset:auto;width:100%;height:67em;transform:skew(-5deg);border:1.4em solid var(--key);background:linear-gradient(105deg,var(--panel),#05142af7 79%);text-align:left;padding:0 4em 0 68em;display:flex;align-items:flex-start;justify-content:center;margin-top:7em;box-shadow:0 3em #040b28c9}
+.squad .member canvas{position:absolute;left:0;bottom:0;width:66em;height:64em;object-fit:contain;clip-path:polygon(0 0,100% 0,87% 100%,0 100%)}
+.squad .member span{font-size:14em;line-height:1.32;letter-spacing:-.02em}
+.squad .member small{font-size:13em;font-weight:700}
+.squad .member.set small{color:#8bffc7}
+.squad .member.set small:before{content:'✓  '}
+.squad #loadout{border:2em solid var(--gold);background:linear-gradient(120deg,var(--panel),#0e2444 75%);box-shadow:0 3em #8b632c,0 1em 15em #ffdf563d}
+.squad #loadout b,.squad #loadout:not(.set) small{color:var(--gold)}
+.squad .vacant{background:#05132fb0;border:1px dashed #ccdfff96;align-items:center;padding:0;color:#aecae7}
+.squad button.vacant{color:var(--key)}
+/* Keep all six health bars on one line above the stage. */
+.teamplay .fighterName{background:#030f25dd;justify-content:space-between;align-items:center;gap:2em;padding:6em 5em;white-space:nowrap}
+.teamplay .fighterName strong{font-size:17em;letter-spacing:-.02em;line-height:1.18}
+.teamplay .fighterName span{font-size:17em}
+.teamplay .compact .fighterName strong{font-size:15em}
+.teamplay .compact .fighterName span{font-size:15em}
+.teamplay .hp.own .fighterName{background:#04112b;color:var(--gold)}
+.teamplay .hp.own .track{border-color:var(--gold)}
+.teamplay .hp.out{filter:grayscale(1);opacity:.67}
+.teamplay .track{height:21em;border-width:3em}
+.teamplay .hp:not(.own) .effects{display:none}
+.teamplay .effects{position:absolute;top:100%;left:0;gap:0}
+.teamplay .side1 .effects{right:0;left:auto}
+.teamplay .states{font-size:16em}
+.teamplay #quit,.teamplay #sound{top:calc(var(--top) / 19 + 4.4em)}
+.watching #moves,.watching #joypad{display:none}
+#spectate{position:absolute;bottom:10%;left:50%;transform:translateX(-50%) skew(-6deg);background:#081532e6;font-size:22em;color:var(--gold);padding:.48em 1.2em;pointer-events:none}

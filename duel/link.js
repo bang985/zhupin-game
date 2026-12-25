@@ -12,12 +12,12 @@ window.duelLink=function(code,host,status,receive){
  let closed=false,peer=null,conn=null,bridge=null,timer=0,up=false,connecting=false;
  const mine=random(14), all=new Set();
  function ready(flag){if(closed)return;up=flag;status(flag?'online':'lost')}
- function transmit(data,recipient){
+ function transmit(data,recipient,peers){
   if(closed)return;
   let packet={v:7,from:mine,to:recipient||'',data};
   if(relay){if(up&&bridge)bridge.send(packet);return}
   for(const c of all){
-   if(!c.open||recipient&&c.sender!==recipient)continue;
+   if(!c.open||recipient&&c.sender!==recipient||peers&&!peers.includes(c.sender))continue;
    if(c.dataChannel&&c.dataChannel.bufferedAmount>48000&&data.k==='frame'&&data.game.win<0)continue;
    try{c.send(packet)}catch{}
   }
@@ -28,7 +28,7 @@ window.duelLink=function(code,host,status,receive){
   receive(m.data,m.from)
  }
  function monitor(c){
-  if(closed||all.size>=4){c.close();return}
+  if(closed||all.size>=10){c.close();return}
   all.add(c);
   const expire=setTimeout(()=>{if(!c.open)drop()},9200);
   let dead=false;
@@ -80,7 +80,7 @@ window.duelLink=function(code,host,status,receive){
   if(!window.duelRelay||!crypto.subtle)setTimeout(()=>status('unsupported'),0);
   else bridge=window.duelRelay(code,host,()=>ready(true),m=>parse(m,null),()=>ready(false))
  }else timer=setTimeout(openPeer,1);
- return {send:transmit,relay,code,host,get online(){return up},
+ return {send:transmit,id:mine,relay,code,host,get online(){return up},
   close(){closed=true;clearTimeout(timer);if(bridge)bridge.close();for(const c of all)try{c.close()}catch{}all.clear();if(peer)peer.destroy()}
  }
 }

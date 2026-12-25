@@ -1,4 +1,4 @@
-/* Two-player arena. Everything is drawn from the current snapshot, without changing it. */
+/* Draw duel and team battles from the current snapshot without changing it. */
 (function(){
   'use strict';
   const TAU=Math.PI*2, ground=462, ink='#0b1028', white='#fffefa', lemon='#ffde4d';
@@ -97,20 +97,27 @@
     // Only the rendered actor slides along the cable. Hit tests stay at the
     // destination and neither the simulation nor the remote snapshot is changed.
     for(const v of fx)if(v.type==='cablePull'&&!calm){
-      const players=s.p.slice(),i=1-v.owner;
+      const players=s.p.slice(),i=v.target??(v.owner^1);
       players[i]=cablePosition(players[i],v.x,v.z,1-v.life/v.max);
       s={...s,p:players}
     }
     const rw=canvas.clientWidth||canvas.width||1280, rh=canvas.clientHeight||canvas.height||720;
     const ratio=clamp(1280*rh/(720*rw),.68,1.72), hi=ratio>1.15;
-    // Frame the two players together, leaving thumb room on the right.
-    const bounds=Fight.arena;
-    const spread=Math.abs(s.p[0].x-s.p[1].x);
+    // Fit active fighters between the controls. Use a full view for a double KO.
+    const bounds=Fight.arena,group=s.p.length>2;
+    const order=[];
+    for(let i=0;i<s.p.length;i++)if(!group||s.p[i].hp>0)order.push(i);
+    order.sort((i,j)=>s.p[i].z-s.p[j].z);
+    let lo=bounds.right,hiX=bounds.left;
+    for(const i of order){lo=Math.min(lo,s.p[i].x);hiX=Math.max(hiX,s.p[i].x)}
+    if(!order.length){lo=bounds.left;hiX=bounds.right}
+    const spread=hiX-lo;
     const far=clamp((spread-675)/1425);
-    const zoom=(hi?.80:.735)/(1+far*(hi?1.47:1.18));
-    const heightScale=1-.2*far,stretch=ratio*heightScale/zoom,size=hi?186:199;
-    const center=(s.p[0].x+s.p[1].x)*.5;
+    const zoom=Math.min((hi?682:746)/Math.max(1,spread),(hi?.80:.735)/(1+far*(hi?1.47:1.18)));
+    const heightScale=group?.925-.15*far:1-.2*far,stretch=ratio*heightScale/zoom,size=group?170:hi?186:199;
+    const center=(lo+hiX)*.5;
     const focus=center+((hi?105:74)+far*15)/zoom;
+    const lock=group&&s.p[me]?.hp>0?s.p[me].target:-1;
     const edgeL=focus-640/zoom,edgeR=focus+640/zoom;
     const inView=(x,pad)=>clamp(x,edgeL+pad*stretch,edgeR-pad*stretch);
     const delta=(p)=>p.swing>0&&p.dur?clamp(1-p.swing/p.dur):1;
@@ -149,7 +156,7 @@
       const bg=images.stages;
       if(loaded(bg)){
         const bx=(bg.naturalWidth||bg.width), by=(bg.naturalHeight||bg.height)/1619;
-        const pan=calm?0:(center-640)/1050;
+        const pan=calm?0:clamp((center-640)*2/(bounds.right-bounds.left),-1,1);
         const extra=106-72*far;
         const x=-10-extra-pan*extra;
         c.drawImage(bg,0,1080*by,bx,351*by,x,-10,1300+extra*2,368);
@@ -176,9 +183,10 @@
       c.globalAlpha=1;
     }
     function court(){
+      const depth=bounds.depth||64;
       for(const d of [-1,1]){
         const x=d<0?bounds.left:bounds.right;
-        c.save();c.translate(x,ground);c.scale(d*stretch,1);
+        c.save();c.translate(x,ground);c.scale(d*stretch,(depth+13)/87);
         poly([-51,-91,-43,-91,-75,83,-85,83],'#f3f5ff9a');
         for(let k=0;k<7;k++){
           const a=-52-4.8*k,y=-91+24*k;
@@ -187,19 +195,20 @@
         c.restore()
       }
       for(let x=bounds.left;x<=bounds.right;x+=175){
-        for(const y of [-88,88])poly([x-22,ground+y,x+22,ground+y],null,'#dbfaff61',3,false)
+        for(const y of [-depth-12,depth+12])poly([x-22,ground+y,x+22,ground+y],null,'#dbfaff61',3,false)
       }
     }
     function shadow(p,i){
-      const y=ground+p.z, r=76*stretch;
+      const y=ground+p.z, r=(group?63:76)*stretch,team=teams[i%2];
       oval(p.x,y+4,r*1.1,15,'#040b2557');
       oval(p.x,y+1,r*.83,9,'#06092280');
       if(p.hp<=0)return;
-      oval(p.x,y+1,r*1.14,16,teams[i]+'20',teams[i]+'b0',2);
+      oval(p.x,y+1,r*1.14,16,team+'20',team+'b0',2);
       for(let j=0;j<2;j++){
         const a=j*Math.PI+(calm?0:t*2.3);
-        oval(p.x,y+1,r*1.14,16,null,teams[i],3.5,a,a+1.18)
+        oval(p.x,y+1,r*1.14,16,null,team,3.5,a,a+1.18)
       }
+      if(group&&i===me)oval(p.x,y+1,r*1.26,21,null,lemon,4);
     }
     function avatar(p,x,y,pose,lean,alpha){
       if(p.hero>=2){
@@ -298,7 +307,7 @@
       whiteCap();c.restore()
     }
     function flyingCap(v){
-      const u=clamp(1-v.life/v.max),end=s.p[1-v.owner];
+      const u=clamp(1-v.life/v.max),end=s.p[v.target]||s.p[v.owner^1];
       const sx=v.sx+size*.42*stretch*v.face;
       const arc=q=>[sx+(end.x-sx)*q,ground+v.sz+(end.z-v.sz)*q-size*(.63+.37*q)-414*q*(1-q)];
       const [x,y]=arc(u);
@@ -357,7 +366,7 @@
       c.restore()
     }
     function reversal(v){
-      const q=1-v.life/v.max,d=s.p[1-v.owner];
+      const q=1-v.life/v.max,d=s.p[v.target]||s.p[v.owner^1];
       c.save();
       for(let i=0;i<2;i++){
         const x=i?d.x:v.x,y=ground+(i?d.z:v.z)-98;
@@ -793,7 +802,7 @@
     }
     function tag(p,i){
       if(p.hp<=0)return;
-      const foe=s.p[1-i], prox=Math.abs(foe.x-p.x)<105*stretch&&Math.abs(p.z-foe.z)<60;
+      const foe=s.p[i^1], prox=Math.abs(foe.x-p.x)<105*stretch&&Math.abs(p.z-foe.z)<60;
       const status=p.armor>0?'霸体':p.safe>p.stun?'保护':p.speed>0?'疾风':p.stun>.25?'眩晕':'';
       const self=i===me, half=self?47:30;
       const bias=p.x<foe.x||p.x===foe.x&&i===0?-1:1;
@@ -811,6 +820,64 @@
       if(status)type(status,0,-36,22,p.armor>0?lemon:p.safe>0?'#e5cbff':cyan,5);
       if(p.reverse>0)type('反向',(x>edgeR-170*stretch?-1:1)*(half+34),-1,23,'#ff97eb',6);
       c.restore()
+    }
+    // Team badges use screen space so player numbers stay readable at full zoom-out.
+    // Prefer to move a badge sideways over covering a face or another health bar.
+    function teamTags(){
+      const heads=order.map(i=>{
+        const p=s.p[i],mine=i===me,aim=i===lock;
+        const status=p.reverse?'反向':p.coat?'减伤60%':p.armor?'霸体':p.safe>p.stun?'保护':p.stun>.25?'眩晕':p.speed?'疾风':'';
+        const x=(p.x-focus)*zoom+640,y=ground-far*16+(p.z-size)*heightScale;
+        return {i,p,x,y,mine,aim,status,half:(mine?62:49)*ratio}
+      });
+      const placed=[];
+      heads.sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(b.aim)-Number(a.aim)||a.x-b.x);
+      for(const h of heads){
+        const extra=h.p.blind?27:h.p.act==='dumbbell'&&h.p.dur-h.p.swing<.52?67:0;
+        const top=h.y-31-extra,sign=h.x<640?-1:1;
+        let best=Infinity;
+        for(const dy of [0,43,86,129]){
+          for(const n of [0,1,-1,2,-2,3,-3,4,-4]){
+            const x=clamp(h.x+sign*n*60*ratio,h.half+14,1266-h.half);
+            const y=Math.max(h.status?182:151,top-dy);
+            let cost=Math.abs(x-h.x)/ratio+Math.abs(y-top)*1.6;
+            if(cost>=best)continue;
+            for(const b of placed)if(Math.abs(b.cx-x)<b.half+h.half+12*ratio&&
+              Math.abs(b.cy-y)<41+((b.cy>y?b:h).status?25:0))cost+=1000;
+            for(const b of heads)if(b!==h&&Math.abs(b.x-x)<h.half+36*ratio&&Math.abs(b.y+35-y)<54)cost+=220;
+            if(cost<best){best=cost;h.cx=x;h.cy=y}
+          }
+          if(best===0)break
+        }
+        placed.push(h)
+      }
+      for(const h of placed){
+        h.shifted=Math.abs(h.cx-h.x)>=18||h.y-h.cy>=50;
+        if(!h.shifted)continue;
+        const line=[h.cx,h.cy,h.x,h.y-7];
+        poly(line,null,ink,5,false);poly(line,null,h.mine||h.aim?lemon:teams[h.i%2],2,false);
+        if(h.mine||h.aim)poly([h.x-9,h.y-15,h.x+9,h.y-15,h.x,h.y-3],lemon,ink,2)
+      }
+      for(const h of placed){
+        const {mine,aim,p,i,status}=h,team=teams[i%2],w=h.half/ratio;
+        c.save();c.translate(h.cx,h.cy);c.scale(ratio,1);
+        poly([-w+4,-16,w+4,-16,w-4,15,-w-4,15],ink,mine?lemon:team,mine?4:2);
+        const split=w-59;
+        poly([-w+5,-13,split+2,-13,split-4,12,-w-1,12],mine?lemon:team);
+        type((i+1)+'P'+(mine?'我':''),-29,0,21,ink,0);
+        c.fillStyle='#43516a';c.fillRect(split+5,-7,46,14);
+        c.fillStyle=team;c.fillRect(split+5,-7,46*clamp(p.hp/p.max),14);
+        if(mine&&!h.shifted)poly([-12,16,12,16,0,28],lemon,ink,2);
+        if(aim){
+          for(const d of [-1,1]){
+            const notch=[d*(w-5),-23,d*(w+13),-23,d*(w+13),-6];
+            poly(notch,null,ink,9,false);poly(notch,null,lemon,5,false)
+          }
+          if(!h.shifted)poly([0,15,9,23,0,31,-9,23],lemon,ink,2)
+        }
+        if(status)type(status,0,-34,22,p.reverse?'#ff97eb':lemon,6);
+        c.restore()
+      }
     }
     function noodle(x,y,tx,ty,phase){
       const dx=tx-x;
@@ -914,10 +981,11 @@
       c.restore()
     }
     function slamFloor(v){
-      const p=s.p[v.owner],q=s.p[1-v.owner];
+      const p=s.p[v.owner];
+      const foes=s.p.filter((o,i)=>i%2!==v.owner%2&&(!group||o.hp>0));
       const a=clamp(v.life/v.max),u=1-a*a,spot=p.x+105*stretch*v.face;
       c.save();c.translate(spot,ground+p.z);c.globalAlpha=clamp(a*3);
-      const dist=Math.max(620,Math.abs(q.x-spot)+200);
+      const dist=Math.max(620,...foes.map(o=>Math.abs(o.x-spot)+200));
       for(const k of [1,.74]){
         const r=dist*k*u;
         oval(0,0,r,86*u*k,null,'#8839e1ad',32*a+1);
@@ -933,7 +1001,7 @@
         star(dx*r,dy*r-48*Math.sin(u*Math.PI),14*a,4,white,u)
       }
       star(0,-15,83*a,9,violet,u);star(0,-15,54*a,6,white,u*.45);c.restore();
-      oval(q.x,ground+q.z-32,141*u*stretch,64*u,null,'#d9aaff',11*a+1)
+      for(const q of foes)oval(q.x,ground+q.z-32,141*u*stretch,64*u,null,'#d9aaff',11*a+1)
     }
     // The marked strip is the locked depth, even when the defender moves away.
     function sightLane(v){
@@ -948,7 +1016,7 @@
     }
     function rifle(v){
       const aim=v.type==='aim',q=clamp(1-v.life/v.max),d=v.face;
-      const defender=s.p[1-v.owner];
+      const defender=s.p[v.target]||s.p[v.owner^1];
       const tx=aim&&(defender.x-v.sx)*d>0?defender.x:v.x;
       const x=v.sx+size*stretch*.693*d,y=ground+v.sz-size*.650,ty=ground+v.z-size*.60;
       const gold='#ffae29', red='#ff2b36';
@@ -1089,14 +1157,14 @@
         avatar(owner,0,0,1,0,.42*a);
         for(let j=0;j<6;j++)poly([-129,-j*21-9,61,-j*21-6,115,-j*21-1,-55,-j*21],cyan+'cb')
       }else if(v.type==='pull'&&owner){
-        const victim=s.p[1-v.owner];
+        const victim=s.p[v.target]||s.p[v.owner^1];
         noodle(owner.x-v.x+owner.face*60*stretch,owner.z-v.z-112,victim.x-v.x,victim.z-v.z-92,t*26);
         oval(victim.x-v.x,victim.z-v.z-92,79*stretch,18,null,lemon,6,0,TAU,-.24)
       }
       c.restore()
     }
     function delayed(v){
-      const p=s.p[1-v.owner],a=clamp(v.life/v.max);
+      const p=s.p[v.target]||s.p[v.owner^1],a=clamp(v.life/v.max);
       c.save();c.globalAlpha=clamp(a*4);
       c.translate(inView(p.x,103),ground+p.z+34);
       c.scale(stretch,1);
@@ -1108,6 +1176,7 @@
     }
     function damage(v){
       const a=clamp(v.life/v.max),q=1-a;
+      if(group&&v.target!==me&&v.owner!==me)return;
       c.save();c.translate(inView(v.x+(v.face||1)*(45+44*q)*stretch,57),ground+v.z-149-92*q);
       c.scale(stretch,1);c.transform(1,0,-.16,1,0,0);c.globalAlpha=clamp(a*3);
       type(String(v.n),0,0,(v.n>=28?45:35)+19*clamp(1-q*4),v.n>=28?lemon:white,6);
@@ -1115,14 +1184,14 @@
     }
     function combo(p,i){
       if(!(p.hits>=2&&p.link>0))return;
-      const side=i?-1:1;
+      const side=i%2?-1:1;
       let x=640-side*(622-101*ratio);
-      const near=s.p.some(o=>Math.abs((o.x-focus)*zoom+640-x)<135*ratio&&o.z<36);
+      const near=!group&&s.p.some(o=>Math.abs((o.x-focus)*zoom+640-x)<135*ratio&&o.z<36);
       if(near)x+=side*185*ratio;
-      c.save();c.translate(x,165);c.scale(ratio,1);c.transform(1,-.06,-.13,1,0,0);
+      c.save();c.translate(x,group?215:165);c.scale(ratio,1);c.transform(1,-.06,-.13,1,0,0);
       c.globalAlpha=clamp(p.link*4);
       const bump=calm?0:13*clamp((p.link-.90)/.15);
-      poly([-69,17,80,9,56,26,-73,30],teams[i]);
+      poly([-69,17,80,9,56,26,-73,30],teams[i%2]);
       poly([-64,17,40,14,62,19,-45,27],ink);
       type(String(p.hits),-26,0,51+bump,lemon,8);
       type('连击',35,1,24,white,5);
@@ -1131,7 +1200,8 @@
     c.save();c.lineJoin='round';c.lineCap='round';
     if(!calm){
       let shake=0;
-      for(const v of fx)if(v.type==='hit'&&v.n>12||v.type==='bolt'||v.type==='bellImpact')shake=Math.max(shake,clamp(1-(v.max-v.life)*7));
+      for(const v of fx)if((!group||v.owner===me||v.target===me)&&
+        (v.type==='hit'&&v.n>12||v.type==='bolt'||v.type==='bellImpact'))shake=Math.max(shake,clamp(1-(v.max-v.life)*7));
       if(shake)c.translate(Math.sin(t*116)*shake*5,Math.cos(t*86)*shake*4)
     }
     c.save();
@@ -1140,16 +1210,15 @@
     court();
     for(const v of fx)if(v.type==='aim')sightLane(v);else if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot'||v.type==='warnFormula'||v.type==='formula')field(v);
     for(const v of fx)if(v.type==='nezha'||v.type==='wukong')spiritFloor(v);
-    for(let i=0;i<2;i++)shadow(s.p[i],i);
+    for(const i of order)shadow(s.p[i],i);
     for(const v of fx)if(v.type==='houyi'||v.type==='nezha'||v.type==='wukong')summon(v);
     for(const p of s.p)if(p.reverse>0&&p.hp>0)compass(p);
-    const first=s.p[0].z>s.p[1].z?1:0;
-    fighter(s.p[first],first);fighter(s.p[1-first],1-first);
+    for(const i of order)fighter(s.p[i],i);
     for(const shot of s.shots||[])missile(shot);
     for(const v of fx){
       if(v.type==='warnBell')slamTrail(v);
       else if(v.type==='cable'||v.type==='cablePull'){
-        cableLine(s.p[v.owner],v.type==='cable'?v:s.p[1-v.owner],v.face,v.max-v.life,v.type==='cablePull')
+        cableLine(s.p[v.owner],v.type==='cable'?v:s.p[v.target]||s.p[v.owner^1],v.face,v.max-v.life,v.type==='cablePull')
       }
       else if(v.type==='aim'||v.type==='trace')rifle(v);
       else if(v.type==='cap')flyingCap(v);
@@ -1157,11 +1226,12 @@
       else if(v.type==='wukong'&&v.n)staffImpact(v);
       else effect(v)
     }
-    for(let i=0;i<2;i++)tag(s.p[i],i);
+    if(!group)for(const i of order)tag(s.p[i],i);
     for(const v of fx)if(v.type==='hit'&&v.n)damage(v);else if(v.type==='delay')delayed(v);
     c.restore();
-    for(let i=0;i<2;i++)combo(s.p[i],i);
+    if(group){teamTags();if(s.p[me]?.hp>0)combo(s.p[me],me)}
+    else for(const i of order)combo(s.p[i],i);
     c.restore();
-    if(s.p[me]&&s.p[me].blind>0&&s.win===-1)coveredView(s.p[me].blind)
+    if(s.p[me]?.hp>0&&s.p[me].blind>0&&s.win===-1)coveredView(s.p[me].blind)
   }
 })();
