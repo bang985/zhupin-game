@@ -138,7 +138,7 @@ Axis.portrait=function(c,img,w,h){
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), clock=()=>performance.now();
-const H=Fight.heroes,S=Fight.seals,icons=[['punch','plane','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex'],['punch','snipe','backstep','triple'],['punch','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
+const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
 const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
 const stamp=()=>Math.random().toString(36).slice(2,12);
 const imgs={},zero=()=>({x:0,y:0,hit:Array(7).fill(false)});
@@ -148,7 +148,7 @@ let other=zero(),theirs=zero(),pulses=Array(7).fill(0),received=Array(7).fill(0)
 let picked=false,paused=false,didEnd=false,sentAt=0,timerMsg=0,rtt=0,snd=null;
 let alive=0,opId='',nonce='',stepLeft=0,lead=0;
 const arena=$('#arena'),canvas=$('#field'),ctx=canvas.getContext('2d',{alpha:false});
-const objKey=(h,k)=>k<4?icons[h][k]:k===4?scrolls[seal]:k===5?'sub':'reverse';
+const objKey=(h,k)=>k<4?icons[h][k]:k===4?scrolls[seal]:k===5?'sub':icons[h][4];
 const loadoutMoves=h=>H[h].extra?[...H[h].skills,H[h].extra]:H[h].skills;
 let snapNoise;
 const lastSnap=[-10,-10];
@@ -199,9 +199,9 @@ function openPicker(){
 $('#members').onclick=e=>{if(e.target.closest('#loadout'))openPicker()};
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>两人准备后开始。每局 60 秒，率先击倒对手获胜。时间到，血量高的一方赢，同血量平局。</p><p>左手摇杆可上下走位，右手按住普攻三连击。前两拳打中后能接技能。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。轴系偏差按 P 颠倒对手方向 2 秒。手机横握游玩，战斗中切后台会暂停。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>两人准备后开始。每局 60 秒，率先击倒对手获胜。时间到，血量高的一方赢，同血量平局。</p><p>左手摇杆可上下走位，按住普攻可连打，草山羊发射狙击弹，回民博士发射翠焰法球。连击过长会减伤，连续受控会触发保护。</p><p><b>替身</b> 受击时按亮起的替身键，闪到对手身后，短暂无敌。冷却 15 秒，独立于秘卷。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩，战斗中切后台会暂停。</p>'+action('ok','知道了',true));
 function skills(){
- const a=loadoutMoves(hero)[slot];$('#skillText').textContent=(a.short?a.name+'　':'')+a.desc+(slot?' · '+a.cd+' 秒冷却':'');
+ const a=loadoutMoves(hero)[slot];$('#skillText').textContent=(a.short&&slot?a.name+'　':'')+a.desc+(slot?' · '+a.cd+' 秒冷却':'');
  $$('[data-skill]').forEach((e,i)=>e.classList.toggle('chosen',slot===i))
 }
 function roster(){
@@ -209,19 +209,19 @@ function roster(){
  $('#abilities').innerHTML=loadoutMoves(hero).map((a,k)=>'<button data-skill="'+k+'" aria-label="'+a.name+'"><i>'+duelIcon(icons[hero][k])+'</i>'+(a.short||a.name)+'</button>').join('');
  $('#seals').innerHTML=S.map((a,k)=>'<button data-seal="'+k+'" class="'+(k===seal?'chosen':'')+'"><i>'+duelIcon(scrolls[k])+'</i>'+a.name+'</button>').join('');
  $('#sealText').textContent=S[seal].desc+' · '+S[seal].cd+' 秒冷却';
- $('#roleText').textContent=['远近连招，落雷收尾','拉近对手，封锁走位','哑铃重砸，冲拳追击','后撤拉开，远程狙击','白帽遮眼，闪身追击','召唤神将，颠倒方向'][hero];skills()
+ $('#roleText').textContent=['羽绒膨胀，减伤 60%','拉近对手，封锁走位','下拉抓取，哑铃砸地','狙击点射，后撤拉扯','绿焰法球，白帽遮眼','召唤神将，颠倒方向'][hero];skills()
 }
 $('.roster').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.skill!==undefined){slot=+b.dataset.skill;skills();return}
  if(ready)return toast('取消准备后可以更换角色和秘卷');
- if(b.dataset.hero!==undefined){hero=+b.dataset.hero;slot=1;picked=true}
+ if(b.dataset.hero!==undefined){hero=+b.dataset.hero;slot=hero===0?4:1;picked=true}
  if(b.dataset.seal!==undefined)seal=+b.dataset.seal;
  roster();updateRoom();sync();sound('ok')
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=12#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=13#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -273,7 +273,7 @@ function updateRoom(){
 function connect(c,host){
  if(room)return;
  mode='lobby';me=host?0:1;them=1-me;started=clock();lastPacket=started;
- if(!picked){hero=me;seal=me;slot=1;roster()}
+ if(!picked){hero=me;seal=me;slot=hero===0?4:1;roster()}
  opId='';op=null;round=0;nonce=stamp();ready=false;label='';didEnd=false;rtt=0;
  $('#err').textContent='';$('#entry').hidden=true;$('#room').hidden=false;$('.back').hidden=true;$('#leave').hidden=false;
  $('#code').blur();lastMembers='';
@@ -558,8 +558,9 @@ function setupHUD(){
  if(H[hero].extra)actions.push(H[hero].extra);
  $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+'" aria-label="'+a.name+'" title="'+a.name+'　'+a.desc+'"><i>'+duelIcon(objKey(hero,k))+'<em></em></i><strong></strong><span>'+(a.short||a.name)+'</span><kbd>'+keyList[k].slice(-1)+'</kbd></button>').join('');
  moveEls=$$('[data-attack]').map((el,k)=>({el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}));
- $('#bars').innerHTML=game.p.map((p,i)=>'<div class="hp side'+i+'"><div class="fighterName"><strong>'+(i===me?'我 · ':'')+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="states"></div></div>').join('');
- barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states')}));
+ $('#moves').classList.toggle('puffer',hero===0);
+ $('#bars').innerHTML=game.p.map((p,i)=>'<div class="hp side'+i+'"><div class="fighterName"><strong>'+(i===me?'我 · ':'')+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="effects"><div class="states"></div><div class="coatTime" hidden></div></div></div>').join('');
+ barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states'),coat:el.querySelector('.coatTime')}));
  $('#callout').hidden=true;$('#hint').hidden=true;$('#reverseNotice').hidden=true;stickBtn.classList.remove('inverted');oldTimer=0
 }
 function txt(el,value){if(el.textContent!==value)el.textContent=value}
@@ -583,17 +584,21 @@ function draw(){
   const p=s.p[i],b=barEls[i];
   b.bar.style.transform='scaleX('+p.hp/p.max+')';txt(b.num,p.hp+' / '+p.max);
   txt(b.states,S[p.seal].name+(p.cd[4]?' '+Math.ceil(p.cd[4])+'s':' ✓')+'　替身'+(p.cd[5]?' '+Math.ceil(p.cd[5])+'s':' ✓'));
+  b.coat.hidden=!(p.coat>0&&p.hp>0&&!didEnd);
+  if(!b.coat.hidden)txt(b.coat,'移速 −50%　'+(Math.ceil(p.coat*10-1e-7)/10).toFixed(1)+'s');
   if(sounds){
    const old=sounds[i];
-   if(old.hp>p.hp)sound('hit');else if(p.cd[5]>old.sub+.5)sound('sub');else if(p.swing>old.swing+.1&&p.act!=='hurt')sound(p.act==='punch'?'cast':'charge')
+   if(old.hp>p.hp)sound('hit');else if(p.act==='shot'&&p.swing>old.swing+.1)shotSound(true);else if(p.cd[5]>old.sub+.5)sound('sub');else if(p.swing>old.swing+.1&&p.act!=='hurt')sound(p.act==='punch'?'cast':'charge')
   }
  }
  sounds=s.p.map(p=>({hp:p.hp,swing:p.swing,sub:p.cd[5]}));
  for(const b of moveEls){
   const left=m.cd[b.k],usable=b.k!==5||m.escape>0||m.stun>0;
   const cd=left>0&&b.k>0;
+  if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.owner!==me));
+  if(b.k===6)b.el.classList.toggle('inflated',m.coat>0&&!didEnd);
   b.el.classList.toggle('cool',cd);b.el.classList.toggle('sleep',!cd&&!usable);b.el.classList.toggle('glow',b.k===5&&!cd&&usable);
-  if(cd)b.mask.style.setProperty('--deg',Math.round(360*left/b.cd)+'deg');
+  if(cd)b.mask.style.setProperty('--deg',Math.min(360,Math.round(360*left/b.cd))+'deg');
   txt(b.num,cd?(left>1?''+Math.ceil(left):left.toFixed(1)):'')
  }
  const secs=Math.ceil(s.time);txt($('#timer'),String(secs));$('#timer').classList.toggle('low',secs<=10);

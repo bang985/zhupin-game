@@ -2,10 +2,14 @@
 (function (root) {
   'use strict';
   function move(name, desc, cd) { return { name, desc, cd } }
+  const coat=Object.freeze({duration:4,cd:16,speed:.5,damage:.4});
+  // Keep spawn points and depth. Extend the old 115..1165 lane at both ends.
+  const arena=Object.freeze({left:-410,right:1690,min:-525,max:1805});
+  const span=arena.right-arena.left;
   const heroes = [
-    { name:'朱品', skills:[
+    { name:'朱品', extra:move('羽绒膨胀','羽绒服变大，4 秒内获得霸体、减伤 60%，移速减半',coat.cd), skills:[
       move('普攻','按住打出三拳，末拳击退',.32),
-      move('纸飞机','连射三架纸飞机，逐发瞄准',3.8),
+      move('延时纸机','连射三架纸飞机，首次命中使对手所有角色技能冷却延长 2 秒',3.8),
       move('铁山靠','向前突进，撞飞沿途对手',5.4),
       move('天雷','锁定脚下位置，稍后落雷重击',11)
     ]},
@@ -17,18 +21,18 @@
     ]},
     { name:'健身房怪人', skills:[
       move('普攻','按住打出三拳，末拳击退',.32),
-      {...move('拿哑铃砸！','高举哑铃砸向对手，震晕落点附近的敌人',4.6),short:'哑铃砸'},
+      move('高位下拉','从上方抓住对手，拉到身前接招',6),
       move('猛冲拳','向前短冲，一拳将对手打出硬直',4.9),
-      move('铁腕旋风','移动中旋转挥拳，最多五击，末击震飞',10.8)
+      {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤全场并清除敌方飞弹',10.8),short:'哑铃砸'}
     ]},
     { name:'草山羊', skills:[
-      move('普攻','按住打出三拳，末拳击退',.32),
+      {...move('狙击普攻','按住狙击枪连续点射，每 0.88 秒一发，单发伤害 30',.88),short:'普攻'},
       move('狙击','架枪瞄准 0.55 秒，直线射击。上下走位可躲避',7),
       move('后撤步','向后疾退，短暂无敌，拉开射击距离',5),
       move('三连狙','连续射击三次，每发重新瞄准，末发击退',12)
     ]},
     { name:'回民博士', skills:[
-      move('普攻','按住打出三拳，末拳击退',.32),
+      {...move('翠焰法球','按住连续发射绿色法球，每 0.56 秒一发，单发伤害 19',.56),short:'普攻'},
       move('白帽遮眼','投出白色圆帽，命中后遮挡对手视野 3 秒',12),
       move('闪身掌','向前闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
@@ -46,12 +50,12 @@
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
   const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex'],['punch','snipe','backstep','triple'],['punch','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
-  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,vortex:1.06,
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
+  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,pulldown:.63,
     snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
     houyi:.50,nezha:.47,wukong:.66};
   const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  const bounded=x=>clip(x,115,1165);
+  const bounded=x=>clip(x,arena.left,arena.right);
   const lane=z=>clip(z,-64,64);
   const dec=(v,dt)=>v<=dt+1e-7?0:v-dt;
   const gap=(a,b)=>Math.hypot(a.x-b.x,(a.z-b.z)/.47);
@@ -59,7 +63,7 @@
     const hero=pick&&Number.isInteger(pick.hero)&&heroes[pick.hero]?pick.hero:0;
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     return {hero,seal,x:i?962:318,z:0,face:i?-1:1,hp:400,max:400,
-      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,blind:0,reverse:0,
+      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0};
   }
   function create(picks=[]){
@@ -73,8 +77,9 @@
     const p=s.p[i],q=s.p[1-i],face=p.face;
     const vx=speed*face,dx=Math.max(64,(q.x-p.x)*face);
     const vz=clip((q.z-p.z)*speed/dx,-360,360);
-    s.shots.push({type,owner:i,x:p.x+face*28,z:p.z,face,vx,vz,
-      life:(type==='soup'?Math.min(range,dx-15):range)/speed});
+    const life=(type==='soup'?Math.min(range,dx-15):range)/speed;
+    s.shots.push({type,owner:i,x:p.x+face*28,z:p.z,face,vx,vz,volley:type==='paper'?p.volley:0,
+      sx:p.x,sz:p.z,life,max:life});
   }
   function resetAct(p){
     p.act='';p.swing=p.dur=p.mark=0;
@@ -83,7 +88,7 @@
     const p=s.p[i],q=s.p[1-i];
     effect(s,'sub',i,p,.52);
     const behind=q.x-q.face*145;
-    p.x=behind<115||behind>1165?q.x+q.face*145:behind;
+    p.x=behind<arena.left||behind>arena.right?q.x+q.face*145:behind;
     p.z=q.z;p.face=Math.sign(q.x-p.x);
     p.cd[5]=sub.cd;p.inv=.8;
     p.stun=p.v=p.flash=p.cc=p.escape=p.wait=p.buf=p.combo=p.chain=0;
@@ -124,11 +129,11 @@
     let e;
     if(kind==='houyi'){
       e=effect(s,kind,i,p,1.12);
-      e.x=clip(p.x-f*137,84,1196);
+      e.x=clip(p.x-f*137,arena.min+84,arena.max-84);
       e.z=lane(p.z+(p.z>0?-36:36));
     }else if(kind==='nezha'){
       e=effect(s,kind,i,p,.98);
-      e.tx=f>0?1210:70;e.tz=q.z;
+      e.tx=f>0?arena.max-70:arena.min+70;e.tz=q.z;
     }else{
       // The telegraph fits inside the lane, so even from the center either edge is safe.
       e=effect(s,kind,i,q,1.20,132);
@@ -142,39 +147,52 @@
     const flight=Math.max(.07,Math.abs(dx)/1320,Math.abs(dz)/420);
     e.face=Math.sign(dx)||e.face;e.n++;
     s.shots.push({type:'arrow',owner:e.owner,x,z:e.z,face:e.face,
-      vx:dx/flight,vz:dz/flight,life:1.02});
+      vx:dx/flight,vz:dz/flight,life:Math.max(1.02,flight+.15),flight});
   }
   function begin(s,i,k){
     const p=s.p[i],q=s.p[1-i];
     const a=p.act=actions[p.hero][k];
     p.mark=0;
-    if(!k){
+    if(a==='punch'){
       p.combo=p.chain?p.combo%3+1:1;
       p.chain=.83;p.swing=p.dur=p.combo===3?.49:.32;
     } else {
-      p.chain=p.combo=0;p.swing=p.dur=duration[a];
+      p.chain=p.combo=0;p.swing=p.dur=k?duration[a]:heroes[p.hero].skills[0].cd;
     }
     p.cd[k]=k?heroes[p.hero].skills[k].cd:p.dur;
+    if(a==='paper')p.volley=(p.volley||0)+1;
     if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
     if(a==='pot')effect(s,'warnPot',i,q,.49,182);
-    if(a==='dumbbell')effect(s,'warnBell',i,q,.55,132);
+    if(a==='dumbbell')effect(s,'warnBell',i,p,.55,190);
+    if(a==='pulldown'){
+      const line=effect(s,'cable',i,q,.38);
+      line.sx=p.x;line.sz=p.z;
+    }
     if(a==='snipe'||a==='triple')aim(s,i);
     if(a==='backstep'){p.v=0;p.inv=Math.max(p.inv,.28)}
     if(a==='formula')effect(s,'warnFormula',i,q,.55,164);
     if(a==='houyi'||a==='nezha'||a==='wukong')summon(s,i,a);
   }
-  // Apply reversals before either movement command. Simultaneous casts affect both
-  // players on the same tick and never change the raw input sent to a peer.
-  function reversals(s,inputs,dt){
-    for(const p of s.p)p.reverse=dec(p.reverse||0,dt);
+  // Resolve instant skills before either player moves or takes damage this tick.
+  function instantSkills(s,inputs,dt){
+    for(const p of s.p){
+      p.reverse=dec(p.reverse||0,dt);
+      p.coat=dec(p.coat||0,dt);
+    }
     for(let i=0;i<2;i++){
       const p=s.p[i],extra=heroes[p.hero].extra;
       if(!extra)continue;
       p.cd[6]=dec(p.cd[6]||0,dt);
       if(!p.cd[6]&&inputs[i]&&inputs[i].hit&&inputs[i].hit[6]){
         p.cd[6]=extra.cd;
-        s.p[1-i].reverse=2;
-        effect(s,'reverse',i,p,.48);
+        if(p.hero===0){
+          p.coat=coat.duration;
+          p.stun=p.v=p.cc=0;
+          if(p.act==='hurt')resetAct(p);
+        }else if(p.hero===5){
+          s.p[1-i].reverse=2;
+          effect(s,'reverse',i,p,.48);
+        }
       }
     }
   }
@@ -199,16 +217,17 @@
     if(keys[4])useSeal(s,i,x,y,hits);
     for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){p.buf=k;p.wait=.25}
     if(p.stun)return;
-    const cancel=p.act==='punch'&&p.mark===2&&p.combo<3&&p.buf&&!p.cd[p.buf];
+    const canLink=(p.act==='punch'&&p.mark===2&&p.combo<3)||((p.act==='shot'||p.act==='orb')&&p.mark);
+    const cancel=canLink&&p.buf&&!p.cd[p.buf];
     if(!p.swing||cancel){
       p.face=Math.sign(q.x-p.x)||p.face;
       if(p.buf&&!p.cd[p.buf]){begin(s,i,p.buf);p.buf=p.wait=0}
       else if(keys[0]&&!p.cd[0])begin(s,i,0);
     }
     const a=p.act,t=p.dur-p.swing;
-    const mobility=!a?1:a==='punch'||a==='vortex'?.60:a==='paper'||a==='soup'?.38:.0;
+    const mobility=!a?1:a==='punch'||a==='shot'||a==='orb'?.60:a==='paper'||a==='soup'?.38:.0;
     if(mobility&&Math.hypot(x,y)>.075){
-      const step=dt*mobility*(p.speed?1.45:1);
+      const step=dt*mobility*(p.speed?1.45:1)*(p.coat?coat.speed:1);
       p.x=bounded(p.x+x*step*345);
       p.z=lane(p.z+y*step*179);
       p.moving=true;
@@ -220,11 +239,15 @@
         hits.push({i,dmg:[0,14,16,25][p.combo],stun:p.combo===3?.24:.105,force:p.combo===3?1030:160,melee:true});
       }
     }
+    if((a==='shot'||a==='orb')&&!p.mark&&t>=(a==='shot'?.17:.13)){
+      p.mark=1;p.face=Math.sign(q.x-p.x)||p.face;
+      projectile(s,i,a,a==='shot'?1700:800,span+80);
+    }
     if(a==='paper'&&p.mark<3&&t>=.075+p.mark*.123){
-      p.mark++;projectile(s,i,'paper',925,1160);
+      p.mark++;projectile(s,i,'paper',925,span+110);
     }
     if(a==='soup'&&!p.mark&&t>=.14){
-      p.mark=1;projectile(s,i,'soup',792,1120);
+      p.mark=1;projectile(s,i,'soup',792,span+70);
     }
     if(a==='hook'&&!p.mark&&t>=.115){
       p.mark=1;projectile(s,i,'hook',1180,735);
@@ -240,11 +263,6 @@
       if(Math.abs(p.x-q.x)<=135&&Math.abs(p.z-q.z)<=48&&(q.x-p.x)*p.face>-20){
         p.mark=1;hits.push({i,dmg:39,stun:.35,force:260});
       }
-    }
-    if(a==='vortex'&&p.mark<5&&t>=.12+p.mark*.19){
-      p.mark++;
-      const last=p.mark===5;
-      if(gap(p,q)<=230)hits.push({i,dmg:last?23:19,stun:last?.22:.09,force:last?1020:0});
     }
     if(a==='backstep'&&t<.24){
       p.x=bounded(p.x-p.face*260*Math.min(dt,.24-t)/.24);
@@ -267,16 +285,19 @@
       a.x+=a.vx*dt;a.z=lane(a.z+a.vz*dt);
       a.life=dec(a.life,dt);
       const contact=Math.abs(q.x-a.x)<51&&Math.abs(q.z-a.z)<(a.type==='hook'?37:32);
-      if(!contact&&a.life&&a.x>44&&a.x<1236)return true;
+      if(!contact&&a.life&&a.x>arena.min+44&&a.x<arena.max-44)return true;
       const i=a.owner;
       if(a.type==='soup'){
         effect(s,'burst',i,a,.37,108);
         if(contact||gap(a,q)<=108)hits.push({i,dmg:contact?41:30,stun:.16,force:360});
+      } else if(contact&&(a.type==='shot'||a.type==='orb')){
+        const bullet=a.type==='shot';
+        hits.push({i,dmg:bullet?30:19,stun:bullet?.075:.05,force:bullet?155:65,direction:a.face,burst:a.type+'Hit'});
       } else if(contact&&a.type==='hook'){
         hits.push({i,dmg:31,stun:.53,force:0,pull:true});
       } else if(contact&&a.type==='arrow'){
         hits.push({i,dmg:16,stun:.075,force:115,direction:a.face});
-      } else if(contact)hits.push({i,dmg:15,stun:.068,force:165});
+      } else if(contact)hits.push({i,dmg:15,stun:.068,force:165,volley:a.volley});
       return false;
     });
   }
@@ -307,7 +328,7 @@
         if(!e.life){
           e.type='trace';e.life=e.max=.22;
           e.hit=!q.inv&&(q.x-p.x)*e.face>=0&&Math.abs(q.z-e.z)<=e.r;
-          e.x=e.hit?q.x:e.face>0?1280:0;
+          e.x=e.hit?q.x:e.face>0?arena.max:arena.min;
           p.mark=e.n;
           const more=e.triple&&e.n<3;
           if(e.hit)hits.push({i,dmg:more?30:e.triple?36:72,stun:more?.10:.32,force:more?65:700});
@@ -327,6 +348,12 @@
         if(gap(q,e)<=e.r)hits.push({i,dmg:last?28:20,stun:last?.19:.075,force:last?765:0});
         e.tick++;
       }
+      if(e.type==='cable'){
+        const p=s.p[i];
+        if(p.act!=='pulldown'){e.life=0;continue}
+        e.x=q.x;e.z=q.z;e.sx=p.x;e.sz=p.z;
+        if(!e.life)hits.push({i,dmg:32,stun:.54,cable:true,pull:true});
+      }
       if(e.type==='warnBell'){
         const wielder=s.p[i];
         if(!e.released){
@@ -338,7 +365,8 @@
         }
         if(!e.life){
           e.type='bellImpact';e.life=e.max=.43;
-          if(gap(q,e)<=e.r)hits.push({i,dmg:55,stun:.30,force:395});
+          s.shots=s.shots.filter(a=>a.owner===i);
+          hits.push({i,dmg:91,stun:.36,force:650});
         }
       }
       if(!e.life&&e.type==='warnBolt'){
@@ -359,6 +387,15 @@
     for(const h of hits){
       const i=h.i,p=s.p[i],q=s.p[1-i];
       if(q.inv)continue;
+      if(h.burst)effect(s,h.burst,i,q,.32).face=h.direction;
+      // Only the first non-evaded plane of a volley delays the target. A ready
+      // skill becomes unavailable for 2s. Normal attacks, seals and sub are exempt.
+      if(h.volley&&p.delayedVolley!==h.volley){
+        p.delayedVolley=h.volley;
+        for(let k=1;k<=3;k++)q.cd[k]+=2;
+        if(heroes[q.hero].extra)q.cd[6]+=2;
+        effect(s,'delay',i,q,1.45);
+      }
       // The cap affects the victim's view only. The match clock drives its duration.
       if(h.blind)q.blind=h.blind;
       if(h.breaks)q.armor=0;
@@ -367,16 +404,19 @@
         if(h.melee&&p.act==='punch')p.mark=2;
       }
       const scale=clip(1-.1*(p.hits-4),.5,1);
-      const dmg=Math.round(h.dmg*scale*(q.armor?.7:1));
+      // Defenses do not stack. Preserve tenths of HP when scaling the usual hit.
+      const dmg=q.coat?Math.round(h.dmg*scale)*coat.damage:Math.round(h.dmg*scale*(q.armor?.7:1));
       if(dmg){
-        q.hp=Math.max(0,q.hp-dmg);q.flash=.12;q.escape=.55;
-        effect(s,'hit',i,q,.48,0,dmg);
+        q.hp=Math.max(0,Math.round((q.hp-dmg)*10)/10);q.flash=.12;q.escape=.55;
+        effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10);
       }
-      if(q.armor||q.safe)continue;
+      if(q.coat||q.armor||q.safe)continue;
       if(h.pull){
-        effect(s,'pull',i,q,.22);
-        q.x=bounded(p.x+(Math.sign(q.x-p.x)||p.face)*112);
+        const cable=effect(s,h.cable?'cablePull':'pull',i,q,.22);
+        const side=Math.sign(q.x-p.x)||p.face;
+        q.x=bounded(p.x+side*112);
         q.z=p.z;q.v=0;
+        if(h.cable){p.face=side;cable.tx=q.x;cable.tz=q.z}
       }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force;
       if(h.stun){
         // Only new stagger time counts, so overlapping hits cannot prolong a lock indefinitely.
@@ -392,7 +432,7 @@
   function separate(p,q){
     if(Math.abs(p.z-q.z)>46||Math.abs(q.x-p.x)>=103)return;
     const left=p.x<q.x?p:q,right=left===p?q:p;
-    left.x=clip((left.x+right.x-103)/2,115,1062);
+    left.x=clip((left.x+right.x-103)/2,arena.left,arena.right-103);
     right.x=left.x+103;
   }
   function step(s,inputs,dt=1/60){
@@ -402,7 +442,7 @@
     if(s.count){s.count=dec(s.count,dt);return s}
     s.time=dec(s.time,dt);
     const hits=[];
-    reversals(s,inputs,dt);
+    instantSkills(s,inputs,dt);
     drive(s,0,inputs[0]||{},dt,hits);
     drive(s,1,inputs[1]||{},dt,hits);
     separate(s.p[0],s.p[1]);
@@ -415,5 +455,5 @@
     if(!a||!b||!s.time)s.win=a===b?2:a>b?0:1;
     return s;
   }
-  root.Fight={heroes,seals,sub,create,step};
+  root.Fight={heroes,seals,coat,arena,sub,create,step};
 })(typeof window==='object'?window:globalThis);
