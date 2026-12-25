@@ -13,6 +13,12 @@
     dumbbell:['#230f5d','#6525c8','#af64ff','#efcfff','#deeaff','#7688ce'],
     drive:  ['#4f0f5b','#b9299d','#ff7957','#ffdb7b','#ffdc81','#ec383e'],
     vortex: ['#150840','#3726a3','#9b37ff','#a1f9ff','#c0fbff','#4489fb'],
+    snipe:  ['#4b071e','#bc1632','#ff6912','#ffd347','#ffedac','#ff7617'],
+    backstep:['#0b1836','#144162','#128d9e','#6cf4e5','#c2fff6','#1497bc'],
+    triple: ['#660516','#dc2513','#ff9705','#ffe967','#ffed6a','#f16903'],
+    cap:    ['#053c56','#009c8a','#6effca','#e5ffb9','#fcffff','#aec4e1'],
+    dashPalm:['#702510','#f05a0b','#ffbc00','#fffdc4','#effff9','#00af9e'],
+    formula:['#192152','#135995','#0fe0c4','#aaffe4','#fffbb0','#ffb71f'],
     armor:  ['#512409','#ab4714','#eaa21e','#fff188','#ffe368','#e36f06'],
     scatter:['#291066','#6510bb','#c246fc','#9cfbff','#ebffff','#4f48ed'],
     sub:    ['#450656','#ac006b','#fa26a2','#ff9bcc','#fffaff','#fd58b6'],
@@ -128,6 +134,58 @@
           line('M20 28Q39 13 67 21M28 59Q56 61 72 50',white,3.2)+
           star(73,29,11)+star(20,55,7);
         break;
+      case 'snipe': {
+        const marks='M48 6V31M48 65V90M6 48H31M65 48H90';
+        icon=dot(48,48,33,'#170f23',dark,3.5)+dot(48,48,29,'#53132b',fg,5)+
+          path('M23 46Q29 20 60 26L39 35Z','#cc2c21')+
+          dot(48,48,20,'none','#fe6836',2)+line(marks,dark,10)+line(marks,white,5)+
+          dot(48,48,11,'#ff2920')+dot(48,48,5,white)+star(69,24,9);
+        break;
+      }
+      case 'backstep':
+        icon=path('M16 40L92 27 71 41 87 40 48 64 78 65 57 78 28 69Z','#227db4')+
+          line('M48 27H79M47 44H93M35 58H82M50 69H76',white,3.6)+
+          face('M68 18L44 47 67 76 47 71 24 47 47 23Z','#00b2c0')+
+          face('M49 12L29 47 49 82 31 77 6 47 31 17Z')+
+          path('M15 46L36 22 24 47 37 72Z',white)+
+          line('M69 34H85M66 53H88','#72fcfe',4)+star(51,45,10);
+        break;
+      case 'triple': {
+        const slug=face('M30 34H65Q78 34 88 41Q78 48 65 48H30Z')+
+          path('M60 36L64 46H34V36Z','#f9b328')+line('M61 35V47M37 35V47',dark,2.4)+
+          path('M66 37Q74 37 82 41H66Z',white)+line('M43 38H55','#fff9b2',2.6);
+        icon='<g transform="rotate(-36 48 48)">'+
+          path('M5 12L54 19 4 23 31 29 2 40 28 46 10 57 47 63 3 65Z','#fff6c3')+
+          '<g transform="translate(-11 -13)">'+slug+'</g>'+
+          '<g transform="translate(2 5)">'+slug+'</g>'+
+          '<g transform="translate(-11 23)">'+slug+'</g></g>'+star(72,24,10);
+        break;
+      }
+      case 'cap':
+        icon='<g transform="rotate(-11 48 48)">'+
+          face('M10 67Q11 19 48 19Q85 19 86 67Q51 77 10 67Z')+
+          path('M14 61L17 42Q49 47 79 42L82 61Q49 69 14 61Z','#b7c5dd')+
+          line('M16 51L22 45 30 54 21 61ZM30 54L39 46 48 55 39 63ZM48 55L57 46 66 54 57 63ZM66 54L74 45 81 51 75 61Z',white,2.7)+
+          line('M17 40Q49 46 79 40M15 63Q48 72 81 63','#758da9',2.1)+
+          line('M26 33Q34 24 51 24',white,3.5)+'</g>'+star(20,40,10)+star(70,26,8);
+        break;
+      case 'dashPalm':
+        icon=path('M-2 38L42 22 30 37 55 28 48 49 73 43 22 83 28 69 6 76 18 58 1 62 25 42Z','#fff699')+
+          line('M14 45L36 39M5 62L43 52M19 75L36 66',white,3.5)+
+          '<g transform="rotate(15 48 48)">'+
+          face('M30 79L32 64 20 40Q19 35 25 34L35 42 29 22Q30 14 37 18L43 33 41 12Q43 7 50 10L54 32 57 15Q61 10 67 16L65 36 72 24Q78 23 79 30L72 47 68 60 56 69 56 79Z')+
+          line('M35 42L45 48 49 58M43 33L44 39M54 32V38M65 36L63 42','#074358',3)+
+          face('M30 66L58 69 57 79 28 77Z','#18eaca',2.5)+
+          line('M33 71L49 73',white,2.8)+star(57,51,16)+'</g>'+star(76,29,9);
+        break;
+      case 'formula': {
+        const orbit='M11 49C11 24 85 24 85 49C85 73 11 73 11 49Z';
+        const arc=angle=>'<g transform="rotate('+angle+' 48 49)">'+line(orbit,dark,7.6)+line(orbit,'#6bffdd',3)+dot(23,35,5,'#ffe43b',dark,2)+'</g>';
+        icon=arc(-56)+arc(48)+dot(48,48,23,'#082d4b',dark,2.4)+
+          face('M33 31H63V40L58 37H44L54 47 43 58H58L63 53V65H32V61L45 48 33 35Z')+
+          line('M37 34H57M38 62H54',white,2.2)+star(76,63,12)+star(19,36,8);
+        break;
+      }
       case 'armor':
         icon=face('M48 9L61 17 80 22Q81 64 48 84Q15 64 16 22L34 17Z')+
           face('M48 17L58 23 72 27Q71 58 48 74Q25 58 24 27L38 23Z','#932c12',2.5)+

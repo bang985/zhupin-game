@@ -20,6 +20,18 @@
       {...move('拿哑铃砸！','高举哑铃砸向对手，震晕落点附近的敌人',4.6),short:'哑铃砸'},
       move('猛冲拳','向前短冲，一拳将对手打出硬直',4.9),
       move('铁腕旋风','移动中旋转挥拳，最多五击，末击震飞',10.8)
+    ]},
+    { name:'草山羊', skills:[
+      move('普攻','按住打出三拳，末拳击退',.32),
+      move('狙击','架枪瞄准 0.55 秒，直线射击。上下走位可躲避',7),
+      move('后撤步','向后疾退，短暂无敌，拉开射击距离',5),
+      move('三连狙','连续射击三次，每发重新瞄准，末发击退',12)
+    ]},
+    { name:'回民博士', skills:[
+      move('普攻','按住打出三拳，末拳击退',.32),
+      move('白帽遮眼','投出白色圆帽，命中后遮挡对手视野 3 秒',12),
+      move('闪身掌','向前闪身出掌，震退面前的对手',5),
+      move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
     ]}
   ];
   const seals = [
@@ -28,8 +40,9 @@
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
   const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex']];
-  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,vortex:1.06};
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex'],['punch','snipe','backstep','triple'],['punch','cap','dashPalm','formula']];
+  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,vortex:1.06,
+    snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72};
   const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const bounded=x=>clip(x,115,1165);
   const lane=z=>clip(z,-64,64);
@@ -39,7 +52,7 @@
     const hero=pick&&Number.isInteger(pick.hero)&&heroes[pick.hero]?pick.hero:0;
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     return {hero,seal,x:i?962:318,z:0,face:i?-1:1,hp:400,max:400,
-      cd:[0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,
+      cd:[0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,blind:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0};
   }
   function create(picks=[]){
@@ -91,6 +104,13 @@
       p.face=Math.sign(q.x-p.x)||p.face;
     }
   }
+  function aim(s,i){
+    const p=s.p[i],q=s.p[1-i],triple=p.act==='triple';
+    p.face=Math.sign(q.x-p.x)||p.face;
+    // Freeze the targeted lane for each shot. Reacquire only between rounds.
+    const e=effect(s,'aim',i,q,triple?.40:.55,28,p.mark+1);
+    e.triple=triple;e.sx=p.x;e.sz=p.z;
+  }
   function begin(s,i,k){
     const p=s.p[i],q=s.p[1-i];
     const a=p.act=actions[p.hero][k];
@@ -105,6 +125,9 @@
     if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
     if(a==='pot')effect(s,'warnPot',i,q,.49,182);
     if(a==='dumbbell')effect(s,'warnBell',i,q,.55,132);
+    if(a==='snipe'||a==='triple')aim(s,i);
+    if(a==='backstep'){p.v=0;p.inv=Math.max(p.inv,.28)}
+    if(a==='formula')effect(s,'warnFormula',i,q,.55,164);
   }
   function drive(s,i,input,dt,hits){
     const p=s.p[i],q=s.p[1-i],keys=input.hit||[];
@@ -114,7 +137,7 @@
     const x=rawX/len,y=rawY/len;
     const escape=keys[5]&&(p.stun>0||p.escape>0);
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
-    for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape'])p[k]=dec(p[k],dt);
+    for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape','blind'])p[k]=dec(p[k],dt);
     if(!p.link){p.hits=0;q.cc=0}
     if(!p.swing)resetAct(p);
     if(!p.chain)p.combo=0;
@@ -173,6 +196,20 @@
       const last=p.mark===5;
       if(gap(p,q)<=230)hits.push({i,dmg:last?23:19,stun:last?.22:.09,force:last?1020:0});
     }
+    if(a==='backstep'&&t<.24){
+      p.x=bounded(p.x-p.face*260*Math.min(dt,.24-t)/.24);
+    }
+    if(a==='cap'&&!p.mark&&t>=.15-1e-7){
+      p.mark=1;
+      const hat=effect(s,'cap',i,p,.4);
+      hat.sx=p.x;hat.sz=p.z;
+    }
+    if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
+      p.x=bounded(p.x+p.face*dt*1520);
+      if(Math.abs(p.x-q.x)<=151&&Math.abs(p.z-q.z)<=51&&(q.x-p.x)*p.face>-20){
+        p.mark=1;hits.push({i,dmg:42,stun:.28,force:790});
+      }
+    }
   }
   function fly(s,dt,hits){
     s.shots=s.shots.filter(a=>{
@@ -192,9 +229,38 @@
     });
   }
   function fields(s,dt,hits){
-    for(const e of s.fx){
+    // An aim created by a shot starts counting down on the next simulation tick.
+    for(let j=0,n=s.fx.length;j<n;j++){
+      const e=s.fx[j];
       e.life=dec(e.life,dt);
       const i=e.owner,q=s.p[1-i];
+      if(e.type==='aim'){
+        const p=s.p[i];
+        if(p.act!==(e.triple?'triple':'snipe')){e.life=0;continue}
+        e.sx=p.x;e.sz=p.z;
+        if(!e.life){
+          e.type='trace';e.life=e.max=.22;
+          e.hit=!q.inv&&(q.x-p.x)*e.face>=0&&Math.abs(q.z-e.z)<=e.r;
+          e.x=e.hit?q.x:e.face>0?1280:0;
+          p.mark=e.n;
+          const more=e.triple&&e.n<3;
+          if(e.hit)hits.push({i,dmg:more?30:e.triple?36:72,stun:more?.10:.32,force:more?65:700});
+          if(more)aim(s,i);
+        }
+      }
+      if(e.type==='cap'){
+        const t=1-e.life/e.max;
+        e.x=e.sx+(q.x-e.sx)*t;e.z=e.sz+(q.z-e.sz)*t;
+        if(!e.life)hits.push({i,dmg:18,blind:3});
+      }
+      if(e.type==='warnFormula'&&!e.life){
+        e.type='formula';e.life=e.max=1.05;e.tick=0;
+      }
+      if(e.type==='formula'&&e.tick<4&&e.max-e.life>=e.tick*.28-1e-7){
+        const last=e.tick===3;
+        if(gap(q,e)<=e.r)hits.push({i,dmg:last?28:20,stun:last?.19:.075,force:last?765:0});
+        e.tick++;
+      }
       if(e.type==='warnBell'){
         const wielder=s.p[i];
         if(!e.released){
@@ -221,13 +287,14 @@
         e.tick++;
       }
     }
-    s.fx=s.fx.filter(e=>e.life);
   }
   // Resolve both players' hits only after gathering both commands, allowing trades.
   function resolve(s,hits){
     for(const h of hits){
       const i=h.i,p=s.p[i],q=s.p[1-i];
       if(q.inv)continue;
+      // The cap affects the victim's view only. The match clock drives its duration.
+      if(h.blind)q.blind=h.blind;
       if(h.breaks)q.armor=0;
       if(h.dmg){
         p.hits++;p.link=1.05;
@@ -275,6 +342,7 @@
     fields(s,dt,hits);
     fly(s,dt,hits);
     resolve(s,hits);
+    s.fx=s.fx.filter(e=>e.life&&(e.type!=='aim'||s.p[e.owner].act!=='hurt'));
     separate(s.p[0],s.p[1]);
     const a=s.p[0].hp,b=s.p[1].hp;
     if(!a||!b||!s.time)s.win=a===b?2:a>b?0:1;
