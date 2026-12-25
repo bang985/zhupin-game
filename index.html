@@ -262,6 +262,16 @@ button{outline-offset:2px;-webkit-touch-callout:none}
 #card .tips .art{background-size:200% 200%;background-position:var(--pos);background-image:var(--sheet)}
 @media(max-height:360px) and (orientation:landscape){#game #card.manual .big{height:32px}#game #guide{min-height:28px}}
 
+#choice{display:flex;gap:calc(1.55 * var(--unit));align-items:center;justify-content:center}
+#choice #start,#choice #versus{width:calc(22 * var(--unit));min-width:0;padding:0;letter-spacing:.04em;height:max(40px,calc(5.9 * var(--unit)));font-size:max(17px,calc(2.3 * var(--unit)));white-space:nowrap;color:var(--ink);text-decoration:none}
+#choice #versus{background:linear-gradient(165deg,#b3fcff,#55e5ff 50%,#26a4ff);box-shadow:inset 0 2px #dbfbff,0 3px #2954ff,0 6px var(--ink);display:flex;align-items:center;justify-content:center;position:relative}
+#choice #versus svg{width:1em;height:1em;fill:currentColor}
+#game.vertical.home #choice{width:100%;flex-direction:column;gap:min(3.8vw,1.85vh)}
+#game.vertical.home #choice #start,#game.vertical.home #choice #versus{width:min(65vw,36vh);height:min(13vw,6.4vh);margin:0;font-size:min(6vw,3.4vh)}
+#game.vertical.home #startScreen{top:66%;gap:min(3.6vw,1.8vh);--startTop:66dvh}
+#game.tactile.vertical.home #rotateView{top:calc(-66vh + max(3.5vw,env(safe-area-inset-top)));top:calc(-66dvh + max(3.5vw,env(safe-area-inset-top)))}
+#game:not(.vertical).home #best{bottom:1.6%;left:3%;text-align:left}
+#game:not(.vertical).home #guide{margin-top:3px}
 </style>
 </head>
 <body>
@@ -269,7 +279,7 @@ button{outline-offset:2px;-webkit-touch-callout:none}
 <main id="game" class="waiting home" aria-label="我是朱品！校园闯关">
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
-    <button class="big" id="start">开始闯关</button>
+    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
     <button id="rotateView"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M18.5 10.5v3"/></svg><span>切换横屏</span></button>
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>

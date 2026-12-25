@@ -1,0 +1,252 @@
+/* Deterministic two-player combat. The entire simulation is JSON serializable. */
+(function (root) {
+  'use strict';
+  function move(name, desc, cd) { return { name, desc, cd } }
+  const heroes = [
+    { name:'朱品', skills:[
+      move('普攻','按住打出三拳，末拳击退',.32),
+      move('纸飞机','连射三架纸飞机，逐发瞄准',3.8),
+      move('铁山靠','向前突进，撞飞沿途对手',5.4),
+      move('天雷','锁定脚下位置，稍后落雷重击',11)
+    ]},
+    { name:'泡面王', skills:[
+      move('普攻','按住连续出拳，末拳击退',.32),
+      move('辣汤弹','泼出热汤，落地溅射伤害',3.5),
+      move('拉面钩','甩出长面条，将对手拉至身前',5.4),
+      move('沸腾锅','在对手脚下煮出一锅持续灼伤的辣汤',10)
+    ]}
+  ];
+  const seals = [
+    move('霸体','2.4 秒免受控制，减伤 30%',16),
+    move('散','立即解控，震退近敌并清除附近飞弹',14),
+    move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
+  ];
+  const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot']];
+  const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46};
+  const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const bounded=x=>clip(x,115,1165);
+  const lane=z=>clip(z,-64,64);
+  const dec=(v,dt)=>v<=dt+1e-7?0:v-dt;
+  const gap=(a,b)=>Math.hypot(a.x-b.x,(a.z-b.z)/.47);
+  function player(pick,i){
+    const hero=pick&&pick.hero===1?1:0;
+    const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
+    return {hero,seal,x:i?962:318,z:0,face:i?-1:1,hp:400,max:400,
+      cd:[0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,
+      speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0};
+  }
+  function create(picks=[]){
+    return {p:[player(picks[0],0),player(picks[1],1)],shots:[],fx:[],time:60,count:3,win:-1,t:0};
+  }
+  function effect(s,type,owner,at,life,r=0,n=0){
+    const e={type,x:at.x,z:at.z,owner,life,max:life,r,n,face:s.p[owner].face};
+    s.fx.push(e);return e;
+  }
+  function projectile(s,i,type,speed,range){
+    const p=s.p[i],q=s.p[1-i],face=p.face;
+    const vx=speed*face,dx=Math.max(64,(q.x-p.x)*face);
+    const vz=clip((q.z-p.z)*speed/dx,-360,360);
+    s.shots.push({type,owner:i,x:p.x+face*28,z:p.z,face,vx,vz,
+      life:(type==='soup'?Math.min(range,dx-15):range)/speed});
+  }
+  function resetAct(p){
+    p.act='';p.swing=p.dur=p.mark=0;
+  }
+  function substitute(s,i){
+    const p=s.p[i],q=s.p[1-i];
+    effect(s,'sub',i,p,.52);
+    const behind=q.x-q.face*145;
+    p.x=behind<115||behind>1165?q.x+q.face*145:behind;
+    p.z=q.z;p.face=Math.sign(q.x-p.x);
+    p.cd[5]=sub.cd;p.inv=.8;
+    p.stun=p.v=p.flash=p.cc=p.escape=p.wait=p.buf=p.combo=p.chain=0;
+    q.hits=q.link=0;
+    resetAct(p);
+  }
+  function useSeal(s,i,x,y,hits){
+    const p=s.p[i],q=s.p[1-i];
+    if(p.cd[4]||(p.stun&&p.seal!==1))return;
+    p.cd[4]=seals[p.seal].cd;
+    if(p.seal===0){
+      p.armor=2.4;p.v=0;
+    } else if(p.seal===1){
+      p.stun=p.v=0;p.inv=.45;
+      if(p.act==='hurt')resetAct(p);
+      effect(s,'scatter',i,p,.38,228);
+      if(gap(p,q)<228)hits.push({i,dmg:0,stun:.32,force:1450,breaks:true});
+      s.shots=s.shots.filter(a=>a.owner===i||gap(p,a)>228);
+    } else {
+      effect(s,'wind',i,p,.32,0);
+      p.inv=.34;p.speed=3;p.v=0;
+      if(Math.hypot(x,y)<.1){x=p.face;y=0}
+      const m=Math.hypot(x,y);
+      p.x=bounded(p.x+225*x/m);p.z=lane(p.z+116*y/m);
+      p.face=Math.sign(q.x-p.x)||p.face;
+    }
+  }
+  function begin(s,i,k){
+    const p=s.p[i],q=s.p[1-i];
+    const a=p.act=actions[p.hero][k];
+    p.mark=0;
+    if(!k){
+      p.combo=p.chain?p.combo%3+1:1;
+      p.chain=.83;p.swing=p.dur=p.combo===3?.49:.32;
+    } else {
+      p.chain=p.combo=0;p.swing=p.dur=duration[a];
+    }
+    p.cd[k]=k?heroes[p.hero].skills[k].cd:p.dur;
+    if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
+    if(a==='pot')effect(s,'warnPot',i,q,.49,182);
+  }
+  function drive(s,i,input,dt,hits){
+    const p=s.p[i],q=s.p[1-i],keys=input.hit||[];
+    const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
+    const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
+    const len=Math.max(1,Math.hypot(rawX,rawY));
+    const x=rawX/len,y=rawY/len;
+    const escape=keys[5]&&(p.stun>0||p.escape>0);
+    for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
+    for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape'])p[k]=dec(p[k],dt);
+    if(!p.link){p.hits=0;q.cc=0}
+    if(!p.swing)resetAct(p);
+    if(!p.chain)p.combo=0;
+    if(!p.wait)p.buf=0;
+    p.moving=false;
+    if(escape&&!p.cd[5]){substitute(s,i);return}
+    p.x=bounded(p.x+p.v*dt);
+    p.v=Math.abs(p.v)<1?0:p.v*Math.exp(-10*dt);
+    if(keys[4])useSeal(s,i,x,y,hits);
+    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){p.buf=k;p.wait=.25}
+    if(p.stun)return;
+    const cancel=p.act==='punch'&&p.mark===2&&p.combo<3&&p.buf&&!p.cd[p.buf];
+    if(!p.swing||cancel){
+      p.face=Math.sign(q.x-p.x)||p.face;
+      if(p.buf&&!p.cd[p.buf]){begin(s,i,p.buf);p.buf=p.wait=0}
+      else if(keys[0]&&!p.cd[0])begin(s,i,0);
+    }
+    const a=p.act,t=p.dur-p.swing;
+    const mobility=!a?1:a==='punch'?.60:a==='paper'||a==='soup'?.38:.0;
+    if(mobility&&Math.hypot(x,y)>.075){
+      const step=dt*mobility*(p.speed?1.45:1);
+      p.x=bounded(p.x+x*step*345);
+      p.z=lane(p.z+y*step*179);
+      p.moving=true;
+    }
+    if(a==='punch'&&!p.mark&&t>=.066){
+      p.mark=1;
+      p.x=bounded(p.x+p.face*clip(Math.abs(q.x-p.x)-102,0,29));
+      if((q.x-p.x)*p.face>=-20&&Math.abs(p.x-q.x)<=174&&Math.abs(p.z-q.z)<=48){
+        hits.push({i,dmg:[0,14,16,25][p.combo],stun:p.combo===3?.24:.105,force:p.combo===3?1030:160,melee:true});
+      }
+    }
+    if(a==='paper'&&p.mark<3&&t>=.075+p.mark*.123){
+      p.mark++;projectile(s,i,'paper',925,1160);
+    }
+    if(a==='soup'&&!p.mark&&t>=.14){
+      p.mark=1;projectile(s,i,'soup',792,1120);
+    }
+    if(a==='hook'&&!p.mark&&t>=.115){
+      p.mark=1;projectile(s,i,'hook',1180,735);
+    }
+    if(a==='rush'&&!p.mark&&t>=.075&&t<.36){
+      p.x=bounded(p.x+p.face*dt*1550);
+      if(Math.abs(p.x-q.x)<=130&&Math.abs(p.z-q.z)<=52&&(q.x-p.x)*p.face>-29){
+        p.mark=1;hits.push({i,dmg:46,stun:.36,force:1320});
+      }
+    }
+  }
+  function fly(s,dt,hits){
+    s.shots=s.shots.filter(a=>{
+      const q=s.p[1-a.owner];
+      a.x+=a.vx*dt;a.z=lane(a.z+a.vz*dt);
+      a.life=dec(a.life,dt);
+      const contact=Math.abs(q.x-a.x)<51&&Math.abs(q.z-a.z)<(a.type==='hook'?37:32);
+      if(!contact&&a.life&&a.x>44&&a.x<1236)return true;
+      const i=a.owner;
+      if(a.type==='soup'){
+        effect(s,'burst',i,a,.37,108);
+        if(contact||gap(a,q)<=108)hits.push({i,dmg:contact?41:30,stun:.16,force:360});
+      } else if(contact&&a.type==='hook'){
+        hits.push({i,dmg:31,stun:.53,force:0,pull:true});
+      } else if(contact)hits.push({i,dmg:15,stun:.068,force:165});
+      return false;
+    });
+  }
+  function fields(s,dt,hits){
+    for(const e of s.fx){
+      e.life=dec(e.life,dt);
+      const i=e.owner,q=s.p[1-i];
+      if(!e.life&&e.type==='warnBolt'){
+        e.type='bolt';e.life=e.max=.39;
+        if(gap(q,e)<e.r)hits.push({i,dmg:82,stun:.44,force:520});
+      }
+      if(!e.life&&e.type==='warnPot'){
+        e.type='pot';e.life=e.max=1.65;e.tick=0;
+      }
+      if(e.type==='pot'&&e.tick<6&&e.max-e.life>=e.tick*.3-1e-6){
+        if(gap(q,e)<e.r)hits.push({i,dmg:17,stun:e.tick?0:.18,force:0});
+        e.tick++;
+      }
+    }
+    s.fx=s.fx.filter(e=>e.life);
+  }
+  // Resolve both players' hits only after gathering both commands, allowing trades.
+  function resolve(s,hits){
+    for(const h of hits){
+      const i=h.i,p=s.p[i],q=s.p[1-i];
+      if(q.inv)continue;
+      if(h.breaks)q.armor=0;
+      if(h.dmg){
+        p.hits++;p.link=1.05;
+        if(h.melee&&p.act==='punch')p.mark=2;
+      }
+      const scale=clip(1-.1*(p.hits-4),.5,1);
+      const dmg=Math.round(h.dmg*scale*(q.armor?.7:1));
+      if(dmg){
+        q.hp=Math.max(0,q.hp-dmg);q.flash=.12;q.escape=.55;
+        effect(s,'hit',i,q,.48,0,dmg);
+      }
+      if(q.armor||q.safe)continue;
+      if(h.pull){
+        effect(s,'pull',i,q,.22);
+        q.x=bounded(p.x+(Math.sign(q.x-p.x)||p.face)*112);
+        q.z=p.z;q.v=0;
+      }else if(h.force)q.v=(Math.sign(q.x-p.x)||p.face)*h.force;
+      if(h.stun){
+        // Only new stagger time counts, so overlapping hits cannot prolong a lock indefinitely.
+        const stun=p.hits>4?Math.min(.12,h.stun):h.stun;
+        const extra=Math.min(.78-q.cc,Math.max(0,stun-q.stun));
+        q.stun+=extra;q.cc+=extra;q.escape=Math.max(q.escape,q.stun);
+        if(q.cc>=.78-1e-7){q.safe=q.stun+.85;q.cc=0}
+        q.swing=q.dur=q.stun;q.act='hurt';q.moving=false;
+        q.mark=q.combo=q.chain=0;
+      }
+    }
+  }
+  function separate(p,q){
+    if(Math.abs(p.z-q.z)>46||Math.abs(q.x-p.x)>=103)return;
+    const left=p.x<q.x?p:q,right=left===p?q:p;
+    left.x=clip((left.x+right.x-103)/2,115,1062);
+    right.x=left.x+103;
+  }
+  function step(s,inputs,dt=1/60){
+    if(s.win!==-1)return s;
+    dt=Number.isFinite(dt)?clip(dt,0,.05):1/60;
+    s.t+=dt;
+    if(s.count){s.count=dec(s.count,dt);return s}
+    s.time=dec(s.time,dt);
+    const hits=[];
+    drive(s,0,inputs[0]||{},dt,hits);
+    drive(s,1,inputs[1]||{},dt,hits);
+    separate(s.p[0],s.p[1]);
+    fields(s,dt,hits);
+    fly(s,dt,hits);
+    resolve(s,hits);
+    separate(s.p[0],s.p[1]);
+    const a=s.p[0].hp,b=s.p[1].hp;
+    if(!a||!b||!s.time)s.win=a===b?2:a>b?0:1;
+    return s;
+  }
+  root.Fight={heroes,seals,sub,create,step};
+})(typeof window==='object'?window:globalThis);

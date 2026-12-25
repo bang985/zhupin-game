@@ -1,0 +1,141 @@
+/* Local SVGs for the battle deck. All strokes and highlights scale with the art. */
+(() => {
+  'use strict';
+  let serial = 0;
+  const colors = {
+    punch:  ['#540820','#db2215','#ff9b06','#ffe85e','#fa4422','#b1140b'],
+    plane:  ['#071d65','#1955d6','#12cdff','#d6ffff','#f7ffff','#3495fe'],
+    rush:   ['#062854','#037b9c','#0afee6','#82ffff','#eafcff','#43b3ff'],
+    bolt:   ['#71180c','#f75b06','#ffe121','#fffd9f','#fffbc9','#ffad00'],
+    soup:   ['#620634','#bb1230','#ff5806','#ffb114','#fe4b0c','#9c0523'],
+    hook:   ['#5e102d','#df4721','#ffb213','#ffff9b','#ffe032','#e56c13'],
+    pot:    ['#4c092b','#b60039','#ff5003','#ffd745','#ff4a28','#b00720'],
+    armor:  ['#512409','#ab4714','#eaa21e','#fff188','#ffe368','#e36f06'],
+    scatter:['#291066','#6510bb','#c246fc','#9cfbff','#ebffff','#4f48ed'],
+    sub:    ['#450656','#ac006b','#fa26a2','#ff9bcc','#fffaff','#fd58b6'],
+    wind:   ['#052d43','#007e77','#0dea9a','#c4ffcb','#d6ffdb','#42e689']
+  };
+  const dark='#10112c', white='#fff';
+  const path=(d,fill,stroke='none',w=0)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+  const dot=(x,y,r,fill,stroke='none',w=0)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+  const line=(d,s,w)=>path(d,'none',s,w);
+  const star=(x,y,r)=>'<g transform="translate('+x+' '+y+') scale('+r/10+')">'+path('M0-10 2-2 8 0 2 2 0 10-2 2-8 0-2-2Z',white)+'</g>';
+  window.duelIcon=function(key) {
+    if (!Object.prototype.hasOwnProperty.call(colors,key)) key='punch';
+    const [deep,mid,flare,light,top,base]=colors[key];
+    const id='zpBadge'+(++serial), bg='url(#'+id+'bg)',fg='url(#'+id+'fg)';
+    const face=(d,f=fg,w=3.2)=>path(d,f,dark,w);
+    let ray='';
+    for(let i=0;i<21;i++) {
+      ray+='<path transform="rotate('+(i*17.14)+' 48 48)" d="M41-3L'+(48-(i%3))+' '+(15+(i*11)%24)+' 50-3Z" fill="'+(i%3?light:deep)+'" opacity="'+(i%3?'.62':'.42')+'"/>';
+    }
+    let icon='';
+    switch(key) {
+      case 'punch':
+        icon='<g transform="rotate(22 48 48)">'+
+          face('M30 78L29 63 15 47 13 31Q11 23 19 22H25Q27 15 34 15H40Q43 11 50 11H54Q60 11 61 17L69 16Q76 16 77 23L79 42 72 56 66 62 65 78Z')+
+          path('M16 32L21 25 24 27 28 45 22 40ZM30 24L37 18 41 20 43 35 36 37ZM46 19L51 14 58 18 59 33 51 30ZM65 21H72L76 37 69 31Z','#ffb64f')+
+          line('M25 23L31 42M41 17L44 35M61 17L63 33M30 61L44 64 54 61',dark,2.8)+
+          face('M76 38Q80 41 75 51L65 63 52 58 51 49 34 48Q27 46 31 39L43 33 62 33Z')+
+          path('M34 41L45 36 61 36 71 40 48 39 37 44Z','#ffd369')+
+          line('M54 49L59 45 64 46',dark,2.4)+
+          face('M26 64L67 64 68 79 28 81Z','#ffc22a')+
+          path('M30 67H63L55 71 30 72Z','#fff8cf')+line('M48 78L63 71',dark,2.5)+'</g>'+star(72,27,9);
+        break;
+      case 'plane':
+        icon=path('M2 64L46 39 16 62 47 49 8 78 32 56ZM15 91L41 60 65 53Z',light)+
+          face('M10 41L82 15 55 79 40 56 27 69 28 49Z')+
+          path('M28 49L77 19 39 52 29 65Z','#3186e1',dark,2.3)+
+          face('M38 53L82 15 55 79Z','#eaffff',2.5)+
+          path('M44 54L73 25 54 64 56 56Z','#66dcff')+
+          path('M17 41L63 25 31 42Z',white)+line('M14 70L24 63M19 82L32 68',white,3)+star(79,18,11);
+        break;
+      case 'rush':
+        icon=path('M0 56L46 25 36 40 66 38 16 73 35 52ZM6 82L58 65 26 87Z',light)+
+          line('M4 46L31 30M16 73L49 54M10 62L40 44',white,3.6)+
+          face('M39 48L47 36 44 23 58 12 72 15 80 24 79 35 82 39 76 40 73 50 63 51 60 60 41 63Z','#ffe1ba')+
+          face('M40 39L43 30 35 26 47 21 41 16 58 15 56 9 74 14 83 25 77 32 74 26 65 34 66 26 55 38 51 32Z','#132446',2.7)+
+          path('M47 24L60 17 76 21 63 20 54 26Z','#328bcb')+
+          line('M69 37L78 33M65 43L71 44',dark,2.6)+
+          face('M18 70L38 45Q51 34 62 46L74 62 62 70 45 65 35 79Z')+
+          path('M34 54Q58 28 69 61L53 50 44 51 26 64Z',white)+
+          path('M42 68Q81 58 86 24L86 49 93 45Q83 73 29 81L60 65Z',white,'#006fad',1.6)+star(80,55,11);
+        break;
+      case 'bolt':
+        icon=path('M2 66L21 45 12 38 41 16 25 37 32 44ZM52 82L69 59 80 59 92 34 87 62 75 63Z',white)+
+          face('M51 9L16 52 42 48 27 87 81 32 53 36 71 10Z','#ffcf00',4.6)+
+          path('M53 13L25 47 48 43 36 71 71 37 46 41 65 13Z','#fffa6e')+
+          path('M54 14L34 40 44 37 61 14ZM55 42L44 59 66 40Z',white)+star(29,40,11)+star(73,30,7);
+        break;
+      case 'soup':
+        icon=face('M83 10Q72 15 63 17L65 9Q48 17 43 28L40 19Q30 24 30 35Q7 43 12 64Q16 84 40 83Q60 83 65 65Q82 56 83 40L71 44Q81 32 83 10Z','#ff9400')+
+          path('M75 22L57 34 55 27 45 43 64 53 75 45 58 48Z','#ffef55')+
+          dot(39,57,24,'#fb3411',dark,3.4)+dot(37,57,18,'#ce0823')+
+          path('M20 53Q28 29 49 42L32 43Z','#fff492')+
+          path('M24 60Q45 69 49 49Q62 72 32 73Z','#ff8006')+
+          path('M31 56L37 46 46 49 42 58Z','#ffc849',dark,1.9)+
+          line('M36 53L27 50M47 65L54 59','#b3ec49',3.2)+
+          dot(21,29,4,'#fffe55',dark,2)+dot(73,69,5,'#ffb900',dark,2)+star(52,41,9);
+        break;
+      case 'hook': {
+        const noodles='M3 65Q24 64 28 48Q37 8 60 17Q91 25 64 53Q43 75 35 55Q29 37 52 32';
+        icon=line(noodles,dark,17)+line(noodles,'#ff9b08',12)+line(noodles,'#fff683',9)+line(noodles,'#e76703',2.5)+
+          face('M59 32L35 80 43 81 66 35Z','#fff4d6',2.5)+
+          face('M67 35L51 84 59 82 74 39Z','#ffb741',2.5)+
+          line('M44 69L50 71M57 71L64 72',dark,3)+
+          line('M51 57Q68 51 73 35',dark,14)+line('M51 57Q68 51 73 35','#ffda25',9)+
+          line('M51 57Q68 51 73 35','#fffed3',3)+star(69,24,10)+star(16,59,7);
+        break;
+      }
+      case 'pot':
+        icon=path('M27 72Q10 71 11 48L22 55 28 22 38 50 56 9 60 45 78 28 75 56 88 47Q88 80 52 82Z','#ffa30e')+
+          face('M10 42L22 46 74 46 86 42 84 54 76 55 68 70 56 74 57 79 38 79 39 73 28 69 20 55 12 54Z')+
+          path('M22 50H73L68 59 46 62 31 60Z','#fc6820')+
+          line('M29 56Q32 65 45 66','#ffdc97',3.4)+
+          face('M16 43C16 28 80 29 80 43C80 58 16 58 16 43Z','#ffe26b')+
+          path('M21 44C22 36 73 34 75 44Q48 57 21 44Z','#e93309')+
+          dot(35,43,4,'#ffe369')+dot(62,42,4,'#ffe369')+line('M27 39L34 40M48 48L54 44','#afec4a',3.5)+
+          line('M33 32C20 25 41 23 33 15M48 39C32 28 57 21 49 11M62 31C54 26 67 22 63 17','#fffde2',4.5)+star(71,52,8);
+        break;
+      case 'armor':
+        icon=face('M48 9L61 17 80 22Q81 64 48 84Q15 64 16 22L34 17Z')+
+          face('M48 17L58 23 72 27Q71 58 48 74Q25 58 24 27L38 23Z','#932c12',2.5)+
+          path('M48 20V70Q29 57 27 30Z','#ff8e08')+
+          path('M48 18L57 39 68 35 60 54 48 67 36 54 28 35 40 39Z','#ffdc35',dark,2.7)+
+          path('M48 27L42 44 34 41 44 54 48 49 52 54 62 41 54 44Z',white)+
+          path('M48 18L68 26 55 18ZM21 27L33 61Q25 51 21 27Z',white)+star(71,23,11)+star(28,59,7);
+        break;
+      case 'scatter':
+        icon=dot(48,48,33,'none',dark,9)+dot(48,48,33,'none','#d771ff',5)+
+          path('M8 22L28 32 20 10 41 28 53 1 58 30 86 15 70 40 96 52 68 56 80 85 54 66 46 95 38 67 12 80 26 56 0 48 28 42Z','#651bc7',dark,2.5)+
+          path('M16 46L39 40 30 24 45 35 52 14 55 38 72 29 61 44 83 51 58 52 69 70 52 59 46 79 42 57 25 66 36 52Z','#79faff')+
+          dot(48,48,13,'#0870f6')+star(48,48,23)+star(19,28,7)+star(77,66,7);
+        break;
+      case 'sub': {
+        const shadow='M14 61L35 39 48 33 47 27 43 23 48 23 44 17 54 19 60 13 63 18 73 15 72 20 79 21 75 27 79 32 74 33 73 40 64 39 66 46 81 39 85 45 66 57 56 52 38 70Z';
+        icon='<g opacity=".66" transform="translate(-21 4)">'+path(shadow,'#fed6ff','#6a0b6e',2.2)+'</g>'+
+          path(shadow,'#41094f',dark,2.6)+
+          path('M22 56L39 41 53 35 51 30 62 35 41 47ZM51 20L60 17 61 22 71 20 64 26Z','#db309c')+
+          line('M65 31L73 28',white,2.8)+
+          path('M5 44L48 35 20 45 37 45 8 59 20 47ZM10 69L53 50 27 69Z','#ffedff')+
+          face('M8 59Q4 45 18 44Q24 43 27 52Q29 47 36 48Q46 48 42 57L62 50 51 61 84 53Q80 69 68 67Q71 78 57 78L43 75Q33 89 23 75Q8 80 8 66Z',fg,2.7)+
+          path('M10 61Q16 70 25 64L31 71 51 62 37 71 55 69 43 74Q36 80 27 72Q11 76 10 61Z','#fb80da')+
+          line('M12 56Q14 48 21 52M29 56Q33 51 37 54M58 64L75 58',white,3.5)+
+          star(54,14,8)+star(78,48,10);
+        break;
+      }
+      case 'wind':
+        icon=face('M9 35Q34 5 69 19Q90 29 73 47Q62 58 28 65L53 53Q12 62 16 43Q19 28 55 31Q34 38 37 42Q46 47 64 33Q51 18 9 35Z')+
+          face('M8 61Q26 70 59 55L82 44Q73 63 48 69Q21 77 8 61Z','#adffc4',2.7)+
+          face('M28 80Q50 74 69 65Q67 80 28 80Z',white,2.4)+
+          path('M23 26Q56 10 74 27Q56 19 23 26ZM27 49L55 48 36 51ZM30 66L65 56 54 62Z',white)+
+          star(71,40,10)+star(25,60,7);
+        break;
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" style="display:block;width:100%;height:100%;pointer-events:none;fill:none;stroke:none;flex:none" stroke-linejoin="round" stroke-linecap="round">'+
+      '<defs><radialGradient id="'+id+'bg" cx="46%" cy="42%" r="56%"><stop stop-color="'+flare+'"/><stop offset=".58" stop-color="'+mid+'"/><stop offset="1" stop-color="'+deep+'"/></radialGradient>'+
+      '<linearGradient id="'+id+'fg" x2=".38" y2="1"><stop stop-color="'+white+'"/><stop offset=".25" stop-color="'+top+'"/><stop offset="1" stop-color="'+base+'"/></linearGradient></defs>'+
+      '<rect width="96" height="96" fill="'+bg+'"/>'+ray+dot(48,48,43,'none',light,1.3)+
+      icon+line('M14 20Q31 0 59 6','#ffffffa6',2.8)+'</svg>';
+  };
+})();
