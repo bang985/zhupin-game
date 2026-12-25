@@ -46,7 +46,7 @@
   ];
   const seals = [
     move('霸体','2.4 秒免受控制，减伤 30%',16),
-    move('散','立即解控，震退近敌并清除附近飞弹',14),
+    move('散','打掉白帽并解控，震退近敌、清除附近飞弹',14),
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
   const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
@@ -104,7 +104,14 @@
     } else if(p.seal===1){
       p.stun=p.v=0;p.inv=.45;
       if(p.act==='hurt')resetAct(p);
-      effect(s,'scatter',i,p,.38,228);
+      const wave=effect(s,'scatter',i,p,.38,228);
+      if(p.blind>0){
+        p.blind=0;
+        wave.dispelled=true;
+      }
+      // A homing cap is an effect, separate from regular projectiles.
+      // Remove only incoming caps, including one due to land this tick.
+      s.fx=s.fx.filter(e=>e.type!=='cap'||e.owner===i);
       if(gap(p,q)<228)hits.push({i,dmg:0,stun:.32,force:1450,breaks:true});
       s.shots=s.shots.filter(a=>a.owner===i||gap(p,a)>228);
     } else {

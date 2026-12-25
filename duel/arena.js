@@ -327,6 +327,8 @@
       halo(0,0,399,'#08784c');
       c.save();c.translate(0,7-200*fall);c.rotate(-.05-.18*fall);c.scale(3.6,3.6);
       whiteCap(true);c.restore();
+      const victim=s.p[me];
+      if(victim.seal===1&&!victim.cd[4])type('按「散」打掉白帽',0,280,28,gold,5);
       c.translate(0,210);
       const remaining=(Math.ceil(seconds*10-1e-6)/10).toFixed(1);
       c.save();c.transform(1,0,-.10,1,0,0);
@@ -1058,7 +1060,13 @@
           const rad=(r+24)*(1-Math.pow(a,3));
           oval(0,-j*41,rad,rad*.44,null,j?cyan:white,Math.max(1,a*11),t*5+j*2,t*5+j*2+4.9)
         }
-        type('散',0,-92-45*q,68,white,8)
+        type('散',0,-92-45*q,68,white,8);
+        if(v.dispelled&&!calm){
+          c.save();
+          c.translate(v.face*155*q*stretch,8-size-328*q+269*q*q);
+          c.scale(.46*stretch,.46);c.rotate(v.face*q*4.4);
+          whiteCap();c.restore()
+        }
       }else if(v.type==='sub'){
         c.scale(stretch,1);
         // A chalk eraser tumbles out as the substitute vanishes in chalk dust.

@@ -221,7 +221,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=13#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=14#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -597,7 +597,8 @@ function draw(){
   const cd=left>0&&b.k>0;
   if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.owner!==me));
   if(b.k===6)b.el.classList.toggle('inflated',m.coat>0&&!didEnd);
-  b.el.classList.toggle('cool',cd);b.el.classList.toggle('sleep',!cd&&!usable);b.el.classList.toggle('glow',b.k===5&&!cd&&usable);
+  const canCleanse=b.k===4&&m.seal===1&&m.blind>0;
+  b.el.classList.toggle('cool',cd);b.el.classList.toggle('sleep',!cd&&!usable);b.el.classList.toggle('glow',!cd&&!didEnd&&((b.k===5&&usable)||canCleanse));
   if(cd)b.mask.style.setProperty('--deg',Math.min(360,Math.round(360*left/b.cd))+'deg');
   txt(b.num,cd?(left>1?''+Math.ceil(left):left.toFixed(1)):'')
  }
