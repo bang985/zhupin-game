@@ -32,6 +32,12 @@
       move('白帽遮眼','投出白色圆帽，命中后遮挡对手视野 3 秒',12),
       move('闪身掌','向前闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
+    ]},
+    { name:'轴系偏差', extra:move('方向颠倒','立即反转对手的上下左右移动方向，持续 2 秒',15), skills:[
+      move('普攻','按住打出三拳，末拳击退',.32),
+      move('后羿','召唤后羿连射三箭，每箭重新瞄准对手',4.8),
+      move('哪吒','召唤哪吒踏风火轮冲锋，长枪击退沿途对手',6.2),
+      move('孙悟空','召唤孙悟空跃至对手上方，金箍棒重砸一片区域',11.5)
     ]}
   ];
   const seals = [
@@ -40,9 +46,10 @@
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
   const sub=move('替身','受击时闪至对手身后，短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex'],['punch','snipe','backstep','triple'],['punch','cap','dashPalm','formula']];
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','dumbbell','drive','vortex'],['punch','snipe','backstep','triple'],['punch','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
   const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,vortex:1.06,
-    snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72};
+    snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
+    houyi:.50,nezha:.47,wukong:.66};
   const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const bounded=x=>clip(x,115,1165);
   const lane=z=>clip(z,-64,64);
@@ -52,7 +59,7 @@
     const hero=pick&&Number.isInteger(pick.hero)&&heroes[pick.hero]?pick.hero:0;
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     return {hero,seal,x:i?962:318,z:0,face:i?-1:1,hp:400,max:400,
-      cd:[0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,blind:0,
+      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,inv:0,escape:0,blind:0,reverse:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0};
   }
   function create(picks=[]){
@@ -111,6 +118,32 @@
     const e=effect(s,'aim',i,q,triple?.40:.55,28,p.mark+1);
     e.triple=triple;e.sx=p.x;e.sz=p.z;
   }
+  // A summoned ally owns its position, facing and lifetime independently of the caster.
+  function summon(s,i,kind){
+    const p=s.p[i],q=s.p[1-i],f=p.face;
+    let e;
+    if(kind==='houyi'){
+      e=effect(s,kind,i,p,1.12);
+      e.x=clip(p.x-f*137,84,1196);
+      e.z=lane(p.z+(p.z>0?-36:36));
+    }else if(kind==='nezha'){
+      e=effect(s,kind,i,p,.98);
+      e.tx=f>0?1210:70;e.tz=q.z;
+    }else{
+      // The telegraph fits inside the lane, so even from the center either edge is safe.
+      e=effect(s,kind,i,q,1.20,132);
+    }
+    e.sx=kind==='wukong'?bounded(p.x+f*110):e.x;
+    e.sz=kind==='wukong'?p.z:e.z;
+  }
+  function shootArrow(s,e,q){
+    const x=e.x+clip((q.x-e.x)*.25,-34,34);
+    const dx=q.x-x,dz=q.z-e.z;
+    const flight=Math.max(.07,Math.abs(dx)/1320,Math.abs(dz)/420);
+    e.face=Math.sign(dx)||e.face;e.n++;
+    s.shots.push({type:'arrow',owner:e.owner,x,z:e.z,face:e.face,
+      vx:dx/flight,vz:dz/flight,life:1.02});
+  }
   function begin(s,i,k){
     const p=s.p[i],q=s.p[1-i];
     const a=p.act=actions[p.hero][k];
@@ -128,13 +161,30 @@
     if(a==='snipe'||a==='triple')aim(s,i);
     if(a==='backstep'){p.v=0;p.inv=Math.max(p.inv,.28)}
     if(a==='formula')effect(s,'warnFormula',i,q,.55,164);
+    if(a==='houyi'||a==='nezha'||a==='wukong')summon(s,i,a);
+  }
+  // Apply reversals before either movement command. Simultaneous casts affect both
+  // players on the same tick and never change the raw input sent to a peer.
+  function reversals(s,inputs,dt){
+    for(const p of s.p)p.reverse=dec(p.reverse||0,dt);
+    for(let i=0;i<2;i++){
+      const p=s.p[i],extra=heroes[p.hero].extra;
+      if(!extra)continue;
+      p.cd[6]=dec(p.cd[6]||0,dt);
+      if(!p.cd[6]&&inputs[i]&&inputs[i].hit&&inputs[i].hit[6]){
+        p.cd[6]=extra.cd;
+        s.p[1-i].reverse=2;
+        effect(s,'reverse',i,p,.48);
+      }
+    }
   }
   function drive(s,i,input,dt,hits){
     const p=s.p[i],q=s.p[1-i],keys=input.hit||[];
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
     const len=Math.max(1,Math.hypot(rawX,rawY));
-    const x=rawX/len,y=rawY/len;
+    const sign=p.reverse>0?-1:1;
+    const x=sign*rawX/len,y=sign*rawY/len;
     const escape=keys[5]&&(p.stun>0||p.escape>0);
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
     for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape','blind'])p[k]=dec(p[k],dt);
@@ -224,6 +274,8 @@
         if(contact||gap(a,q)<=108)hits.push({i,dmg:contact?41:30,stun:.16,force:360});
       } else if(contact&&a.type==='hook'){
         hits.push({i,dmg:31,stun:.53,force:0,pull:true});
+      } else if(contact&&a.type==='arrow'){
+        hits.push({i,dmg:16,stun:.075,force:115,direction:a.face});
       } else if(contact)hits.push({i,dmg:15,stun:.068,force:165});
       return false;
     });
@@ -234,6 +286,20 @@
       const e=s.fx[j];
       e.life=dec(e.life,dt);
       const i=e.owner,q=s.p[1-i];
+      const age=e.max-e.life;
+      if(e.type==='houyi'&&e.n<3&&age>=.25+.30*e.n-1e-7)shootArrow(s,e,q);
+      if(e.type==='nezha'){
+        e.z=e.sz+(e.tz-e.sz)*Math.min(1,age/.22);
+        e.x=e.sx+(e.tx-e.sx)*clip((age-.22)/.59,0,1);
+        const ahead=(q.x-e.x)*e.face;
+        if(!e.n&&age>=.22&&age<=.81&&ahead<=104&&ahead>=-30&&Math.abs(q.z-e.z)<=37){
+          e.n=1;hits.push({i,dmg:50,stun:.31,force:980,direction:e.face});
+        }
+      }
+      if(e.type==='wukong'&&!e.n&&age>=.75-1e-7){
+        e.n=1;
+        if(gap(q,e)<=e.r)hits.push({i,dmg:88,stun:.41,force:860,direction:e.face});
+      }
       if(e.type==='aim'){
         const p=s.p[i];
         if(p.act!==(e.triple?'triple':'snipe')){e.life=0;continue}
@@ -311,7 +377,7 @@
         effect(s,'pull',i,q,.22);
         q.x=bounded(p.x+(Math.sign(q.x-p.x)||p.face)*112);
         q.z=p.z;q.v=0;
-      }else if(h.force)q.v=(Math.sign(q.x-p.x)||p.face)*h.force;
+      }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force;
       if(h.stun){
         // Only new stagger time counts, so overlapping hits cannot prolong a lock indefinitely.
         const stun=p.hits>4?Math.min(.12,h.stun):h.stun;
@@ -336,6 +402,7 @@
     if(s.count){s.count=dec(s.count,dt);return s}
     s.time=dec(s.time,dt);
     const hits=[];
+    reversals(s,inputs,dt);
     drive(s,0,inputs[0]||{},dt,hits);
     drive(s,1,inputs[1]||{},dt,hits);
     separate(s.p[0],s.p[1]);

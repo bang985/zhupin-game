@@ -19,6 +19,10 @@
     cap:    ['#053c56','#009c8a','#6effca','#e5ffb9','#fcffff','#aec4e1'],
     dashPalm:['#702510','#f05a0b','#ffbc00','#fffdc4','#effff9','#00af9e'],
     formula:['#192152','#135995','#0fe0c4','#aaffe4','#fffbb0','#ffb71f'],
+    houyi:  ['#081750','#0c5b9f','#08d7ed','#acffff','#a9f6ff','#00adf5'],
+    nezha:  ['#58002f','#cc0035','#f95435','#ffbb57','#ffdf91','#fc6025'],
+    wukong: ['#522002','#dc6015','#ffad08','#fffca5','#fff57a','#ed790c'],
+    reverse:['#39044a','#8414aa','#e91b92','#ff93f6','#ffccff','#ec2caf'],
     armor:  ['#512409','#ab4714','#eaa21e','#fff188','#ffe368','#e36f06'],
     scatter:['#291066','#6510bb','#c246fc','#9cfbff','#ebffff','#4f48ed'],
     sub:    ['#450656','#ac006b','#fa26a2','#ff9bcc','#fffaff','#fd58b6'],
@@ -184,6 +188,49 @@
         icon=arc(-56)+arc(48)+dot(48,48,23,'#082d4b',dark,2.4)+
           face('M33 31H63V40L58 37H44L54 47 43 58H58L63 53V65H32V61L45 48 33 35Z')+
           line('M37 34H57M38 62H54',white,2.2)+star(76,63,12)+star(19,36,8);
+        break;
+      }
+      case 'houyi':
+        icon='<g transform="rotate(-40 48 48)">'+
+          line('M28 8L13 48 28 88',dark,6)+line('M28 8L13 48 28 88',white,2.7)+
+          face('M25 4Q36 23 51 16L47 22Q65 29 62 48Q65 67 47 74L51 80Q36 73 25 92L26 80Q28 70 39 65Q52 60 51 48Q52 36 39 31Q28 26 26 16Z','#ffcf54')+
+          line('M38 22Q54 25 57 39M57 57Q54 71 38 74',white,3.2)+
+          face('M7 44H63L55 32 92 48 55 64 63 52H7Z')+
+          path('M8 47H71L65 40 84 48 71 49 8 49Z',white)+
+          face('M6 32L22 35 33 43 18 47ZM6 64L22 61 33 53 18 49Z',fg,2.5)+'</g>'+
+          star(69,28,10)+star(53,74,7);
+        break;
+      case 'nezha': {
+        const flame='M9 71Q17 68 14 51Q11 32 32 19L27 30Q44 10 74 10L63 17Q94 28 81 58L87 53Q83 79 56 83L65 75Q44 91 21 79L35 77Z';
+        icon=face(flame)+dot(48,49,24,'#941341','#ffdb47',9)+
+          line('M26 50A22 22 0 0 1 53 27M70 48A22 22 0 0 1 43 71',white,3)+
+          face('M57 37Q31 30 11 55L27 51Q28 60 36 65Q34 46 57 37Z','#ff3856',2.5)+
+          face('M10 77L54 33 44 28 80 15 68 52 62 42 18 84Z','#ffe09c')+
+          path('M14 79L57 36 60 39 17 81Z','#e03320')+
+          path('M54 28L75 20 58 36Z',white)+
+          path('M75 20L66 43 60 37Z','#f15c56')+
+          line('M49 35L60 46',dark,4)+star(76,18,9)+star(30,25,7);
+        break;
+      }
+      case 'wukong':
+        icon=path('M0 46Q39 50 67 83L31 66 36 76 15 51Z','#ff590c')+
+          line('M4 49Q32 51 67 76M21 21Q58 18 77 52',white,4.3)+
+          '<g transform="rotate(-42 48 48)">'+
+          face('M39 9H57V89H39Z','#be2427')+
+          path('M43 18H47V78H43Z','#ff9983')+
+          face('M35 7H61V32L57 36H39L35 32ZM35 66L39 62H57L61 66V88H35Z')+
+          line('M39 14H56M40 70H56',white,3)+
+          line('M37 29L48 20 59 29M37 83L48 75 59 83','#9c3d11',3)+
+          face('M36 34H60V40H36ZM36 58H60V64H36Z','#fff790',2.5)+'</g>'+
+          path('M4 79L33 71 14 83 34 81 30 94 46 79 69 91 63 78 93 66 75 81 92 80 78 97H9Z','#fff698')+
+          star(74,73,20)+star(21,24,10)+star(60,28,8);
+        break;
+      case 'reverse': {
+        const bend='M11 30H31Q41 30 48 43L59 58Q64 65 73 65';
+        const turn=fill=>line(bend,dark,17)+line(bend,fill,10)+face('M63 47L89 65 63 83Z',fill,3)+line('M52 53L59 62',white,3);
+        icon=dot(48,48,36,'#47146b','#f86efd',3)+
+          '<g transform="translate(96 0) scale(-1 1)">'+turn('#80efff')+'</g>'+
+          turn(fg)+star(15,65,9)+star(81,30,9);
         break;
       }
       case 'armor':
