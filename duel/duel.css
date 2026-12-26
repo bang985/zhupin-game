@@ -229,3 +229,139 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 .controlled #moves button:not(.btn5) i{filter:grayscale(.9) brightness(.58)}
 .controlled #moves button:not(.btn5) span{color:#c3cedc}
 .controlled #stick{opacity:.46}
+
+/* One touch layout for campaign and multiplayer. The icon and halo sit
+   inside the touch area. Offsets are relative to the safe screen edges. */
+#game #controls #moveset button,#arena #ui #moves button{
+ --rim:#c7e8f8b5;--inkpad:#e3f6ff;--glass:#152942af;
+ --d:108em;--x:0em;--y:0em;
+ width:var(--d);height:var(--d);font-size:inherit;isolation:isolate;
+ color:var(--inkpad);border:max(1px,2.4em) solid var(--rim);outline:none;
+ background:linear-gradient(154deg,#adcde522 4%,transparent 57%,#020d203b),var(--glass);
+ box-shadow:0 3em 8em #03112148,inset 0 0 0 1.8em #0002;
+ animation:none;filter:none;transition:background-color .08s,border-color .08s;
+}
+#arena #ui #moves .btn0,#game #controls #moveset [data-press=j]{
+ --x:119em;--y:124em;--d:156em;--rim:#ffe1a6bb;--inkpad:#ffe5b8;--glass:#0c192b51;
+ background:radial-gradient(circle at 48% 44%,#c6dbfa0a 15%,#0c1c3233 62%,#ffe8ae38 69%),var(--glass);
+ border-width:max(1.5px,3em);box-shadow:0 2em 12em #0b112832,inset 0 0 15em #ffe5b81a;
+}
+#arena #ui #moves .btn1,#game #controls #moveset [data-press=k]{--x:277em;--y:83em}
+#arena #ui #moves .btn2,#game #controls #moveset [data-press=l]{--x:247em;--y:216em}
+#arena #ui #moves .btn3,#game #controls #moveset [data-press=u]{--x:110em;--y:283em;--d:116em;--rim:#ecd196d1;--inkpad:#ffe6b7}
+#arena #ui #moves .btn4,#game #controls #moveset [data-press=g]{--x:403em;--y:80em;--d:99em;--inkpad:#a6e8ff}
+#arena #ui #moves .btn6,#game #controls #moveset [data-press=i]{--x:518em;--y:80em;--d:99em}
+#game #controls #moveset [data-press=o]{right:auto;left:calc(var(--left) + 325em);transform:translate(-50%,50%);--y:183em;--d:93em;--inkpad:#92f2c6;--rim:#a3e9c585}
+#game #controls #moveset [data-press=p]{--x:630em;--y:80em;--d:99em;--inkpad:#ffdf9d}
+#game #controls #moveset button[data-press=w]{--d:96em;--y:67em;left:calc(var(--left) + 330em)}
+#game #controls #moveset button[data-press=r],#arena #ui #moves .btn5{
+ --x:365em;--y:192em;--d:108em;--inkpad:#a0ffed;--rim:#a0ffed;
+ left:auto;transform:translate(50%,50%)
+}
+#game #controls #moveset button[data-press=r]{right:calc(var(--end) + var(--x))}
+#arena #ui #moves .btn5{right:calc(var(--right) + var(--x))}
+#arena #ui #moves button>i,#game #controls #moveset button .pad,#game #controls #moveset button .pad>i{
+ inset:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;pointer-events:none
+}
+#game #controls #moveset i svg.sigil{stroke:none}
+#game #controls #moveset i svg.sigil,#arena #moves i svg.sigil{
+ position:absolute;top:11%;height:48%;width:51%;left:24.5%;filter:drop-shadow(0 2em 2em #07112356)
+}
+#game #controls #moveset :is([data-press=j],[data-press=w],[data-press=o]) i svg.sigil,
+#arena #moves .btn0 i svg.sigil{height:56%;width:56%;top:22%;left:22%}
+#arena #ui #moves .btn0 i svg.etched,#game #controls #moveset [data-press=j] i svg.etched{
+ height:77%;width:77%;top:11.5%;left:11.5%;opacity:.59;filter:none
+}
+#arena #ui #moves .btn0.pressed i svg,#game #controls #moveset [data-press=j].held i svg{opacity:.9}
+#arena #ui #moves button.painted,#game #controls #moveset button.painted{
+ --rim:var(--tone);border-width:max(1px,2.6em);
+ box-shadow:0 0 0 2em #09182eae,0 4em 9em #09152a6e
+}
+#arena #ui #moves button.painted i,#game #controls #moveset button.painted i{overflow:hidden;border-radius:50%}
+#arena #ui #moves button.painted>span,#game #controls #moveset button.painted .label{
+ bottom:10.5%;color:white;font-weight:700;text-shadow:0 1px 2px #000,0 0 3px #000
+}
+#arena #ui #moves button.painted.cool i svg,#game #controls #moveset button.painted.cd i svg{opacity:.38}
+#arena #ui #moves button.painted.cool,#game #controls #moveset button.painted.cd{border-color:#b7c9dc80}
+#arena #ui #moves button.painted.delayed{border-color:#ff9868}
+#arena #ui #moves button.painted.pressed,#game #controls #moveset button.painted.held{border-color:#fff}
+#arena #ui #moves button:not(.painted):not(.btn0) i svg.etched,#game #controls #moveset button:not(.painted):not([data-press=j]) i svg.etched{
+ width:66%;height:66%;left:17%;top:4%
+}
+#game #controls #moveset button .label,#arena #ui #moves button>span{
+ font:600 19em/1.12 "Microsoft YaHei","PingFang SC",sans-serif;
+ position:absolute;display:block;left:50%;top:auto;bottom:14%;transform:translateX(-50%);
+ color:#fff;letter-spacing:0;padding:0;white-space:nowrap;text-shadow:0 1px 3px #020c19;
+ background:transparent;box-shadow:none;border:none;pointer-events:none
+}
+#game #controls #moveset .longSkill .label,#arena #ui #moves button.longSkill>span{font-size:17.5em;bottom:16%}
+#game #controls #moveset button:is([data-press=j],[data-press=w],[data-press=o]) .label,
+#arena #ui #moves button.btn0>span{display:none}
+#game #controls #moveset button .key,#arena #ui #moves kbd{font:600 17em/1.2 Arial,sans-serif;border-radius:6em;min-width:1.28em;text-align:center;left:-3%;top:1%;padding:.08em .22em;background:#10243ae6;box-shadow:0 0 0 1px #d9edff5c;transform:none;color:white}
+#game #controls #moveset button strong,#arena #ui #moves button strong{
+ position:absolute;bottom:auto;top:33%;transform:translateY(-50%);font:700 34em/1 Arial,sans-serif;margin:0;color:white;text-shadow:0 1px 3px #000
+}
+#game #controls #moveset button[data-press=o] strong{top:50%}
+#arena #ui #moves .cool .sigil,#game #controls #moveset .cd .sigil{visibility:hidden}
+#game #controls #moveset .cd,#arena #ui #moves .cool{--rim:#aac4d275;--glass:#13213694}
+#arena #ui #moves .cool i,#game #controls #moveset .cd i{filter:none}
+#arena #ui #moves .cool em{background:conic-gradient(#050d20a8 var(--deg),transparent 0)}
+#game #controls #moveset button.held,#arena #ui #moves button.pressed{--glass:#517295ed;border-color:white}
+#game #controls #moveset button.held .pad,#arena #ui #moves button.pressed i{transform:scale(.92);filter:none}
+#game #controls #moveset .guarding,#game #controls #moveset button.inflated,#arena #ui #moves button.inflated{border-color:#8adeff!important;box-shadow:inset 0 0 25em #7dc5ff88!important}
+#arena #ui #moves .delayed{border-color:#ffa372}
+#game #controls #moveset button.escapeReady,#arena #ui #moves button.glow{
+ --glass:#145c67ec;--inkpad:#fff;--rim:#a0ffed;border-width:3.5em;
+ box-shadow:0 0 0 5em #89ffeb42,0 0 17em #59ffda70,inset 0 0 20em #9bffef4a
+}
+#arena #ui #moves .btn5.sleep:not(.cool),#game #controls #moveset [data-press=r]:not(.escapeReady):not(.cd){opacity:.65}
+#arena.controlled #ui #moves button:not(.btn5),#game #controls #moveset.staggered button:not([data-press=r]){opacity:.48;border-color:#c8d3de80}
+#arena #ui #stick,#game #controls #stickrim{
+ border:2.3em solid #cde4f17a;box-shadow:inset 0 0 0 10em #131f3224;
+ background:#10243e45
+}
+#arena #ui #stick,#game #controls #stick{height:192em;width:192em}
+#arena #ui #stick{left:calc(var(--left) + 151em);top:calc(100% - var(--bottom) - 137em)}
+#arena #ui #stick:after,#game #controls #stickrim:before,#game #controls #stickrim span{display:none}
+#arena #ui #stick i,#game #controls #knob{
+ inset:28%;background:linear-gradient(165deg,#f5ffffb0,#9ac8e99c);border:2.4em solid #edffffb8;box-shadow:0 4em 11em #07132c4d
+}
+#arena #ui #stick:before,#game #controls #stickrim:after{
+ content:"";position:absolute;inset:7%;background:#ecf9ff98;
+ clip-path:polygon(45% 6%,50% 0,55% 6%,45% 6%,94% 45%,100% 50%,94% 55%,94% 45%,45% 6%,45% 94%,50% 100%,55% 94%,45% 94%,45% 6%,6% 45%,0 50%,6% 55%,6% 45%)
+}
+#arena #ui #stick.inverted{border-color:#ff83bc;background:#942d557d}
+#arena #ui #stick.inverted i{background:#ffacc6da}
+#arena #ui #stick.engaged,#game #controls #stick.active #stickrim{border-color:#d7f5ffc7;background:#25476a5c}
+#arena #ui #stick.engaged i,#game #controls #stick.active #knob{background:#dcf7ffdf}
+#arena #ui button:focus-visible,#game #controls button:focus-visible{outline:2px solid white;outline-offset:2px}
+
+#arena #ui{background:linear-gradient(#08152699 0%,#0c172e33 13%,transparent 21%,transparent 75%,#06142738)}
+#arena .hp{transform:none;text-shadow:0 1px 4px #060c1c}
+#arena .fighterName{background:none;padding:1em 2em 7em;letter-spacing:0;font-style:normal}
+#arena .fighterName span{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+#arena .hp .track{height:19em;border:2em solid #041323b3;border-radius:5em;background:#152235b8}
+#arena .hp .track:after{background:repeating-linear-gradient(90deg,transparent 0 24.6%,#0d1b3260 24.6% 25%)}
+#arena .track i{background:linear-gradient(#9defeb,#2dd4c4)}
+#arena .side1 .track i{background:linear-gradient(#ffae98,#fc735f)}
+#arena .effects{margin-top:4em}
+#arena .states{background:none;font-weight:600;color:#dfedfa;letter-spacing:0;padding:.15em}
+#arena .coatTime{font-weight:600;color:#ffdf95;padding:.1em .35em;box-shadow:none;background:#312b2073}
+#arena.teamplay .hp.own .fighterName{color:#ffe4a3}
+#arena.teamplay .hp.own .track{border-color:#ffe19f}
+#arena #timer{transform:translateX(-50%);font:700 52em/1 Arial;top:calc(var(--top) / 52);background:none;border:none;color:#fff;text-shadow:0 .06em .12em #061832}
+#arena #timer.low{color:#ff755c}
+#arena #linkInfo{transform:translateX(-50%);top:calc(var(--top) / 17 + 3em);background:none;color:#c1ddd4;text-shadow:0 1px 3px #071326;font-weight:500}
+#ui #quit,#ui #sound{font-size:1em;top:calc(var(--top) + 81em);width:max(49em,30px);height:max(49em,30px);border-radius:50%;padding:0;background:#091a3266;border:1px solid #dceaf238;transform:none}
+#ui #sound{left:calc(var(--left) + 16em)}
+#ui #quit{right:calc(var(--right) + 16em)}
+#ui #sound svg,#ui #quit svg{width:59%;height:59%;fill:none;stroke:#f3f8ff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#ui #sound .off,#ui #sound.muted .on{display:none}
+#ui #sound.muted .off{display:block}
+#arena #hitState,#arena #string{transform:translate(-50%,50%);text-shadow:0 1px 3px #030c20;left:calc(var(--left) + 467em);bottom:calc(var(--bottom) + 92em)}
+#arena #hitState{background:none;border:0;padding:0}
+#arena #hitState.available b{color:#9dffe7}
+#arena #string i{height:6em;border:0;box-shadow:none;background:#1421369e}
+#arena #string i.on{background:#c9f9ff}
+#arena #string.finisher i{background:#ffda8a}
+#arena #string.finisher strong{color:#ffda8a}

@@ -107,6 +107,36 @@
     return {jacket,halo:coatHalo,mark}
   })();
   const loaded=pic=>pic&&pic.width&&pic.height&&pic.complete!==false;
+  // Sole positions measured at an on-screen height of 220. The first entry
+  // is the vertical offset, followed by the planted foot or feet (facing right).
+  const soles=[
+    [[-1,-67,54],[-1,51],[-2,-35]],
+    [[-1,-40,40],[-2,61],[-2,-31]],
+    [[2,-67,62],[2,61],[3,-29]],
+    [[3,-65,53],[5,65],[3,-24]],
+    [[4,-68,64],[3,71],[3,-29]],
+    [[3,-54,45],[2,76],[2,-44]]
+  ];
+  // Heel strike / mid-stance / opposite heel / opposite mid-stance.
+  // Values are sole x, baseline error, crown x and crown height at h=220.
+  const stridePoints=[
+    [[53,0,30,205],[-9,-1,22,205],[54,-2,28,198],[-8,-1,28,205]],
+    [[55,-1,26,209],[-6,-1,15,211],[53,0,22,200],[-9,-1,25,208]],
+    [[56,-1,29,208],[-7,0,20,208],[56,0,20,202],[-9,0,20,207]],
+    [[55,0,23,201],[-6,0,31,202],[57,-1,31,197],[-4,-1,36,204]],
+    [[56,0,23,203],[-5,0,31,205],[62,0,31,197],[-4,-1,36,204]],
+    [[53,-1,22,209],[-10,-1,34,208],[53,0,30,204],[-9,-1,39,209]]
+  ];
+  // The attack art has its own foot positions, measured at a height of 220.
+  const strikeFeet=[
+    [[-58,69],[-64,75],[-4],[-78,47],[-30]],
+    [[-69,67],[-72,76],[-76,79],[-62,82],[-62,92]],
+    [[-63,68],[-65,77],[-9],[-71,72],[-30,57]],
+    [[-51,47],[-28,59],[-85,98],[-44,43],[-79,89]],
+    [[-63,74],[-36,74],[-89,87],[-67,82],[105]],
+    [[-57,72],[-50,85],[-9],[-63,80],[-66,84]]
+  ];
+  const shadeCache=new WeakMap();
   window.paintArena=function(c,s,images,me,now){
     const t=Number.isFinite(now)?now:s.t||0, fx=s.fx||[], canvas=c.canvas;
     // Only the rendered actor slides along the cable. Hit tests stay at the
@@ -132,6 +162,7 @@
     const heightScale=group?.925-.15*far:1-.2*far,stretch=ratio*heightScale/zoom,size=group?170:hi?186:199;
     const center=(lo+hiX)*.5;
     const focus=center+((hi?105:74)+far*15)/zoom;
+    const depth=bounds.depth||64,deck=ground-depth-33;
     const lock=group&&s.p[me]?.hp>0?s.p[me].target:-1;
     const edgeL=focus-640/zoom,edgeR=focus+640/zoom;
     const inView=(x,pad)=>clamp(x,edgeL+pad*stretch,edgeR-pad*stretch);
@@ -172,15 +203,16 @@
       if(border){c.strokeStyle=ink;c.lineWidth=border;c.strokeText(str,x,y)}
       c.fillStyle=fill;c.fillText(str,x,y)
     }
+    // The skyline gets a little parallax. The roof below the fence is painted
+    // in world coordinates, with exactly the same transform as the fighters.
     function rooftop(){
       const bg=images.stages;
+      const horizon=ground-far*16+(deck-ground)*heightScale;
       if(loaded(bg)){
         const bx=(bg.naturalWidth||bg.width), by=(bg.naturalHeight||bg.height)/1619;
-        const pan=calm?0:clamp((center-640)*2/(bounds.right-bounds.left),-1,1);
-        const extra=106-72*far;
-        const x=-10-extra-pan*extra;
-        c.drawImage(bg,0,1080*by,bx,351*by,x,-10,1300+extra*2,368);
-        c.drawImage(bg,0,1431*by,bx,186*by,x,357,1300+extra*2,375)
+        const extra=171-94*far;
+        const x=-10-extra-(center-640)*zoom*.157;
+        c.drawImage(bg,0,1080*by,bx,362*by,x,-10,1300+extra*2,horizon+13)
       }else{
         const g=c.createLinearGradient(0,0,0,720);
         g.addColorStop(0,'#161951');g.addColorStop(.49,'#dc739f');g.addColorStop(.5,'#504777');g.addColorStop(1,'#100f36');
@@ -195,7 +227,7 @@
       c.fillStyle=shade;c.fillRect(-10,-10,1300,740);
       if(calm)return;
       for(let i=0;i<29;i++){
-        const xx=(i*349+t*(8+i%13))%1320-20, yy=478-(t*(9+i%20)+i*91)%385;
+        const xx=(i*349+t*(8+i%13))%1320-20, yy=380-(t*(9+i%20)+i*91)%330;
         c.globalAlpha=.23+.41*Math.pow(Math.sin(i*7+t*1.8),2);
         if(i%4)oval(xx,yy,1.5,1.4,i%2?'#fdb9e6':'#95e2fe');
         else star(xx,yy,5.6,4,'#ffe7fa',.14)
@@ -203,50 +235,132 @@
       c.globalAlpha=1;
     }
     function court(){
-      const depth=bounds.depth||64;
+      const bg=images.stages,h=ground+382-deck;
+      if(loaded(bg)){
+        const w=bg.naturalWidth||bg.width,u=(bg.naturalHeight||bg.height)/1619;
+        // One continuous perspective grid, including the overscan visible
+        // when the players stand at opposite ends on a tablet.
+        c.drawImage(bg,0,1442*u,w,175*u,bounds.left-978,deck,bounds.right-bounds.left+2670,h)
+      }
+      const fade=c.createLinearGradient(0,deck,0,deck+h);
+      fade.addColorStop(0,'#060f28a6');fade.addColorStop(.06,'#0c173623');
+      fade.addColorStop(.26,'#0b184005');fade.addColorStop(.54,'#111a3818');fade.addColorStop(1,'#040d268a');
+      c.fillStyle=fade;c.fillRect(edgeL-32,deck,edgeR-edgeL+64,h);
       for(const d of [-1,1]){
         const x=d<0?bounds.left:bounds.right;
-        c.save();c.translate(x,ground);c.scale(d*stretch,(depth+13)/87);
-        poly([-51,-91,-43,-91,-75,83,-85,83],'#f3f5ff9a');
+        c.save();c.translate(x,ground);c.scale(d,(depth+13)/87);c.translate(64,0);
+        poly([-51,-91,-43,-91,-75,83,-85,83],'#dfe9ff80');
         for(let k=0;k<7;k++){
           const a=-52-4.8*k,y=-91+24*k;
-          poly([a,y,a-17,y+8,a-20,y+24,a-3,y+16],'#efbb585e')
+          poly([a,y,a-17,y+8,a-20,y+24,a-3,y+16],'#efbb5848')
         }
         c.restore()
       }
       for(let x=bounds.left;x<=bounds.right;x+=175){
-        for(const y of [-depth-12,depth+12])poly([x-22,ground+y,x+22,ground+y],null,'#dbfaff61',3,false)
+        for(const y of [-depth-12,depth+12])poly([x-19,ground+y,x+19,ground+y],null,'#dbfaff48',2.5,false)
       }
     }
-    function shadow(p,i){
-      const y=ground+p.z, r=(group?63:76)*stretch*(1-.42*clamp((p.air||0)/160)),team=teams[i%2];
-      oval(p.x,y+4,r*1.1,15,'#040b2557');
-      oval(p.x,y+1,r*.83,9,'#06092280');
-      if(p.hp<=0)return;
-      oval(p.x,y+1,r*1.14,16,team+'20',team+'b0',2);
-      for(let j=0;j<2;j++){
-        const a=j*Math.PI+(calm?0:t*2.3);
-        oval(p.x,y+1,r*1.14,16,null,team,3.5,a,a+1.18)
-      }
-      if(group&&i===me)oval(p.x,y+1,r*1.26,21,null,lemon,4);
+    // Each half cycle is one step of 118 world pixels. Around contact, hold
+    // the sole still, then release it smoothly before the next pose.
+    function footwork(p){
+      const walk=p.hp>0&&p.moving&&!Fight.locked(p);
+      const beat=walk?(p.stride||0)*4:0,k=Math.round(beat),offset=beat-k;
+      const phase=k%4,pose=walk?(phase&1)+1:0;
+      const vz=walk?p.walkZ||0:0,vx=p.face*Math.sqrt(Math.max(0,1-vz*vz));
+      const length=offset*59,fade=clamp((Math.abs(offset)-.13)/.37);
+      const planted=1-fade*fade*(3-2*fade);
+      const x=p.x-length*vx*planted,z=p.z-length*vz*(179/345)*planted*.65;
+      const lean=pose===2&&p.hero===3?.14*p.face:0;
+      const [bottom,...feet]=soles[p.hero][pose];
+      const height=walk||calm||p.act?size:size*(1+.005*Math.sin(t*4.5+p.hero));
+      const dy=-(bottom*Math.cos(lean)+feet[0]*p.face*Math.sin(lean))*height/220;
+      const [heel,base,head,top]=stridePoints[p.hero][phase];
+      // The torso keeps travelling over the supporting leg. Compensate a
+      // rotation about the ankle rather than bouncing the entire sprite.
+      const limit=phase===2&&p.hero<3?.026:.072;
+      const tilt=calm?0:clamp((p.x-x)/(height*.71),-limit,limit)/Math.max(1,stretch);
+      const liftHeel=-(base*Math.cos(tilt)+heel*p.face*stretch*Math.sin(tilt))*height/220;
+      return {walk,x,z,k:phase,pose,lean,dy,height,feet,vz,vx,length,offset,
+        art:false,heel,tilt,liftHeel,head:[head/220,top/220]}
     }
-    function avatar(p,x,y,pose,lean,alpha){
+    const feet=s.p.map(footwork);
+    function avatar(p,x,y,pose,lean,alpha,ctx=c,h0=size,sxScale=stretch){
       if(p.hero>=2){
         const model=p.hero===5?window.Axis:p.hero===4?window.Doctor:p.hero===3?window.Goat:window.Gym;
         const img=p.hero===5?images.axis:p.hero===4?images.doctor:p.hero===3?images.goat:images.gym;
-        if(!model||!loaded(img))return;
-        c.save();c.translate(x,y);c.scale(stretch,1);
-        model.draw(c,img,pose,0,0,size,p.face,lean,alpha);
-        c.restore();return
+        if(!model||!loaded(img))return false;
+        ctx.save();ctx.translate(x,y);ctx.scale(sxScale,1);
+        model.draw(ctx,img,pose,0,0,h0,p.face,lean,alpha);
+        ctx.restore();return true
       }
       const pic=images.sprites;
-      if(!loaded(pic))return;
-      const [sx,sy,w,h,cx,cy]=atlas[+p.hero][pose], scale=size/(p.hero?432:420);
+      if(!loaded(pic))return false;
+      const [sx,sy,w,h,cx,cy]=atlas[+p.hero][pose], scale=h0/(p.hero?432:420);
       const a=(pic.naturalWidth||pic.width)/1774,b=(pic.naturalHeight||pic.height)/887;
-      c.save();c.translate(x,y);c.scale(stretch,1);c.rotate(lean);
-      c.scale(scale*p.face*(p.hero?-1:1),scale);c.globalAlpha*=alpha;
-      if(p.coat>0&&p.hp>0&&!p.hero)quilt.jacket(c,pic,atlas[0][pose],pose,p.coat,calm);
-      else c.drawImage(pic,sx*a,sy*b,w*a,h*b,sx-cx,sy-cy,w,h);
+      ctx.save();ctx.translate(x,y);ctx.scale(sxScale,1);ctx.rotate(lean);
+      ctx.scale(scale*p.face*(p.hero?-1:1),scale);ctx.globalAlpha*=alpha;
+      if(p.coat>0&&p.hp>0&&!p.hero)quilt.jacket(ctx,pic,atlas[0][pose],pose,p.coat,calm);
+      else ctx.drawImage(pic,sx*a,sy*b,w*a,h*b,sx-cx,sy-cy,w,h);
+      ctx.restore();return true
+    }
+    // Cache compact alpha silhouettes once per hero and pose. Project along
+    // the light direction, always away from the skyline, never from the camera.
+    function silhouette(p,g,i){
+      if(typeof document==='undefined')return null;
+      let cache=shadeCache.get(images);
+      if(!cache){cache=new Map();shadeCache.set(images,cache)}
+      const stride=g.walk&&!p.coat&&window.StrideArt;
+      const frame=g.walk?-1:flying(p)?7:p.stun>0?6:landing(i)?8:
+        p.combo>0&&p.swing>0?p.combo-1:-1;
+      const source=stride||(frame>=0&&window.CombatArt);
+      const key=p.hero*32+(stride?16+g.k:source?4+frame:g.pose);
+      const cached=cache.get(key);
+      if(cached){g.art=!!stride;return cached}
+      let mask=cache.get(-1);
+      if(!mask){
+        mask=document.createElement('canvas');mask.width=164;mask.height=136;
+        cache.set(-1,mask)
+      }
+      const dark=mask.getContext('2d');
+      if(!dark)return null;
+      const drawn=source?source.draw(dark,p.hero,stride?g.k:frame,82,128,120,1,0,1,1):
+        avatar({hero:p.hero,face:1},82,128,g.pose,0,1,dark,120,1);
+      if(!drawn)return null;
+      g.art=!!stride;
+      dark.globalCompositeOperation='source-in';dark.fillStyle='#090f29';
+      dark.fillRect(0,0,164,136);cache.delete(-1);cache.set(key,mask);
+      return mask
+    }
+    function shadow(p,i){
+      const g=feet[i],mask=silhouette(p,g,i),air=lift(p),rise=clamp(air/155);
+      const k=size/220,y=ground+g.z,x=g.x;
+      c.save();c.translate(x,y);c.scale(stretch,1);
+      if(mask){
+        c.save();c.globalAlpha=.29-.15*rise;
+        c.translate(-air*.47,air*.21);c.transform(p.face,0,.47,-.21,0,0);
+        c.scale(size/120,size/120);c.drawImage(mask,-82,-128);c.restore()
+      }
+      c.save();c.scale(k*(1-.23*rise),k*.21);
+      const pool=c.createRadialGradient(0,0,1,0,0,93);
+      pool.addColorStop(0,'#09132b99');pool.addColorStop(.55,'#070f264c');pool.addColorStop(1,'#06092200');
+      c.globalAlpha=1-.62*rise;c.fillStyle=pool;c.fillRect(-94,-94,188,188);c.restore();
+      if(!air&&p.hp>0){
+        const hitFeet=p.swing>0&&!p.stun&&p.combo&&['punch','shot','orb'].includes(p.act)&&strikeFeet[p.hero][p.combo-1];
+        const contact=g.art?[g.heel]:hitFeet||g.feet;
+        for(const foot of contact){
+          const sole=foot*p.face*k;
+          oval(sole,1,26*k,5*k,'#070c2949');oval(sole,0,18*k,2.8*k,'#05091f73');
+          if(!calm&&g.walk&&g.k===2){
+            const q=g.offset+.5;
+            c.save();
+            // Keep the dust where the shoe struck the tile.
+            c.translate(sole+(p.x-x-g.length*g.vx)/stretch,p.z-g.z-g.length*g.vz*(179/345));
+            c.globalAlpha=.25*Math.sin(Math.PI*q);
+            for(let j=-1;j<=1;j++)oval(j*(7+14*q),-3-(j?6:14)*q,6+7*q,3+4*q,'#dbd8e2');
+            c.restore()
+          }
+        }
+      }
       c.restore()
     }
     function cyclone(x,y,q,front){
@@ -803,7 +917,8 @@
       c.restore()
     }
     function fighter(p,i){
-      const a=delta(p),act=p.act,dir=p.face,y=ground+p.z-lift(p);
+      const gait=feet[i];
+      const a=delta(p),act=gait.walk?'':p.act,dir=p.face,y=ground+gait.z-lift(p);
       const charge=(act==='rush'||act==='drive'||act==='dashPalm')&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
       const move=attack&&(act==='punch'||act==='shot'||act==='orb')&&Fight.basics?.[p.hero]?.[p.combo-1];
       const land=landing(i),age=p.dur-p.swing;
@@ -879,15 +994,13 @@
           pose=raised?4:5;lean=dir*(raised?-.042:force*.032);
           dx=dir*(raised?-4:9*force);
         }
-      }else if(land&&!p.moving){frame=8}
+      }else if(land&&!gait.walk){frame=8}
       else if(p.hero===5&&!p.moving&&fx.some(v=>v.type==='reverse'&&v.owner===i&&v.life>.13)){
         pose=5
-      }else if(p.moving){
-        const stride=t*5;pose=p.hero===3?1:Math.floor(stride*2)%2+1;
-        if(p.hero===3&&!calm)lean=.035*Math.sin(stride*TAU)*dir;
-        dy=-Math.abs(Math.sin(stride*TAU))*5
-      }else if(!calm)dy=-2-2*Math.sin(t*4.5+i*3);
-      const x=p.x+dx*stretch;
+      }else{
+        pose=gait.pose;lean=gait.lean;dy=gait.dy
+      }
+      const x=gait.x+dx*stretch;
       if(land||flying(p))reaction(p,x,y,land);
       if(act==='backstep'&&!calm){
         const trail=clamp(Math.min(a*6,(1-a)*4));
@@ -917,6 +1030,7 @@
         }
       }
       const alpha=p.inv>0?.72:1;
+      const run=gait.walk&&!p.coat&&window.StrideArt?.draw(c,p.hero,gait.k,x,y+gait.liftHeel,size,p.face,gait.tilt,alpha,stretch);
       const art=frame>=0&&window.CombatArt?.draw(c,p.hero,frame,x,y+dy,size,p.face,lean,alpha,stretch);
       if(act==='vortex'){
         cyclone(x,y,a,false);
@@ -924,8 +1038,9 @@
         c.save();c.translate(x,y+dy);c.scale((spin<0?-1:1)*(.76+.24*Math.abs(spin)),1);
         avatar(p,0,0,pose,lean,p.inv>0?.72:1);c.restore();
         cyclone(x,y,a,true)
-      }else if(!art)avatar(p,x,y+dy,pose,lean,alpha);
-      if(p.blind>0&&p.hp>0)wornCap(p,x,y+dy,pose,lean,art?crowns[p.hero][frame]:null);
+      }else if(!art&&!run)avatar(p,x,y+dy,pose,lean,alpha,c,gait.height);
+      if(p.blind>0&&p.hp>0)wornCap(p,x,run?y+gait.liftHeel:y+dy,pose,run?gait.tilt:lean,
+        run?gait.head:art?crowns[p.hero][frame]:null);
       if(move&&frame>=0&&frame<=5)basicLight(p,move,x,y+dy,lean,age,art,frame===5);
       else if(attack&&(act==='shot'||act==='orb'))rangedHand(act,age,dir,x,y+dy,size,lean,pose);
       if(p.hero===5&&attack&&invocations[act]){
@@ -1405,6 +1520,11 @@
     for(const v of fx)if(v.type==='houyi'||v.type==='nezha'||v.type==='wukong')summon(v);
     for(const p of s.p)if(p.reverse>0&&p.hp>0)compass(p);
     for(const i of order)fighter(s.p[i],i);
+    // A very light dusk wash unifies the floor and sprites, leaving HUD
+    // labels, projectile colours and the attack flashes above it untouched.
+    const dusk=c.createLinearGradient(0,ground-depth-245,0,ground+depth+30);
+    dusk.addColorStop(0,'#ffc18f06');dusk.addColorStop(.7,'#776bd709');dusk.addColorStop(1,'#2b498e15');
+    c.fillStyle=dusk;c.fillRect(edgeL-24,ground-depth-245,edgeR-edgeL+48,2*depth+275);
     for(const shot of s.shots||[])missile(shot,ports[shot.type]?.[shot.combo-1]);
     for(const v of fx){
       if(v.type==='warnBell')slamTrail(v);

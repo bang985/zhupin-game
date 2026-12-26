@@ -38,7 +38,62 @@
   const dot=(x,y,r,fill,stroke='none',w=0)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
   const line=(d,s,w)=>path(d,'none',s,w);
   const star=(x,y,r)=>'<g transform="translate('+x+' '+y+') scale('+r/10+')">'+path('M0-10 2-2 8 0 2 2 0 10-2 2-8 0-2-2Z',white)+'</g>';
-  window.duelIcon=function(key) {
+  // Ink, rim light and engraved backdrop for each hero's three active skills.
+  const styles=[
+    {keys:['steal','rush','bolt','coat'],hues:['#071738','#0c448e','#1884d4','#52d3ff','#aceeff','#ebffff'],
+     design:'M3 67 85 10 56 48 88 35 17 87 50 52ZM7 39 43 15 34 33Z'},
+    {keys:['soup','hook','pot'],hues:['#3d0e1c','#901a13','#ea4017','#ff9033','#ffd379','#fff6df'],
+     design:'M11 84Q-1 63 15 36L21 52Q31 35 28 18L42 30 54 4Q51 25 68 38L85 22Q73 49 92 55Q73 88 38 86Z'},
+    {keys:['pulldown','drive','dumbbell'],hues:['#210f47','#4a218b','#7a39dc','#ba7afc','#eac0ff','#fbecff'],
+     design:'M1 53 38 7 31 32 65 2 47 43 92 13 74 45 93 36 65 83 1 86 19 48Z'},
+    {keys:['snipe','backstep','triple'],hues:['#261b0e','#75420e','#c88012','#ffbf42','#ffdf8c','#fff9dc'],
+     design:'M4 21H92V24H4ZM4 71H92V74H4ZM19 0H22V92H19ZM74 0H77V92H74ZM11 47H85V49H11Z'},
+    {keys:['cap','dashPalm','formula'],hues:['#002727','#005244','#008c64','#25db8e','#98ffb9','#e4ffeb'],
+     design:'M48 0 59 27 90 15 72 43 96 58 67 62 77 89 48 69 16 91 30 60 0 59 25 42 7 13 39 27Z'},
+    {keys:['houyi','nezha','wukong','reverse'],hues:['#370c31','#8a1452','#cf2766','#ff6192','#ffc2d0','#fff1e9'],
+     design:'M48 0 90 43 48 87 5 43ZM48 12 18 43 48 74 78 43ZM48 23 68 43 48 62 28 43Z'}
+  ];
+  const byName=new Map();
+  for(const style of styles)for(const k of style.keys)byName.set(k,style);
+  // Preserve skin, steel and paper while reflecting the shared hero hue in
+  // coloured enamel, highlights, motion streaks and deep shadows.
+  function tintInk(markup,style,key){
+    return markup.replace(/#[a-f0-9]{6}\b/gi,hex=>{
+      if(hex===dark)return '#0b1021';
+      if(key==='rush'&&hex==='#ffe1ba')return hex;
+      if(key==='steal'&&hex==='#ffbf25')return '#ffd58c';
+      const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+      const high=Math.max(...rgb),low=Math.min(...rgb);
+      if(high-low<43)return hex;
+      const t=Math.min(4.99,Math.max(.14,(high*.57+low*.43)/49));
+      const j=Math.floor(t),a=style.hues[j],b=style.hues[j+1];
+      return '#'+[1,3,5].map(i=>{
+        const x=parseInt(a.slice(i,i+2),16),y=parseInt(b.slice(i,i+2),16);
+        return Math.round(x+(y-x)*(t-j)).toString(16).padStart(2,'0')
+      }).join('')
+    });
+  }
+  function emblem(key,icon,id,mini){
+    const theme=byName.get(key),[night,shade,body,lit,rim,ice]=theme.hues;
+    const tier=theme.keys.indexOf(key);
+    const stroke=tier===2?rim:lit;
+    const detail=tier===0?line('M8 46L29 16M16 55L34 29M58 73L85 37',lit,2):
+      tier===1?line('M-1 34L40 21M-4 61L54 34M61 69L106 40',rim,2):
+        dot(48,46,34,'none',rim,1.6)+line('M9 35L18 31 17 21M76 16L77 23 89 28M14 61L25 71 22 77',lit,3);
+    const shift=mini?'translate(48 38.5) scale(.784) translate(-48 -48)':'translate(48 48) scale(.98) translate(-48 -48)';
+    return '<svg class="ability-art" style="stroke:none;fill:none;color:'+lit+'" viewBox="0 0 96 96" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+
+     '<defs><radialGradient id="'+id+'field" cx="46%" cy="34%" r="71%"><stop stop-color="'+lit+'"/><stop offset=".45" stop-color="'+body+'"/><stop offset=".8" stop-color="'+shade+'"/><stop offset="1" stop-color="'+night+'"/></radialGradient>'+
+     '<linearGradient id="'+id+'fg" x1=".42" x2=".67" y2="1"><stop stop-color="white"/><stop offset=".34" stop-color="'+ice+'"/><stop offset=".72" stop-color="'+rim+'"/><stop offset="1" stop-color="'+body+'"/></linearGradient>'+
+     '<linearGradient id="'+id+'fade" x2="0" y2="1"><stop stop-color="#071229" stop-opacity="0"/><stop offset=".62" stop-color="'+night+'" stop-opacity=".9"/><stop offset="1" stop-color="#050d20"/></linearGradient></defs>'+
+     '<rect width="96" height="96" fill="url(#'+id+'field)"/>'+
+     '<g opacity=".38">'+path(theme.design,rim)+detail+'</g>'+
+     '<g opacity=".64">'+path('M6 58Q3 16 48 5Q18 17 6 58Z',rim)+dot(14,36,1.7,ice)+star(76,22,4)+dot(77,61,2,lit)+dot(26,13,1.4,ice)+'</g>'+
+     '<g transform="'+shift+'">'+tintInk(icon,theme,key)+'</g>'+
+     (mini?'<rect x="0" y="50" width="96" height="46" fill="url(#'+id+'fade)"/>':'')+
+     '<path d="M18 14Q48 -10 78 14" fill="none" stroke="'+stroke+'" opacity=".68" stroke-width="3"/></svg>'
+  }
+  window.skillRim=key=>byName.get(key)?.hues[3];
+  window.duelIcon=function(key,mode) {
     if (!Object.prototype.hasOwnProperty.call(colors,key)) key='punch';
     const [deep,mid,flare,light,top,base]=colors[key];
     const id='zpBadge'+(++serial), bg='url(#'+id+'bg)',fg='url(#'+id+'fg)';
@@ -324,6 +379,13 @@
           path('M23 26Q56 10 74 27Q56 19 23 26ZM27 49L55 48 36 51ZM30 66L65 56 54 62Z',white)+
           star(71,40,10)+star(25,60,7);
         break;
+    }
+    if(byName.has(key))return emblem(key,icon,id,mode==='pad');
+    if(mode==='utility'){
+      const glass={hues:['#112239','#567491','#7ca5bc','#accdde','#cee6f0','#f7ffff']};
+      return '<svg class="sigil etched" viewBox="0 0 96 96" aria-hidden="true" fill="none" stroke="none" stroke-linejoin="round" stroke-linecap="round">'+
+        '<defs><linearGradient id="'+id+'fg" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".44" stop-color="currentColor"/><stop offset="1" stop-color="#87aabf"/></linearGradient></defs>'+
+        tintInk(icon,glass,key)+'</svg>'
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" style="display:block;width:100%;height:100%;pointer-events:none;fill:none;stroke:none;flex:none" stroke-linejoin="round" stroke-linecap="round">'+
       '<defs><radialGradient id="'+id+'bg" cx="46%" cy="42%" r="56%"><stop stop-color="'+flare+'"/><stop offset=".58" stop-color="'+mid+'"/><stop offset="1" stop-color="'+deep+'"/></radialGradient>'+

@@ -7,6 +7,7 @@
   const arena=Object.freeze({left:-672.5,right:1952.5,min:-787.5,max:2067.5,depth:90});
   const span=arena.right-arena.left;
   const gravity=2100;
+  const walkSpeed=345,depthSpeed=179,strideLength=236;
   const locked=p=>p.stun>0||p.air>0||p.vy>0;
   const canSub=p=>p.hp>0&&!p.cd[5]&&(locked(p)||p.escape>0);
   // Keep timings on the 60 Hz combat clock. Consumers use seconds and pixels.
@@ -141,7 +142,7 @@
     return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:i^1,
       cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0,
-      air:0,vy:0,slam:false,pressure:0,received:0,held:false,tap:0};
+      air:0,vy:0,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
   }
   function create(picks=[]){
     const n=picks.length===4||picks.length===6?picks.length:2;
@@ -332,15 +333,22 @@
     if(!p.wait)p.buf=0;
     p.moving=false;
     if(escape){substitute(s,i);return}
-    p.x=bounded(p.x+p.v*dt);
-    p.v=Math.abs(p.v)<1?0:p.v*Math.exp(-10*dt);
     if(controlled){
       cancelInputs(p);
+      // Hit impulses belong to the hurt animation. A recovered fighter must
+      // not coast across the floor, even after a very short ranged stagger.
+      if(p.v){
+        const decay=Math.exp(-10*dt);
+        p.x=bounded(p.x+p.v*(1-decay)/10);
+        p.v*=decay;
+        if(!locked(p)||Math.abs(p.v)<8||p.x===arena.left||p.x===arena.right)p.v=0;
+      }
       flight(s,i,dt);
       if(locked(p))p.cc+=dt;
       if(p.cc>=2)protect(p);
       return;
     }
+    p.v=0;
     if(keys[4])useSeal(s,i,x,y,hits);
     for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){p.buf=k;p.wait=.25}
     // A short tap near recovery queues a single next strike. Releasing a hold
@@ -354,19 +362,32 @@
       else if((keys[0]||p.tap)&&!p.cd[0])begin(s,i,0);
     }
     const a=p.act,t=p.dur-p.swing;
-    const mobility=!a?1:a==='punch'||a==='shot'||a==='orb'?.60:a==='paper'||a==='soup'?.38:.0;
-    if(mobility&&Math.hypot(x,y)>.075){
-      const step=dt*mobility*(p.speed?1.45:1)*(p.coat?coat.speed:1);
-      p.x=bounded(p.x+x*step*345);
-      p.z=lane(p.z+y*step*179);
+    const basicMove=p.combo&&(a==='punch'||a==='shot'||a==='orb')?basics[p.hero][p.combo-1]:null;
+    // Plant both feet through the strike. The recovery can transition back
+    // into walking without cancelling or speeding up the attack itself.
+    const free=!a||(basicMove&&t>=basicMove.at+.1&&p.swing<=.22)||
+      (a==='paper'&&t>=.38)||(a==='soup'&&t>=.24);
+    if(free&&Math.hypot(x,y)>.075){
+      const step=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+      p.x=bounded(p.x+x*step*walkSpeed);
+      p.z=lane(p.z+y*step*depthSpeed);
       p.moving=true;
     }
-    if(p.combo&&!p.mark&&(a==='punch'||a==='shot'||a==='orb')){
-      const b=basics[p.hero][p.combo-1];
+    if(basicMove&&!p.mark){
+      const b=basicMove;
+      if(a==='punch'&&x*p.face>=-.1&&Math.abs(p.z-q.z)<=48){
+        // Close only a reachable gap. Distribute a single step across the
+        // windup instead of snapping forward on contact, even on a miss.
+        const gapX=(q.x-p.x)*p.face;
+        const before=clip((t-dt)/b.at,0,1),now=clip(t/b.at,0,1);
+        const remaining=b.step*(1-before);
+        if(gapX>103&&gapX<=b.reach+remaining+1e-6){
+          p.x=bounded(p.x+p.face*Math.min(gapX-103,b.step*(now-before)));
+        }
+      }
       if(t>=b.at-1e-7){
         p.mark=1;p.face=Math.sign(q.x-p.x)||p.face;
         if(a==='punch'){
-          p.x=bounded(p.x+p.face*clip(Math.abs(q.x-p.x)-102,0,b.step));
           contact(s,i,hits,b.reach,48,20,{...b,melee:true});
         }else projectile(s,i,a,a==='shot'?1700:800,b.reach);
       }
@@ -586,10 +607,34 @@
     }
   }
   function separate(p,q){
-    if(p.air>90||q.air>90||Math.abs(p.z-q.z)>46||Math.abs(q.x-p.x)>=103)return;
+    const dz=Math.abs(p.z-q.z)/46;
+    if(p.air>90||q.air>90||dz>=1)return;
+    // Taper the collision footprint across lanes. Entering a neighbouring
+    // lane must not force two players 103px apart in one frame.
+    const space=103*(1-dz*dz*(3-2*dz));
+    if(Math.abs(q.x-p.x)>=space)return;
     const left=p.x<q.x?p:q,right=left===p?q:p;
-    left.x=clip((left.x+right.x-103)/2,arena.left,arena.right-103);
-    right.x=left.x+103;
+    // Holding the stick against an idle player stops at contact. Only an
+    // actual hit (or a dash) should push a stationary fighter along.
+    const center=left.moving!==right.moving?(left.moving?right.x-space:left.x):
+      (left.x+right.x-space)/2;
+    left.x=clip(center,arena.left,arena.right-space);
+    right.x=left.x+space;
+  }
+  function stride(p,start,dt){
+    // Advance by the distance actually walked after collision resolution.
+    // Horizontal knockback, lunges and dashes use their own animations.
+    const dx=p.x-start.x,dz=(p.z-start.z)*walkSpeed/depthSpeed;
+    const d=Math.hypot(dx,dz);
+    if(!p.moving||d<.001||!dt){
+      p.moving=false;
+      p.stride=p.walkZ=0;
+      return;
+    }
+    const sign=dx*p.face<-.001?-1:1;
+    const distance=Math.min(d,walkSpeed*dt*(p.speed?1.45:1)*(p.coat?coat.speed:1));
+    p.stride=Math.round((p.stride+1+sign*distance/strideLength)*10000)%10000/10000;
+    p.walkZ=Math.round(sign*dz/d*1000)/1000;
   }
   function separateAll(s){
     for(let i=0;i<s.p.length;i++){
@@ -601,7 +646,7 @@
     const p=s.p[i];
     p.out=true;
     p.hp=0;p.moving=false;p.blind=p.reverse=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
-    ground(p);p.safe=p.flash=0;p.held=false;
+    ground(p);p.safe=p.flash=p.stride=p.walkZ=0;p.held=false;
     s.shots=s.shots.filter(a=>a.owner!==i);
     s.fx=s.fx.filter(e=>e.owner!==i&&(e.target!==i||e.type!=='cap'&&e.type!=='cable'));
   }
@@ -629,6 +674,7 @@
     acquire(s);
     if(s.p.some(p=>p.hp&&p.target<0)){settle(s);return s}
     instantSkills(s,inputs,dt);
+    const starts=s.p.map(p=>({x:p.x,z:p.z}));
     for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits);
     separateAll(s);
     fields(s,dt,hits);
@@ -637,6 +683,7 @@
     s.fx=s.fx.filter(e=>e.life&&(e.type!=='aim'||s.p[e.owner].act!=='hurt'));
     for(let i=0;i<s.p.length;i++)if(!s.p[i].hp&&!s.p[i].out)eliminate(s,i);
     separateAll(s);
+    for(let i=0;i<s.p.length;i++)stride(s.p[i],starts[i],dt);
     settle(s);
     return s;
   }
