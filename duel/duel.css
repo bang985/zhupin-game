@@ -378,3 +378,60 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #arena #string.finisher i{background:#ffda8a}
 #arena #string.finisher strong{color:#ffda8a}
 #arena #linkInfo.lag{color:#ffae74}
+
+/* The training deck uses the same portraits and controls as the online deck. */
+.practice #picker{background:linear-gradient(115deg,#081629d9,#04142dbd)}
+.practice .roster{
+ width:808em;padding:13em 16em 11em;grid-template-rows:38em 142em 56em minmax(45em,auto);gap:10em 15em;
+ background:linear-gradient(119deg,#163451f5,#07172ef7 70%);border:1px solid #82abc689;box-shadow:0 5em #020b1e9c,inset 0 3em #60e5bb;
+}
+.practice .roster h2:first-of-type{display:none}
+.practice .roster h2:nth-of-type(2){font-size:17em;color:#d8ebfa}
+#trainingHeader{display:flex;align-items:center;gap:11em;grid-area:1/1;min-width:0}
+#trainingHeader a{width:34em;height:34em;color:#e5f3ff}
+#trainingHeader svg,#trainPad svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#trainingHeader a svg{width:24em}
+#trainingHeader strong{font-size:24em;font-weight:1000;font-style:italic;letter-spacing:.04em;white-space:nowrap}
+.trainModes{display:flex;background:#07172ce0;border:1px solid #6884a8;transform:skew(-7deg)}
+#trainingHeader .trainModes{margin-left:9em}
+.trainModes button{font-size:15em;line-height:1;white-space:nowrap;height:2.23em;min-width:7em;padding:0 .9em;color:#c0d3e9}
+.trainModes button[aria-pressed=true]{background:#83f3ce;color:#03273a;box-shadow:inset 0 1px #cdfff1}
+#trainFoe{display:flex;margin-left:auto;gap:.46em;padding:0 .36em 0 .56em;height:2.24em;border:1px solid #87a5c977;background:#27436277;font-size:15em;white-space:nowrap}
+#trainFoe small{font-size:.85em;color:#bdd2e6}
+#trainFoe svg{width:1em;color:#8deace}
+.practice #confirmPick{align-self:center;margin-bottom:.2em}
+.practice .pick.selected{box-shadow:inset 0 0 0 1em #ffea7a}
+.practice .pick.selected:after{box-shadow:inset 0 -22em 28em #0b163172}
+.practice .pick.selected span{color:#ffe044}
+.practice .pick.selected small{color:#fff}
+.practice #skillText,.practice #sealText{line-height:1.3}
+.practice #sealText{font-size:12.5em}
+.practice #seals button{padding-left:2.2em}
+.practice #dialog{width:588em;max-height:calc(var(--space) - 18em);padding:18em 22em;box-shadow:0 4em #66e7c0;border:1px solid #89adcdab;background:linear-gradient(120deg,#193856,#081932 80%)}
+.practice #dialog h3{color:#fff;letter-spacing:.06em;font-size:23em;text-align:left}
+.foeChoices{display:flex;gap:6em;margin:12em 0}
+.foeChoices button{white-space:nowrap;width:16%;flex:1;display:flex;flex-direction:column;gap:.38em;justify-content:center;font-size:13em;padding:.36em .08em .44em;background:#1e3959;border:1px solid #6488a980;color:#dfedff}
+.foeChoices button[aria-pressed=true]{background:#263f48;color:#ffe267;border-color:#ffd844}
+.foeChoices canvas{width:4.3em;height:4.3em;object-fit:contain}
+.practiceOptions{display:grid;grid-template-columns:1fr auto;align-items:center}
+.practiceOptions h3{margin:0!important}
+.practiceOptions h4,.practiceOptions .foeChoices,.practiceOptions #fastCD,.practiceOptions .buttons{grid-column:1 / -1}
+.practiceOptions h4{font-size:14em;text-align:left;color:#a6bdd9;margin:1em 0 -.15em}
+#fastCD{font-size:16em;display:flex;justify-content:space-between;height:2.5em;align-items:center;background:#08152c88;padding:0 .8em}
+#fastCD i{width:2.6em;height:1.32em;padding:.16em;border-radius:1em;background:#506681}
+#fastCD i:before{content:"";display:block;border-radius:50%;background:white;width:1em;height:1em;transition:transform .14s}
+#fastCD[aria-pressed=true] i{background:#11b695}
+#fastCD[aria-pressed=true] i:before{transform:translateX(1.28em)}
+#trainPad{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);display:flex;flex-direction:column;gap:7em;align-items:center}
+#trainPad>div{display:flex;align-items:center;gap:9em}
+#trainPad button{font-size:22em;font-weight:800;padding:0 .58em;gap:.28em;min-height:max(2.25em,30px);white-space:nowrap;border:1px solid #d8edff63;border-radius:.45em;background:#05182dbf;color:#f0f9ff}
+#trainPad svg{width:1.07em;height:1.07em}
+#trainPad #trainOptions{background:#092d39df;border-color:#7dfaeb91;color:#93f9da}
+#trainOptions.fast:after{content:"";position:absolute;top:-.08em;left:.13em;width:.4em;height:.4em;border-radius:100%;background:#ffdc60}
+#trainPad .trainScore{white-space:nowrap;gap:18em;pointer-events:none;text-shadow:0 2em 4em #061229}
+.trainScore span{font-size:18em;font-weight:600;color:#d1e6f6}
+.trainScore b{font-size:1.22em;color:#ffde78;font-weight:900;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ .practice .roster{animation:trainEnter .18s ease-out}
+ @keyframes trainEnter{from{opacity:0;transform:translateY(9em)}to{opacity:1;transform:none}}
+}

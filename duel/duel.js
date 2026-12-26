@@ -229,11 +229,94 @@ window.finishPad=function(button){
  else button.style.removeProperty('--tone');
 };
 
+// A training partner sends the same stick and button inputs as a second player.
+(function(root){
+ 'use strict';
+ // Actions use the normal pad indices. Separate big moves with a chance to
+ // counter, and show each character's signature attack in the opening seconds.
+ const strings=[
+  [2,0,1,0,6,0,3,0], [2,0,1,0,3,0], [1,0,2,0,3,0],
+  [0,1,0,2,0,3,0],   [0,2,0,1,0,3], [1,0,2,0,6,0,3,0]
+ ];
+ function create(){
+  const F=root.Fight;
+  let next=48,turn=0,stuck=0,follow=false,seek=-1,x=0,y=0,think=0;
+  function input(k){
+   const hit=Array(8).fill(false);
+   if(k!==undefined)hit[k]=true;
+   return {x,y,hit}
+  }
+  return function play(s){
+   const [q,p]=s.p;
+   if(s.count||s.win!==-1||!p.hp||!q.hp){x=y=0;return input()}
+   if(F.locked(p)){
+    // Leave time for a short string before attempting a legal escape.
+    x=y=think=0;follow=false;next=30;
+    if(++stuck>=54){
+     if(F.canCleanse(p))return input(4);
+     if(F.canSub(p))return input(5)
+    }
+    return input()
+   }
+   stuck=0;
+   if(next>0)next--;
+   if(p.swing||p.jumping){x=y=0;return input()}
+   // Reconsider every 1/6 s rather than following every frame of a dodge.
+   if(think>0){think--;return input()}
+   think=9;x=y=0;
+   if(!F.inView(s,1,q)){
+    // Sweep towards the last known side. Never follow a hidden opponent's lane.
+    if(p.x<F.arena.left+25)seek=1;
+    if(p.x>F.arena.right-25)seek=-1;
+    x=seek;y=Math.abs(p.z)>18?-Math.sign(p.z):0;
+    follow=false;next=Math.max(next,16);
+    return input()
+   }
+   const dx=q.x-p.x,dz=q.z-p.z,d=Math.abs(dx),lane=Math.abs(dz);
+   seek=Math.sign(dx)||p.face;
+   const id=p.hero,ranged=id===3||id===4;
+   if(follow&&(!p.chain||p.combo!==1))follow=false;
+   const pattern=strings[id],planned=follow?0:pattern[turn%pattern.length];
+   const k=p.cd[planned]?0:planned;
+   let reach=ranged?360:157;
+   if(k===1)reach=id===2?295:460;
+   if(k===2)reach=[490,460,360,165,415,460][id];
+   if(k===3||k===6)reach=450;
+   if(!next&&k===2&&id===3){
+    const space=seek>0?p.x-F.arena.left:F.arena.right-p.x;
+    if(space<145||d>180){turn++;return input()}
+   }
+   const inRange=d<=reach&&lane<=24;
+   // Directional attacks are cast only after turning to face the player.
+   const turnFirst=k===2&&(id===0||id===2||id===3||id===4)&&p.face!==seek;
+   if(inRange&&!turnFirst&&!p.cd[k]&&!q.inv&&q.air<96&&(!next||follow)){
+    if(!follow){
+     turn++;
+     next=k===3?174:k===0?96:120;
+     // The trainee can practise removing a cap before the next attack.
+     if(id===4&&k===1)next=230;
+     if(id===3)next+=32;
+     follow=k===0
+    }else follow=false;
+    return input(k)
+   }
+   // Close the gap even with all special moves on cooldown. Sidestep briefly
+   // after every other exchange, then give the trainee time to line up a hit.
+   if(d>reach-22||turnFirst)x=seek;
+   if(lane>16)y=Math.sign(dz);
+   if(!follow&&next>68&&turn%2===0&&lane<42)y=(turn%4===0?1:-1)*.48;
+   return input()
+  }
+ }
+ root.TrainerBot={create};
+})(typeof window==='object'?window:globalThis);
+
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), clock=()=>performance.now();
 const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
 const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
+const training=new URLSearchParams(location.search).get('mode')==='training';
 
 // Slot 6 stays reserved for an extra ability, including on heroes without one.
 const keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','KeyP','Space'],JUMP=7;
@@ -295,8 +378,15 @@ function openPicker(){
 }
 
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.repeat)return;
+ if(training){
+  if(!$('#overlay').hidden)closeModal();
+  else if(game)practiceSettings();
+  else $('#trainingHeader a').click()
+ }else if(mode==='lobby'){$('#picker').hidden=true;closeModal()}
+});
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];
  $('#skillText').textContent=slot?(a.short?a.name+'　':'')+a.desc+' · '+a.cd+' 秒冷却':'五段普攻　'+Fight.basics[hero].map(m=>m.name).join(' › ');
@@ -311,6 +401,7 @@ function roster(){
 }
 $('.roster').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.closest('#trainingHeader'))return;
  if(b.dataset.skill!==undefined){slot=+b.dataset.skill;skills();return}
  if(ready)return toast('取消准备后可以更换角色和秘卷');
  if(b.dataset.hero!==undefined){hero=+b.dataset.hero;slot=0;picked=true;CombatArt.load(hero)}
@@ -319,7 +410,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=23#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=24#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -404,7 +495,7 @@ function updateRoom(){
  if(lastMembers!==html){$('#members').innerHTML=html;lastMembers=html;paintLobby()}
 }
 function connect(c,host){
- if(room)return;
+ if(training||room)return;
  mode='lobby';me=host?0:1;started=lastPacket=clock();
  size=host?preferred:2;
  if(!picked){hero=me;seal=me;slot=hero===0?4:1;roster()}
@@ -438,12 +529,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:23,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version:24,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:23,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version:24,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -460,7 +551,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==23)return room.send({k:'version21'},id);
+ if(m.version!==24)return room.send({k:'version21'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -491,7 +582,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==23)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==24)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -531,7 +622,9 @@ function accept(m,id){
   input.y=Number.isFinite(m.y)?Math.min(1,Math.max(-1,m.y)):0;
   input.hit[0]=!!m.a;
   for(let k=0;k<keyList.length;k++)if(Number.isSafeInteger(m.btn[k])&&m.btn[k]>link.seen[k]){
-   link.seen[k]=m.btn[k];link.taps[k]=true
+   link.seen[k]=m.btn[k];link.taps[k]=true;
+   if(k===2)input.dash=m.dash===1||m.dash===-1?m.dash:0;
+   if(k===4)input.wind=m.wind===1||m.wind===-1?m.wind:0
   }
   return
  }
@@ -571,7 +664,7 @@ function begin(s,r){
  game=s;round=r;mode='match';ready=false;paused=false;didEnd=false;stepLeft=0;
  members.forEach(p=>{if(p)p.ready=false});
  closeModal();$('#picker').hidden=true;$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
- inputs=game.p.map(zero);pulses.fill(0);frameNo=lastInput=0;releaseAll();
+ inputs=game.p.map(zero);pulses.fill(0);tap.dash=tap.wind=undefined;frameNo=lastInput=0;releaseAll();
  clearPrediction();jitter=0;
  for(const p of peers)if(p){p.seen=Array(keyList.length).fill(0);p.taps=buttons();p.jumpAck=0;p.applied=p.usedAt=p.lastInputAt=p.lastInput=0}
  hero=s.p[me].hero;seal=s.p[me].seal;
@@ -611,7 +704,7 @@ function sendInput(){
  const i=control(),n=++lastInput,x=+i.x.toFixed(2),y=+i.y.toFixed(2);sentAt=clock();
  historyAxes.push({n,x,y,at:sentAt});
  if(historyAxes.length>64)historyAxes.shift();
- room.send({k:'input',round,n,x,y,btn:pulses.slice(),a:i.hit[0]},hostId)
+ room.send({k:'input',round,n,x,y,btn:pulses.slice(),a:i.hit[0],dash:tap.dash,wind:tap.wind},hostId)
 }
 // The guest's monotonic clock is the only clock used here. The two phones
 // may have different times, and a clock adjustment must not move a fighter.
@@ -725,6 +818,7 @@ function drawSeats(){
 const shell=$('#shell'),scene=$('#scene'),bg=scene.getContext('2d');
 let turned=false,designW=0,designH=0,lastMembers='',codeFocus=null;
 function paintLobby(){
+ if(training&&!$('#overlay').hidden)drawSeats();
  if(!designW||game)return;
  const w=designW,h=designH,scale=Math.min(w/844,h/390);
  const d=Math.min(devicePixelRatio||1,2,2200/w);
@@ -868,11 +962,18 @@ function press(k){
   return
  }
  if(k===5&&!Fight.canSub(p)){if(!p.cd[k])hint('受击后才能使用替身');return}
+ // Keep the facing sample with the button edge even if a subsequent
+ // release packet overtakes it on the way to the host.
+ if((k===2&&!Fight.needsTarget(p.hero,k))||(k===4&&p.seal===2)){
+  const {x,y}=control();
+  tap[k===2?'dash':'wind']=Fight.facing(p,x/Math.max(1,Math.hypot(x,y)))
+ }
  pulses[k]++;tap.hit[k]=true;if(me)sendInput()
 }
 const surface=$('#ui');
 function down(id,x,y,element){
  if(!game||didEnd||paused||!game.p[me].hp||!$('#overlay').hidden)return;
+ if(element.closest('#trainPad,#quit,#sound'))return;
  const el=element.closest('[data-attack]');
  if(blockedByHit(game.p[me],Number(el?.dataset.attack)))return true;
  if(el){
@@ -1060,6 +1161,7 @@ function draw(){
   if(cd)b.mask.style.setProperty('--deg',Math.min(360,Math.round(360*left/b.cd))+'deg');
   txt(b.num,cd?(left>1?''+Math.ceil(left):left.toFixed(1)):'')
  }
+ if(training){paintPractice();return}
  const secs=Math.ceil(s.time);txt($('#timer'),String(secs));$('#timer').classList.toggle('low',secs<=10);
  const info=room.relay?'备用':room.turnPeers?'中转':room.fastPeers?'实时':'常规';
  const linkInfo=$('#linkInfo');
@@ -1074,6 +1176,12 @@ function draw(){
   if(s.t>=4.96||didEnd||paused||hasTarget||!m.hp||m.blind)guidance.hidden=true
  }
  const el=$('#callout');el.hidden=!tip;txt(el,tip);el.classList.toggle('pause',paused)
+}
+function sampleInput(){
+ const input=control();
+ input.dash=tap.dash;input.wind=tap.wind;
+ for(let k=0;k<tap.hit.length;k++)input.hit[k]=input.hit[k]||tap.hit[k];
+ return input
 }
 function blocked(now){
  if(!room||!room.online||document.hidden)return '等待连接';
@@ -1095,8 +1203,7 @@ function simulate(dt,now){
  while(stepLeft>=1/60&&guard++<13){
   stepLeft-=1/60;
   if(me&&now-lastView>Math.min(330,(room.relay?235:155)+jitter*3))continue;
-  const input=control();
-  for(let k=0;k<tap.hit.length;k++)input.hit[k]=input.hit[k]||tap.hit[k];
+  const input=sampleInput();
   const frameInputs=inputs.slice();frameInputs[me]=input;
   if(!me)peers.forEach((peer,i)=>{
    if(!peer)return;
@@ -1109,7 +1216,7 @@ function simulate(dt,now){
    const p=game.p[i],hit=a.hit.map((v,k)=>v||peer.taps[k]);
    if(p.jumping)hit.fill(false);
    else if(hit[JUMP]&&Fight.canJump(p))hit.fill(false,0,JUMP);
-   frameInputs[i]={x:a.x,y:a.y,hit};
+   frameInputs[i]={x:a.x,y:a.y,dash:a.dash,wind:a.wind,hit};
    peer.taps.fill(false)
   });
   Fight.step(game,frameInputs,1/60);
@@ -1125,7 +1232,8 @@ let prev=clock();
 function render(){
  const n=clock();
  if(game){
-  simulate((n-prev)/1000,n);
+  if(training)runPractice((n-prev)/1000);
+  else simulate((n-prev)/1000,n);
   // Publish transitions on the first available render frame. Do not wait
   // another full snapshot interval to show a strike, landing or stop.
   if(!me&&room&&game.win===-1&&!paused&&!didEnd&&n-sentAt>=(room.relay?52:14)&&lastActionBits!==actionBits(game))sendFrame();
@@ -1153,7 +1261,126 @@ setInterval(()=>{
  const rate=room.relay?125:me||size===2?46:60;
  if(now-sentAt>(didEnd?420:rate)){if(!me)sendFrame();else if(!didEnd)sendInput()}
 },16);
-window.duelInfo=()=>JSON.parse(JSON.stringify({mode,me,game,paused,round,ready,size,members,op:members[me?0:1]||null}));
+// Practice shares the arena and simulation with a duel. Only the second input,
+// the round boundary and the optional cooldown reset are local to this mode.
+const practice={bot:false,foe:1,fast:false,play:null,hits:0,damage:0,restart:0};
+function practiceTabs(parent,selected,onChange){
+ const tabs=Array.from(parent.querySelectorAll('[data-mode]'));
+ function highlight(bot){
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String((tab.dataset.mode==='bot')===bot))
+ }
+ highlight(selected);
+ for(const tab of tabs)tab.onclick=()=>{
+  const bot=tab.dataset.mode==='bot';highlight(bot);onChange(bot);sound('ok')
+ }
+}
+function practiceFoes(){
+ return '<div class="foeChoices" role="group" aria-label="选择陪练">'+H.map((p,i)=>
+   '<button data-bot="'+i+'" aria-pressed="'+(i===practice.foe)+'"><canvas width="120" height="120" data-face="'+i+'"></canvas>'+p.name+'</button>').join('')+'</div>'
+}
+function practiceLabels(){
+ txt($('#trainFoe span'),H[practice.foe].name);
+ txt($('#trainOptions span'),practice.bot?'对战':'站桩');
+ $('#trainOptions').classList.toggle('fast',practice.fast);
+ practiceTabs($('#trainingHeader'),practice.bot,bot=>practice.bot=bot)
+}
+function setupPractice(){
+ document.title='433大乱斗 · 训练场';
+ shell.classList.add('practice');
+ for(const k of ['#entry','#lobby header','#timer','#linkInfo'])$(k).hidden=true;
+ for(const k of ['#trainingHeader','#picker','#trainPad'])$(k).hidden=false;
+ txt($('#confirmPick'),'开始训练');
+ $('#confirmPick').onclick=startPractice;
+ $('#quit').title='返回训练选人';
+ $('#quit').setAttribute('aria-label','返回训练选人');
+ $('#quit').onclick=()=>{
+  hideGame();members=[];practice.play=null;
+  $('#picker').hidden=false;practiceLabels();roster()
+ };
+ $('#trainReset').onclick=()=>{startPractice();hint('已重置位置、生命和冷却')};
+ $('#trainOptions').onclick=practiceSettings;
+ $('#trainFoe').onclick=()=>{
+  modal('<h3>选择陪练</h3>'+practiceFoes()+action('cancel','取消',true));
+  drawSeats();
+  for(const el of $$('[data-bot]'))el.onclick=()=>{
+   practice.foe=+el.dataset.bot;closeModal();practiceLabels();sound('ok')
+  }
+ };
+ practiceLabels()
+}
+function practiceSettings(){
+ if(!game)return;
+ releaseAll();paused=true;stepLeft=0;
+ let bot=practice.bot,foe=practice.foe,fast=practice.fast;
+ const tabs=$('#trainingHeader .trainModes').outerHTML;
+ modal('<section class="practiceOptions"><h3>训练设置</h3>'+tabs+
+  '<h4>陪练角色</h4>'+practiceFoes()+
+  '<button id="fastCD" aria-pressed="'+fast+'">我的技能免冷却<i></i></button>'+
+  '<div class="buttons">'+action('pick','重新选人')+action('resume','继续训练',true)+'</div></section>',cmd=>{
+   const reset=foe!==practice.foe||bot!==practice.bot;
+   Object.assign(practice,{bot,foe,fast});practiceLabels();
+   if(cmd==='pick')$('#quit').click();
+   else if(reset)startPractice();
+   else{paused=false;stepLeft=0;if(fast)game.p[0].cd.fill(0,1)}
+  });
+ const update=()=>txt($('#dialog [data-do=resume]'),foe!==practice.foe||bot!==practice.bot?'切换并重置':'继续训练');
+ practiceTabs($('#dialog'),bot,b=>{bot=b;update()});
+ drawSeats();
+ for(const el of $$('[data-bot]'))el.onclick=()=>{
+  foe=+el.dataset.bot;
+  for(const item of $$('[data-bot]'))item.setAttribute('aria-pressed',String(item===el));
+  update()
+ };
+ $('#fastCD').onclick=()=>{fast=!fast;$('#fastCD').setAttribute('aria-pressed',String(fast))}
+}
+function startPractice(){
+ members=[{hero,seal},{hero:practice.foe,seal:1}];
+ const s=Fight.create(members);
+ s.count=0;
+ // Place a passive partner in reach of the shortest opening punch.
+ const offset=practice.bot?130:92;
+ s.p[0].x=640-offset;s.p[1].x=640+offset;
+ s.p[0].target=1;s.p[1].target=0;
+ practice.play=practice.bot?TrainerBot.create():null;
+ practice.hits=practice.damage=practice.restart=0;
+ previousLock=false;prev=clock();
+ begin(s,round+1)
+}
+function runPractice(dt){
+ if(document.hidden||!$('#overlay').hidden){
+  if(!paused)releaseAll();
+  paused=true;stepLeft=0;return
+ }
+ if(paused){paused=false;stepLeft=0;return}
+ stepLeft+=Math.min(.2,dt);
+ while(stepLeft>=1/60){
+  stepLeft-=1/60;
+  if(game.win!==-1){
+   if(--practice.restart<=0)startPractice();
+   continue
+  }
+  const [p,q]=game.p,hp=q.hp;
+  const opponent=practice.play?practice.play(game):zero();
+  game.time=60;
+  Fight.step(game,[sampleInput(),opponent]);
+  tap.hit.fill(false);
+  if(practice.fast)p.cd.fill(0,1);
+  if(q.hp<hp){
+   practice.damage=Math.round(((p.hits>1?practice.damage:0)+hp-q.hp)*10)/10;
+   practice.hits=p.hits
+  }
+  if(game.win!==-1){practice.restart=66;releaseAll();sound('ko')}
+ }
+}
+function paintPractice(){
+ txt($('#practiceHits'),String(practice.hits));
+ txt($('#practiceDamage'),String(practice.damage));
+ const note=$('#callout');
+ note.hidden=game.win===-1;
+ if(!note.hidden)txt(note,game.win===1?'重新挑战':'击倒！')
+}
+window.duelInfo=()=>JSON.parse(JSON.stringify({mode,me,game,paused,round,ready,size,members,op:members[me?0:1]||null,
+ training:training?{bot:practice.bot,fast:practice.fast,hits:practice.hits,damage:practice.damage}:undefined}));
 
 function imageFile(key){
  return new Promise(resolve=>{
@@ -1198,5 +1425,6 @@ function boot(){
  Promise.race([pics,early,new Promise(r=>setTimeout(r,1400))]).then(()=>{loading=false;updateRoom()});
  window.addEventListener('hashchange',()=>{const c=readCode(location.hash.slice(1));if(valid(c)&&!room)connect(c,false)})
 }
+if(training)setupPractice();
 boot();
 })();
