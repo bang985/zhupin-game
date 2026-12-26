@@ -157,6 +157,8 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #moves i{position:absolute;inset:3em;overflow:hidden;border-radius:50%}
 #moves em{position:absolute;inset:0;display:none;background:conic-gradient(#02081dd9 var(--deg),transparent 0)}
 #moves button.cool em{display:block}
+#moves button.outOfReach{opacity:.68}
+#arena #ui #moves button.seeThrough:not(.pressed):not(.glow){opacity:.44}
 #moves .cool i,#moves .sleep i{filter:grayscale(.68) brightness(.68)}
 #moves button.delayed{border-color:#ff9668;box-shadow:0 0 0 4em #4c1a12,0 0 20em #f95c26}
 #moves button.delayed strong{color:#ffe078}

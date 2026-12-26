@@ -71,7 +71,7 @@
       attack(2,'普攻','五段重拳，第四段上勾挑飞，第五段双拳下砸'),
       move('高位下拉','从上方抓住对手，拉到身前接招',6),
       move('猛冲拳','向前短冲，一拳将对手打出硬直',4.9),
-      {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤全场并清除敌方飞弹',10.8),short:'哑铃砸'}
+      {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤视野内的敌人并清除敌方飞弹',10.8),short:'哑铃砸'}
     ]},
     { name:'草山羊', skills:[
       attack(3,'狙击普攻','点按或按住连射五枪，末发重狙击飞'),
@@ -119,10 +119,23 @@
     }
     return best;
   }
+  // Selection comes from the caster's own camera, even for a remote summon.
+  // Collision checks for a projectile already in flight remain independent.
+  const inFrame=(s,i,point)=>!root.Fight.inView||root.Fight.inView(s,i,point);
+  const inSight=(s,i,q)=>!!q&&q.hp>0&&inFrame(s,i,q);
+  function aimAt(s,i,origin=s.p[i],eligible){
+    if(!s.p[i]||!s.p[i].hp)return -1;
+    return nearest(s,i,origin,q=>inSight(s,i,q)&&(!eligible||eligible(q)));
+  }
+  const hasTarget=(s,i)=>aimAt(s,i)>=0;
+  function needsTarget(heroId,k){
+    if(k===6)return heroId===5;
+    const a=actions[heroId]?.[k];
+    return !!a&&a!=='rush'&&a!=='drive'&&a!=='dashPalm'&&a!=='backstep';
+  }
   function acquire(s){
     for(let i=0;i<s.p.length;i++){
-      const p=s.p[i];
-      if(p.hp)p.target=nearest(s,i,p);
+      s.p[i].target=aimAt(s,i);
     }
   }
   function area(s,hits,i,center,r,hit){
@@ -130,16 +143,18 @@
       if(s.p[j].hp&&gap(center,s.p[j])<=r)hits.push({i,target:j,...hit});
     }
   }
+  // At 345 units/s per player the front pair can pick a lane for ~1 s
+  // before either enters the other's 560-unit view, even at full speed.
   const spawns={
-    2:[[318,0]],
-    4:[[318,50],[166,-50]],
-    6:[[318,80],[158,0],[28,-80]]
+    2:[[10,0]],
+    4:[[10,50],[-142,-50]],
+    6:[[10,80],[-150,0],[-280,-80]]
   };
   function player(pick,i,size){
     const hero=pick&&Number.isInteger(pick.hero)&&heroes[pick.hero]?pick.hero:0;
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     const [x,z]=spawns[size][i>>1],face=i%2?-1:1;
-    return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:i^1,
+    return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:-1,
       cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0,
       air:0,vy:0,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
@@ -157,6 +172,7 @@
   }
   function projectile(s,i,type,speed,range){
     const p=s.p[i],q=s.p[p.target],face=p.face;
+    if(!inSight(s,i,q))return;
     const vx=speed*face,dx=Math.max(64,(q.x-p.x)*face);
     const vz=clip((q.z-p.z)*speed/dx,-360,360);
     const life=(type==='soup'?Math.min(range,dx-15):range)/speed;
@@ -189,18 +205,21 @@
   }
   function substitute(s,i){
     const p=s.p[i],striker=s.p[p.striker];
-    const q=striker&&striker.hp?striker:s.p[p.target];
+    const q=inSight(s,i,striker)?striker:s.p[aimAt(s,i)];
     effect(s,'sub',i,p,.52);
-    const behind=q.x-q.face*145;
-    p.x=behind<arena.left||behind>arena.right?q.x+q.face*145:behind;
-    p.z=q.z;p.face=Math.sign(q.x-p.x);
+    // Still escape a long-range hit without teleporting to an unseen attacker.
+    const anchor=q||p,behind=anchor.x-anchor.face*145;
+    p.x=behind<arena.left||behind>arena.right?anchor.x+anchor.face*145:behind;
+    if(q){
+      p.z=q.z;p.face=Math.sign(q.x-p.x);
+      q.hits=q.link=0;
+      if(q.streaks)delete q.streaks;
+    }
     p.cd[5]=sub.cd;p.inv=.8;
     ground(p);p.flash=p.safe=0;
-    q.hits=q.link=0;
-    if(q.streaks)delete q.streaks;
   }
   function useSeal(s,i,x,y,hits){
-    const p=s.p[i],q=s.p[p.target];
+    const p=s.p[i];
     if(p.cd[4]||locked(p))return;
     p.cd[4]=seals[p.seal].cd;
     if(p.seal===0){
@@ -223,11 +242,15 @@
       if(Math.hypot(x,y)<.1){x=p.face;y=0}
       const m=Math.hypot(x,y);
       p.x=bounded(p.x+225*x/m);p.z=lane(p.z+116*y/m);
-      p.face=Math.sign(q.x-p.x)||p.face;
+      p.target=aimAt(s,i);
+      if(p.target>=0)p.face=Math.sign(s.p[p.target].x-p.x)||p.face;
     }
   }
   function aim(s,i){
-    const p=s.p[i],q=s.p[p.target],triple=p.act==='triple';
+    const p=s.p[i],triple=p.act==='triple';
+    p.target=aimAt(s,i);
+    if(p.target<0)return;
+    const q=s.p[p.target];
     p.face=Math.sign(q.x-p.x)||p.face;
     // Freeze the targeted lane for each shot. Reacquire only between rounds.
     const e=effect(s,'aim',i,q,triple?.40:.55,28,p.mark+1);
@@ -295,7 +318,8 @@
       if(!extra||!p.hp)continue;
       p.cd[6]=dec(p.cd[6]||0,dt);
       const keys=inputs[i]&&inputs[i].hit;
-      if(!locked(p)&&!p.cd[6]&&keys&&keys[6]&&!(keys[5]&&canSub(p))){
+      if(!locked(p)&&!p.cd[6]&&keys&&keys[6]&&!(keys[5]&&canSub(p))&&
+         (!needsTarget(p.hero,6)||p.target>=0)){
         p.cd[6]=extra.cd;
         if(p.hero===0){
           p.coat=coat.duration;
@@ -309,13 +333,13 @@
   }
   function contact(s,i,hits,reach,depth,behind,hit){
     const p=s.p[i];
-    const target=nearest(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
+    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
     if(target<0)return;
     p.mark=1;
     hits.push({i,target,...hit});
   }
   function drive(s,i,input,dt,hits){
-    const p=s.p[i],q=s.p[p.target],keys=input.hit||[];
+    const p=s.p[i],keys=input.hit||[];
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
     const len=Math.max(1,Math.hypot(rawX,rawY));
@@ -350,16 +374,27 @@
     }
     p.v=0;
     if(keys[4])useSeal(s,i,x,y,hits);
-    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){p.buf=k;p.wait=.25}
+    // Another seat can move before this one in the same tick. Recheck the
+    // lock before reading any enemy coordinates or committing a cooldown.
+    if(p.target>=0&&!inSight(s,i,s.p[p.target]))p.target=aimAt(s,i);
+    const q=s.p[p.target];
+    if(!q){
+      p.tap=0;
+      if(p.buf&&needsTarget(p.hero,p.buf))p.buf=p.wait=0;
+    }
+    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20&&(q||!needsTarget(p.hero,k))){
+      p.buf=k;p.wait=.25;
+    }
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
-    if(tapped&&p.combo&&p.swing<=.18)p.tap=.19;
+    if(q&&tapped&&p.combo&&p.swing<=.18)p.tap=.19;
     const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||((p.act==='shot'||p.act==='orb')&&p.mark));
     const cancel=canLink&&p.buf&&!p.cd[p.buf];
     if(!p.swing||cancel){
-      p.face=Math.sign(q.x-p.x)||p.face;
+      if(q)p.face=Math.sign(q.x-p.x)||p.face;
+      else if(Math.abs(x)>.075)p.face=Math.sign(x);
       if(p.buf&&!p.cd[p.buf]){begin(s,i,p.buf);p.buf=p.wait=0}
-      else if((keys[0]||p.tap)&&!p.cd[0])begin(s,i,0);
+      else if(q&&(keys[0]||p.tap)&&!p.cd[0])begin(s,i,0);
     }
     const a=p.act,t=p.dur-p.swing;
     const basicMove=p.combo&&(a==='punch'||a==='shot'||a==='orb')?basics[p.hero][p.combo-1]:null;
@@ -375,7 +410,7 @@
     }
     if(basicMove&&!p.mark){
       const b=basicMove;
-      if(a==='punch'&&x*p.face>=-.1&&Math.abs(p.z-q.z)<=48){
+      if(q&&a==='punch'&&x*p.face>=-.1&&Math.abs(p.z-q.z)<=48){
         // Close only a reachable gap. Distribute a single step across the
         // windup instead of snapping forward on contact, even on a miss.
         const gapX=(q.x-p.x)*p.face;
@@ -386,7 +421,9 @@
         }
       }
       if(t>=b.at-1e-7){
-        p.mark=1;p.face=Math.sign(q.x-p.x)||p.face;
+        p.mark=1;
+        if(!q)return;
+        p.face=Math.sign(q.x-p.x)||p.face;
         if(a==='punch'){
           contact(s,i,hits,b.reach,48,20,{...b,melee:true});
         }else projectile(s,i,a,a==='shot'?1700:800,b.reach);
@@ -414,8 +451,10 @@
     }
     if(a==='cap'&&!p.mark&&t>=.15-1e-7){
       p.mark=1;
-      const hat=effect(s,'cap',i,p,.4);
-      hat.sx=p.x;hat.sz=p.z;
+      if(q){
+        const hat=effect(s,'cap',i,p,.4);
+        hat.sx=p.x;hat.sz=p.z;
+      }
     }
     if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
       p.x=bounded(p.x+p.face*dt*1520);
@@ -453,9 +492,13 @@
       e.life=dec(e.life,dt);
       const i=e.owner,q=s.p[e.target];
       const age=e.max-e.life;
+      if((e.type==='cap'||e.type==='cable')&&!inSight(s,i,q)){
+        e.life=0;continue;
+      }
       if(e.type==='houyi'&&e.n<3&&age>=.25+.30*e.n-1e-7){
-        e.target=nearest(s,i,e);
-        shootArrow(s,e,s.p[e.target]);
+        e.target=aimAt(s,i,e);
+        if(e.target>=0)shootArrow(s,e,s.p[e.target]);
+        else e.n++; // Skip a missed volley instead of banking it.
       }
       if(e.type==='nezha'){
         e.z=e.sz+(e.tz-e.sz)*Math.min(1,age/.22);
@@ -476,10 +519,11 @@
       if(e.type==='aim'){
         const p=s.p[i];
         if(p.act!==(e.triple?'triple':'snipe')){e.life=0;continue}
+        if(!inSight(s,i,q))e.target=-1;
         e.sx=p.x;e.sz=p.z;
         if(!e.life){
           e.type='trace';e.life=e.max=.22;
-          const target=nearest(s,i,{x:p.x,z:e.z},v=>!v.inv&&v.air<=115&&(v.x-p.x)*e.face>=0&&Math.abs(v.z-e.z)<=e.r);
+          const target=aimAt(s,i,{x:p.x,z:e.z},v=>!v.inv&&v.air<=115&&(v.x-p.x)*e.face>=0&&Math.abs(v.z-e.z)<=e.r);
           e.hit=target>=0;
           if(e.hit)e.target=target;
           e.x=e.hit?s.p[target].x:e.face>0?arena.max:arena.min;
@@ -519,8 +563,10 @@
         }
         if(!e.life){
           e.type='bellImpact';e.life=e.max=.43;
-          s.shots=s.shots.filter(a=>ally(a.owner,i));
-          area(s,hits,i,e,Infinity,{dmg:91,stun:.36,force:650,lift:785});
+          s.shots=s.shots.filter(a=>ally(a.owner,i)||!inFrame(s,i,a));
+          for(let target=1-(i&1);target<s.p.length;target+=2){
+            if(inSight(s,i,s.p[target]))hits.push({i,target,dmg:91,stun:.36,force:650,lift:785});
+          }
         }
       }
       if(!e.life&&e.type==='warnBolt'){
@@ -655,7 +701,7 @@
     for(let i=0;i<s.p.length;i++)totals[i&1]+=Math.round(s.p[i].hp*10);
     const [a,b]=totals;
     if(!a||!b||!s.time)s.win=a===b?2:a>b?0:1;
-    else acquire(s);
+    acquire(s);
   }
   function forfeit(s,i){
     if(s.win===-1&&Number.isInteger(i)&&s.p[i]){
@@ -672,7 +718,6 @@
     s.time=dec(s.time,dt);
     const hits=[];
     acquire(s);
-    if(s.p.some(p=>p.hp&&p.target<0)){settle(s);return s}
     instantSkills(s,inputs,dt);
     const starts=s.p.map(p=>({x:p.x,z:p.z}));
     for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits);
@@ -687,5 +732,27 @@
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,locked,canSub};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,locked,canSub,needsTarget,hasTarget};
+})(typeof window==='object'?window:globalThis);
+
+// Horizontal reach is in arena units, independent of pixel density, roster
+// size or network role. Both depth lanes fit in the fixed-height viewport.
+(function(root){
+ 'use strict';
+ const halfWidth=560;
+ function follows(s,i){
+  if(s.p[i].hp>0||s.win!==-1)return i;
+  // An eliminated player can watch a living teammate, never the other team.
+  for(let j=i%2;j<s.p.length;j+=2)if(s.p[j].hp>0)return j;
+  return i
+ }
+ function camera(s,i){
+  const seat=follows(s,i),p=s.p[seat];
+  return {seat,x:p.x,z:p.z*.58,left:p.x-halfWidth,right:p.x+halfWidth,halfWidth}
+ }
+ function inView(s,i,point){
+  if(!point||!s.p[i])return false;
+  return Math.abs(point.x-s.p[follows(s,i)].x)<=halfWidth
+ }
+ Object.assign(root.Fight,{camera,inView})
 })(typeof window==='object'?window:globalThis);

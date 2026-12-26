@@ -138,37 +138,48 @@
   ];
   const shadeCache=new WeakMap();
   window.paintArena=function(c,s,images,me,now){
-    const t=Number.isFinite(now)?now:s.t||0, fx=s.fx||[], canvas=c.canvas;
+    const t=Number.isFinite(now)?now:s.t||0, canvas=c.canvas;
+    const view=Fight.camera(s,me),focus=view.x,edgeL=view.left,edgeR=view.right;
+    const visible=p=>!!p&&p.x>=edgeL&&p.x<=edgeR;
+    // World hazards can still enter the frame after their caster leaves it.
+    // Keep actor-bound feedback attached to visible actors only.
+    const fx=(s.fx||[]).filter(v=>{
+      switch(v.type){
+        case 'aim':case 'trace':return visible(s.p[v.owner])||visible({x:v.sx});
+        case 'warnBolt':case 'warnPot':case 'warnFormula':case 'formula':case 'pot':
+        case 'bolt':case 'burst':case 'wukong':case 'nezha':case 'houyi':
+          return v.x+(v.r||130)>=edgeL&&v.x-(v.r||130)<=edgeR;
+        case 'cap':case 'cable':case 'cablePull':case 'pull':
+          return !!s.p[v.target]&&visible(s.p[v.owner])&&visible(s.p[v.target]);
+        case 'reverse':return visible(s.p[v.target]);
+        case 'delay':return visible(s.p[v.target]);
+        case 'warnBell':case 'bellImpact':return visible(s.p[v.owner]);
+        default:return visible(v)
+      }
+    });
     // Only the rendered actor slides along the cable. Hit tests stay at the
     // destination and neither the simulation nor the remote snapshot is changed.
     for(const v of fx)if(v.type==='cablePull'&&!calm){
-      const players=s.p.slice(),i=v.target??(v.owner^1);
+      const players=s.p.slice(),i=v.target;
       players[i]=cablePosition(players[i],v.x,v.z,1-v.life/v.max);
       s={...s,p:players}
     }
     const rw=canvas.clientWidth||canvas.width||1280, rh=canvas.clientHeight||canvas.height||720;
-    const ratio=clamp(1280*rh/(720*rw),.68,1.72), hi=ratio>1.15;
-    // Fit active fighters between the controls. Use a full view for a double KO.
+    const ratio=clamp(1280*rh/(720*rw),.68,1.72);
+    // Camera and art scales never depend on opponents or distance between players.
+    // Track the player's floor position, not their vertical knock-up animation.
+    const zoom=640/view.halfWidth,stretch=ratio/zoom,size=196;
+    const floorY=ground-view.z;
     const bounds=Fight.arena,group=s.p.length>2;
     const order=[];
-    for(let i=0;i<s.p.length;i++)if(!group||s.p[i].hp>0)order.push(i);
+    for(let i=0;i<s.p.length;i++)if(visible(s.p[i])&&(!group||s.p[i].hp>0))order.push(i);
     order.sort((i,j)=>s.p[i].z-s.p[j].z);
-    let lo=bounds.right,hiX=bounds.left;
-    for(const i of order){lo=Math.min(lo,s.p[i].x);hiX=Math.max(hiX,s.p[i].x)}
-    if(!order.length){lo=bounds.left;hiX=bounds.right}
-    const spread=hiX-lo;
-    const far=clamp((spread-675)/1425);
-    const zoom=Math.min((hi?682:746)/Math.max(1,spread),(hi?.80:.735)/(1+far*(hi?1.47:1.18)));
-    const heightScale=group?.925-.15*far:1-.2*far,stretch=ratio*heightScale/zoom,size=group?170:hi?186:199;
-    const center=(lo+hiX)*.5;
-    const focus=center+((hi?105:74)+far*15)/zoom;
     const depth=bounds.depth||64,deck=ground-depth-33;
     const lock=group&&s.p[me]?.hp>0?s.p[me].target:-1;
-    const edgeL=focus-640/zoom,edgeR=focus+640/zoom;
     const inView=(x,pad)=>clamp(x,edgeL+pad*stretch,edgeR-pad*stretch);
     const delta=(p)=>p.swing>0&&p.dur?clamp(1-p.swing/p.dur):1;
     const flying=p=>p.air>0||p.vy>0;
-    const lift=p=>Math.min(p.air||0,ground+p.z-.8*size-102);
+    const lift=p=>Math.min(p.air||0,floorY+p.z-.8*size-90);
     const statusOf=p=>flying(p)?'浮空':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
     const landing=i=>fx.find(v=>v.type==='land'&&v.owner===i);
     const aboveHead=(p,i)=>ground+p.z-lift(p)-size*(flying(p)?.79:landing(i)?.78:1);
@@ -207,19 +218,20 @@
     // in world coordinates, with exactly the same transform as the fighters.
     function rooftop(){
       const bg=images.stages;
-      const horizon=ground-far*16+(deck-ground)*heightScale;
+      // Overscan covers both depth lanes. Translate the sky instead of
+      // changing the source aspect ratio as the camera travels up and down.
+      const offset=-(focus-640)*.215;
       if(loaded(bg)){
         const bx=(bg.naturalWidth||bg.width), by=(bg.naturalHeight||bg.height)/1619;
-        const extra=171-94*far;
-        const x=-10-extra-(center-640)*zoom*.157;
-        c.drawImage(bg,0,1080*by,bx,362*by,x,-10,1300+extra*2,horizon+13)
+        c.drawImage(bg,0,1080*by,bx,362*by,offset-300,-80-view.z,1880,deck+83)
       }else{
         const g=c.createLinearGradient(0,0,0,720);
         g.addColorStop(0,'#161951');g.addColorStop(.49,'#dc739f');g.addColorStop(.5,'#504777');g.addColorStop(1,'#100f36');
         c.fillStyle=g;c.fillRect(-10,-10,1300,740);
-        for(let i=0;i<34;i++){
-          const h=43+(i*79)%92;c.fillStyle=i%2?'#242755':'#353366';c.fillRect(i*40-20,360-h,42,h);
-          for(let j=0;j<4;j++){c.fillStyle='#ffdba2';c.fillRect(i*40-12+j*7,372-h,3,5)}
+        for(let i=0;i<49;i++){
+          const x=i*40-320+offset,y=deck-view.z;
+          const h=43+(i*79)%92;c.fillStyle=i%2?'#242755':'#353366';c.fillRect(x,y-h,42,h);
+          for(let j=0;j<4;j++){c.fillStyle='#ffdba2';c.fillRect(x+8+j*7,y+12-h,3,5)}
         }
       }
       const shade=c.createLinearGradient(0,0,0,720);
@@ -238,16 +250,21 @@
       const bg=images.stages,h=ground+382-deck;
       if(loaded(bg)){
         const w=bg.naturalWidth||bg.width,u=(bg.naturalHeight||bg.height)/1619;
-        // One continuous perspective grid, including the overscan visible
-        // when the players stand at opposite ends on a tablet.
-        c.drawImage(bg,0,1442*u,w,175*u,bounds.left-978,deck,bounds.right-bounds.left+2670,h)
+        // One court with symmetric margins beyond the two end lines.
+        c.drawImage(bg,0,1442*u,w,175*u,bounds.left-600,deck,bounds.right-bounds.left+1200,h)
       }
       const fade=c.createLinearGradient(0,deck,0,deck+h);
       fade.addColorStop(0,'#060f28a6');fade.addColorStop(.06,'#0c173623');
       fade.addColorStop(.26,'#0b184005');fade.addColorStop(.54,'#111a3818');fade.addColorStop(1,'#040d268a');
       c.fillStyle=fade;c.fillRect(edgeL-32,deck,edgeR-edgeL+64,h);
+      // Faded midcourt paint gives players a landmark without pointing to a rival.
+      c.save();c.translate(640,ground);c.scale(1,.47);
+      oval(0,0,102,102,null,'#d2ebff3c',4);
+      for(const d of [-1,1])poly([0,98*d,0,218*d],null,'#d2ebff42',4,false);
+      type('433',0,3,62,'#d2ebff38',0);c.restore();
       for(const d of [-1,1]){
         const x=d<0?bounds.left:bounds.right;
+        c.fillStyle='#0a14396b';c.fillRect(x,deck,d*600,h);
         c.save();c.translate(x,ground);c.scale(d,(depth+13)/87);c.translate(64,0);
         poly([-51,-91,-43,-91,-75,83,-85,83],'#dfe9ff80');
         for(let k=0;k<7;k++){
@@ -1092,35 +1109,35 @@
     }
     function tag(p,i){
       if(p.hp<=0)return;
-      const foe=s.p[i^1], prox=Math.abs(foe.x-p.x)<105*stretch&&Math.abs(p.z-foe.z)<60;
+      const foe=s.p[i^1], prox=visible(foe)&&Math.abs(foe.x-p.x)<105*stretch&&Math.abs(p.z-foe.z)<60;
       const status=statusOf(p);
       const top=aboveHead(p,i)-(p.blind>0?60:37);
       const self=i===me, half=self?47:30;
-      const bias=p.x<foe.x||p.x===foe.x&&i===0?-1:1;
+      const bias=visible(foe)?(p.x<foe.x||p.x===foe.x&&i===0?-1:1):-p.face;
       if(p.coat>0){
-        const close=Math.abs(p.x-foe.x)<225*stretch&&Math.abs(foe.z-p.z)<49;
+        const close=visible(foe)&&Math.abs(p.x-foe.x)<225*stretch&&Math.abs(foe.z-p.z)<49;
         const px=inView(p.x+(close?bias*95*stretch:0),113);
         quilt.mark(c,px,top,stretch,teams[i],(i+1)+'P');
         return
       }
       const lifting=p.act==='dumbbell'&&p.dur-p.swing<.52;
       const x=inView(p.x+(lifting?-p.face*127*stretch:prox?bias*46*stretch:0),half+10);
-      const low=top<155;
+      const low=top-view.z<155;
       const tx=low?inView(x+bias*85*stretch,half+14):x;
-      c.save();c.translate(tx,Math.max(145,top)+(calm?0:2*Math.sin(t*4+i)));c.scale(stretch,1);
+      c.save();c.translate(tx,Math.max(145+view.z,top)+(calm?0:2*Math.sin(t*4+i)));c.scale(stretch,1);
       poly([-half+3,-16,half+4,-16,half-3,13,7,13,-1,23,-9,13,-half-4,13],teams[i],ink,3);
       type((i+1)+'P'+(self?' 我':''),0,0,21,ink,0);
       if(status)type(status,0,low?38:-36,22,p.armor>0||p.stun>0?lemon:p.safe>0?'#e5cbff':cyan,5);
       if(p.reverse>0)type('反向',(x>edgeR-170*stretch?-1:1)*(half+34),-1,23,'#ff97eb',6);
       c.restore()
     }
-    // Team badges use screen space so player numbers stay readable at full zoom-out.
+    // Team badges share the same camera projection as the characters.
     // Prefer to move a badge sideways over covering a face or another health bar.
     function teamTags(){
       const heads=order.map(i=>{
         const p=s.p[i],mine=i===me,aim=i===lock;
         const status=p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
-        const x=(p.x-focus)*zoom+640,y=ground-far*16+(aboveHead(p,i)-ground)*heightScale;
+        const x=(p.x-focus)*zoom+640,y=aboveHead(p,i)-view.z;
         return {i,p,x,y,mine,aim,status,half:(mine?62:49)*ratio}
       });
       const placed=[];
@@ -1134,6 +1151,8 @@
             const x=clamp(h.x+sign*n*60*ratio,h.half+14,1266-h.half);
             const y=Math.max(h.status?182:151,top-dy);
             let cost=Math.abs(x-h.x)/ratio+Math.abs(y-top)*1.6;
+            // Reserve the top corners for sound and exit on a phone.
+            if(y<181&&(x-h.half<114*ratio||x+h.half>1280-114*ratio))cost+=320;
             if(cost>=best)continue;
             for(const b of placed)if(Math.abs(b.cx-x)<b.half+h.half+12*ratio&&
               Math.abs(b.cy-y)<41+((b.cy>y?b:h).status?25:0))cost+=1000;
@@ -1183,10 +1202,10 @@
         poly(line,null,'#933116',8,false);poly(line,null,k%2?'#fff2ad':'#ffbf24',4.8,false)
       }
     }
-    function missile(b,port){
+    function missile(b,port,drawLine=true){
       if(b.type==='shot'||b.type==='orb'){rangedMissile(b,port);return}
       const x=b.x,y=ground+b.z-96,owner=s.p[b.owner];
-      if(b.type==='hook')noodle(owner.x+owner.face*78*stretch,ground+owner.z-114,x,y,t*21);
+      if(drawLine&&b.type==='hook')noodle(owner.x+owner.face*78*stretch,ground+owner.z-114,x,y,t*21);
       c.save();c.translate(x,y);c.scale(b.face*stretch,1);
       if(b.type==='arrow'){
         const source=fx.find(v=>v.type==='houyi'&&v.owner===b.owner);
@@ -1275,10 +1294,10 @@
     }
     function slamFloor(v){
       const p=s.p[v.owner];
-      const foes=s.p.filter((o,i)=>i%2!==v.owner%2&&(!group||o.hp>0));
+      const foes=s.p.filter((o,i)=>i%2!==v.owner%2&&o.hp>0&&visible(o)&&Math.abs(o.x-v.x)<=view.halfWidth);
       const a=clamp(v.life/v.max),u=1-a*a,spot=p.x+105*stretch*v.face;
       c.save();c.translate(spot,ground+p.z);c.globalAlpha=clamp(a*3);
-      const dist=Math.max(620,...foes.map(o=>Math.abs(o.x-spot)+200));
+      const dist=view.halfWidth+105*stretch;
       for(const k of [1,.74]){
         const r=dist*k*u;
         oval(0,0,r,86*u*k,null,'#8839e1ad',32*a+1);
@@ -1297,8 +1316,8 @@
       for(const q of foes)oval(q.x,ground+q.z-32,141*u*stretch,64*u,null,'#d9aaff',11*a+1)
     }
     // The marked strip is the locked depth, even when the defender moves away.
-    function sightLane(v){
-      const y=ground+v.z, end=v.face>0?bounds.max:bounds.min, x=v.sx, r=v.r;
+    function sightLane(v,end=v.face>0?bounds.max:bounds.min){
+      const y=ground+v.z, x=v.sx, r=v.rz||v.r;
       c.save();c.globalAlpha=.48+.41*clamp(1-v.life/v.max);
       const g=c.createLinearGradient(x,0,end,0);
       g.addColorStop(0,'#ff3d3100');g.addColorStop(.23,'#ff321d3b');g.addColorStop(1,'#ff263a57');
@@ -1307,10 +1326,9 @@
       for(const sign of [-1,1])poly([x,y+r*sign,end,y+r*sign],null,'#ff9892',2,false);
       c.restore()
     }
-    function rifle(v){
+    function rifle(v,defender=s.p[v.target]||s.p[v.owner^1]){
       const aim=v.type==='aim',q=clamp(1-v.life/v.max),d=v.face;
-      const defender=s.p[v.target]||s.p[v.owner^1];
-      const tx=aim&&(defender.x-v.sx)*d>0?defender.x:v.x;
+      const tx=aim&&defender&&(defender.x-v.sx)*d>0?defender.x:v.x;
       const x=v.sx+size*stretch*.693*d,y=ground+v.sz-size*.650,ty=ground+v.z-size*.60;
       const gold='#ffae29', red='#ff2b36';
       c.save();
@@ -1470,7 +1488,7 @@
       c.restore()
     }
     function delayed(v){
-      const p=s.p[v.target]||s.p[v.owner^1],a=clamp(v.life/v.max);
+      const p=s.p[v.target],a=clamp(v.life/v.max);
       c.save();c.globalAlpha=clamp(a*4);
       c.translate(inView(p.x,103),ground+p.z+34);
       c.scale(stretch,1);
@@ -1482,7 +1500,7 @@
     }
     function damage(v){
       const a=clamp(v.life/v.max),q=1-a;
-      if(group&&v.target!==me&&v.owner!==me)return;
+      if(!visible(s.p[v.target])||group&&v.target!==me&&v.owner!==me)return;
       c.save();c.translate(inView(v.x+(v.face||1)*(45+44*q)*stretch,57),ground+v.z-lift(v)-149-92*q);
       c.scale(stretch,1);c.transform(1,0,-.16,1,0,0);c.globalAlpha=clamp(a*3);
       type(String(v.n),0,0,(v.n>=28?45:35)+19*clamp(1-q*4),v.n>=28?lemon:white,6);
@@ -1492,7 +1510,7 @@
       if(!(p.hits>=2&&p.link>0))return;
       const side=i%2?-1:1;
       let x=640-side*(622-101*ratio);
-      const near=!group&&s.p.some(o=>Math.abs((o.x-focus)*zoom+640-x)<135*ratio&&o.z<36);
+      const near=!group&&order.some(j=>Math.abs((s.p[j].x-focus)*zoom+640-x)<135*ratio&&s.p[j].z<36);
       if(near)x+=side*185*ratio;
       c.save();c.translate(x,group?215:211);c.scale(ratio,1);c.transform(1,-.06,-.13,1,0,0);
       c.globalAlpha=clamp(p.link*4);
@@ -1512,26 +1530,29 @@
     }
     c.save();
     rooftop();
-    c.translate(640,ground-far*16);c.scale(zoom,heightScale);c.translate(-focus,-ground);
+    c.translate(640,floorY);c.scale(zoom,1);c.translate(-focus,-ground);
     court();
-    for(const v of fx)if(v.type==='aim')sightLane(v);else if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot'||v.type==='warnFormula'||v.type==='formula')field(v);
+    for(const v of fx)if(v.type==='aim')sightLane(v,clamp(v.sx+v.face*view.halfWidth,bounds.min,bounds.max));else if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot'||v.type==='warnFormula'||v.type==='formula')field(v);
     for(const v of fx)if(v.type==='nezha'||v.type==='wukong')spiritFloor(v);
     for(const i of order)shadow(s.p[i],i);
     for(const v of fx)if(v.type==='houyi'||v.type==='nezha'||v.type==='wukong')summon(v);
-    for(const p of s.p)if(p.reverse>0&&p.hp>0)compass(p);
+    for(const i of order)if(s.p[i].reverse>0&&s.p[i].hp>0)compass(s.p[i]);
     for(const i of order)fighter(s.p[i],i);
     // A very light dusk wash unifies the floor and sprites, leaving HUD
     // labels, projectile colours and the attack flashes above it untouched.
     const dusk=c.createLinearGradient(0,ground-depth-245,0,ground+depth+30);
     dusk.addColorStop(0,'#ffc18f06');dusk.addColorStop(.7,'#776bd709');dusk.addColorStop(1,'#2b498e15');
     c.fillStyle=dusk;c.fillRect(edgeL-24,ground-depth-245,edgeR-edgeL+48,2*depth+275);
-    for(const shot of s.shots||[])missile(shot,ports[shot.type]?.[shot.combo-1]);
+    for(const shot of s.shots||[])if(visible(shot))missile(shot,ports[shot.type]?.[shot.combo-1],visible(s.p[shot.owner]));
     for(const v of fx){
       if(v.type==='warnBell')slamTrail(v);
       else if(v.type==='cable'||v.type==='cablePull'){
         cableLine(s.p[v.owner],v.type==='cable'?v:s.p[v.target]||s.p[v.owner^1],v.face,v.max-v.life,v.type==='cablePull')
       }
-      else if(v.type==='aim'||v.type==='trace')rifle(v);
+      else if(v.type==='aim'||v.type==='trace'){
+        const q=s.p[v.target],x=clamp(v.x,v.sx-view.halfWidth,v.sx+view.halfWidth);
+        rifle({...v,x},visible(q)&&Fight.inView(s,v.owner,q)?q:null)
+      }
       else if(v.type==='cap')flyingCap(v);
       else if(v.type==='reverse')reversal(v);
       else if(v.type==='wukong'&&v.n)staffImpact(v);
@@ -1543,6 +1564,16 @@
     if(group){teamTags();if(s.p[me]?.hp>0)combo(s.p[me],me)}
     else for(const i of order)combo(s.p[i],i);
     c.restore();
-    if(s.p[me]?.hp>0&&s.p[me].blind>0&&s.win===-1)coveredView(s.p[me].blind)
+    if(s.p[me]?.hp>0&&s.p[me].blind>0&&s.win===-1){
+      coveredView(s.p[me].blind);return []
+    }
+    // Expose only visible silhouettes for keeping controls clear of rivals.
+    const rivals=[];
+    for(const i of order)if(i%2!==me%2&&s.p[i].hp>0){
+      const p=s.p[i],bottom=floorY+p.z-lift(p);
+      rivals.push({x:rw*(.5+(p.x-focus)*zoom/1280),top:rh*(bottom-size)/720,
+        bottom:rh*bottom/720,half:rh*size*.22/720})
+    }
+    return rivals
   }
 })();
