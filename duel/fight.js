@@ -80,7 +80,7 @@
     ]},
     { name:'健身房怪人', skills:[
       attack(2,'普攻','五段重拳，第四段上勾挑飞，第五段双拳下砸'),
-      move('高位下拉','从上方抓住对手，拉到身前接招',6),
+      move('高位下拉','从上方抓住近处的对手，拉到身前。抓住前拉开距离可以躲开',6),
       move('猛冲拳','向前短冲，一拳将对手打出硬直',4.9),
       {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤视野内的敌人并清除敌方飞弹',10.8),short:'哑铃砸'}
     ]},
@@ -138,7 +138,14 @@
     if(!s.p[i]||!s.p[i].hp)return -1;
     return nearest(s,i,origin,q=>inSight(s,i,q)&&(!eligible||eligible(q)));
   }
-  const hasTarget=(s,i)=>aimAt(s,i)>=0;
+  // Cable reach is independent of the camera's visibility limit. Use
+  // the same depth weighting as targeting, even when the map is scaled.
+  const pullReach=320;
+  const inPullRange=(p,q,scale=1)=>!!q&&Math.hypot((p.x-q.x)/scale,(p.z-q.z)/.47)<=pullReach;
+  const hasTarget=(s,i,k)=>{
+    const p=s.p[i];
+    return aimAt(s,i,p,k===1&&p?.hero===2?q=>inPullRange(p,q):null)>=0;
+  };
   function needsTarget(heroId,k){
     if(k===6)return heroId===5;
     const a=actions[heroId]?.[k];
@@ -412,13 +419,13 @@
     if(keys[4])useSeal(s,i,x,y,hits);
     // Another seat can move before this one in the same tick. Recheck the
     // lock before reading any enemy coordinates or committing a cooldown.
-    if(p.target>=0&&!inSight(s,i,s.p[p.target]))p.target=aimAt(s,i);
+    if((p.hero===2&&(keys[1]||p.buf===1))||(p.target>=0&&!inSight(s,i,s.p[p.target])))p.target=aimAt(s,i);
     const q=s.p[p.target];
-    if(!q){
-      p.tap=0;
-      if(p.buf&&needsTarget(p.hero,p.buf))p.buf=p.wait=0;
-    }
-    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20&&(q||!needsTarget(p.hero,k))){
+    const tooFar=p.hero===2&&!inPullRange(p,q);
+    if(!q)p.tap=0;
+    // Drop a buffered grab if the defender steps out during recovery.
+    if((p.buf===1&&tooFar)||(p.buf&&!q&&needsTarget(p.hero,p.buf)))p.buf=p.wait=0;
+    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20&&!(k===1&&tooFar)&&(q||!needsTarget(p.hero,k))){
       p.buf=k;p.wait=.25;
     }
     // A short tap near recovery queues a single next strike. Releasing a hold
@@ -584,7 +591,7 @@
       }
       if(e.type==='cable'){
         const p=s.p[i];
-        if(p.act!=='pulldown'){e.life=0;continue}
+        if(p.act!=='pulldown'||!inPullRange(p,q)){e.life=0;continue}
         e.x=q.x;e.z=q.z;e.sx=p.x;e.sz=p.z;
         if(!e.life)hits.push({i,target:e.target,dmg:32,stun:.54,cable:true,pull:true});
       }
@@ -773,7 +780,7 @@
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,locked,canSub,canJump,needsTarget,hasTarget};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canSub,canJump,needsTarget,hasTarget};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

@@ -319,7 +319,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=19#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=20#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -437,12 +437,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:19,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version:20,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:19,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version:20,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -459,7 +459,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==19)return room.send({k:'full'},id);
+ if(m.version!==20)return room.send({k:'full'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -490,7 +490,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==19)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==20)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -772,8 +772,11 @@ function press(k){
   if(!Fight.canJump(p))return;
   tap.hit.fill(false)
  }
- if(k!==JUMP&&Fight.needsTarget(hero,k)&&!Fight.hasTarget(game,me)){
-  if(!p.cd[k])hint('靠近对手，进入视野后再出招','range');
+ if(k!==JUMP&&Fight.needsTarget(hero,k)&&!Fight.hasTarget(game,me,k)){
+  if(!p.cd[k]){
+   if(hero===2&&k===1)hint('距离太远，靠近后再用高位下拉','pull');
+   else hint('靠近对手，进入视野后再出招','range')
+  }
   return
  }
  if(k===5&&!Fight.canSub(p)){if(!p.cd[k])hint('受击后才能使用替身');return}
@@ -918,7 +921,8 @@ function draw(){
  arena.classList.toggle('watching',out);$('#spectate').hidden=!out||paused;
  if(out&&!paused)txt($('#spectate'),'正在观战　'+(Fight.camera(s,me).seat+1)+'P');
  const guidance=$('#hint');
- if(hasTarget&&hintKind==='range')guidance.hidden=true;
+ const canPull=m.hero===2&&Fight.hasTarget(s,me,1);
+ if((hasTarget&&hintKind==='range')||(canPull&&hintKind==='pull'))guidance.hidden=true;
  for(let i=0;i<s.p.length;i++){
   const p=s.p[i],b=barEls[i];
   b.num.closest('.hp').classList.toggle('out',p.hp<=0);
@@ -950,11 +954,12 @@ function draw(){
    const unavailable=String(!usable);
    if(b.el.getAttribute('aria-disabled')!==unavailable)b.el.setAttribute('aria-disabled',unavailable)
   }
-  const outside=!jump&&!hasTarget&&Fight.needsTarget(hero,b.k);
+  const pull=hero===2&&b.k===1;
+  const outside=pull?!canPull:!jump&&!hasTarget&&Fight.needsTarget(hero,b.k);
   const dimmed=outside&&!left&&!didEnd&&usable;
   if(dimmed!==b.el.classList.contains('outOfReach')){
    b.el.classList.toggle('outOfReach',dimmed);
-   if(dimmed)b.el.setAttribute('aria-description','对手进入视野后可用');else b.el.removeAttribute('aria-description')
+   if(dimmed)b.el.setAttribute('aria-description',pull?'靠近对手后可用':'对手进入视野后可用');else b.el.removeAttribute('aria-description')
   }
   const cd=left>0&&b.k>0;
   if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.target===me));
