@@ -8,8 +8,19 @@
   const span=arena.right-arena.left;
   const gravity=2100;
   const walkSpeed=345,depthSpeed=179,strideLength=236;
-  const locked=p=>p.stun>0||p.air>0||p.vy>0;
-  const canSub=p=>p.hp>0&&!p.cd[5]&&(locked(p)||p.escape>0);
+  // Player jumps and knock-ups share height and gravity, but only hits
+  // apply stun, enable substitution or grant landing protection.
+  const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
+  const jumpVelocity=gravity*.75/2;
+  const locked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
+  const canJump=p=>p.hp>0&&!p.jumping&&!locked(p)&&!p.swing;
+  const canSub=p=>p.hp>0&&!p.jumping&&!p.cd[5]&&(locked(p)||p.escape>0);
+  // From melee range (103-150), the opponent stays within the 560-unit
+  // sight radius. This displacement curve is shared by campaign and duels.
+  function backstepAt(age){
+    const t=clip(age/.28,0,1);
+    return 410*t*(1.25-.25*t);
+  }
   // Keep timings on the 60 Hz combat clock. Consumers use seconds and pixels.
   function basic(name,dmg,frames,impact,reach,lift,force,stun,step){
     return {name,dmg,dur:frames/60,at:impact/60,reach,lift,force,stun,step};
@@ -76,7 +87,7 @@
     { name:'草山羊', skills:[
       attack(3,'狙击普攻','点按或按住连射五枪，末发重狙击飞'),
       move('狙击','架枪瞄准 0.55 秒，直线射击。上下走位可躲避',7),
-      move('后撤步','向后疾退，短暂无敌，拉开射击距离',5),
+      move('后撤步','向后大步疾退，短暂无敌，拉开射击距离',5),
       move('三连狙','连续射击三次，每发重新瞄准，末发击退',12)
     ]},
     { name:'回民博士', skills:[
@@ -157,7 +168,7 @@
     return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:-1,
       cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,wait:0,
-      air:0,vy:0,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
+      air:0,vy:0,jumping:false,jumpHeld:false,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
   }
   function create(picks=[]){
     const n=picks.length===4||picks.length===6?picks.length:2;
@@ -187,7 +198,7 @@
   }
   function ground(p){
     p.stun=p.air=p.vy=p.v=p.escape=p.cc=p.pressure=p.received=0;
-    p.slam=false;
+    p.slam=p.jumping=false;
     cancelInputs(p);resetAct(p);
   }
   function flight(s,i,dt){
@@ -196,8 +207,13 @@
     // Integrate constant acceleration exactly, independent of rendering speed.
     p.air+=p.vy*dt-gravity*dt*dt/2;
     p.vy-=gravity*dt;
-    if(p.air<=0&&p.vy<0){
+    if(p.air<=1e-7&&p.vy<0){
       p.air=0;
+      if(p.jumping){
+        p.jumping=false;p.vy=0;
+        effect(s,'land',i,p,.18).jumping=true;
+        return;
+      }
       effect(s,'land',i,p,.2).slam=p.slam;
       p.safe=Math.max(p.safe,p.slam?.55:.38);
       ground(p);
@@ -318,7 +334,8 @@
       if(!extra||!p.hp)continue;
       p.cd[6]=dec(p.cd[6]||0,dt);
       const keys=inputs[i]&&inputs[i].hit;
-      if(!locked(p)&&!p.cd[6]&&keys&&keys[6]&&!(keys[5]&&canSub(p))&&
+      if(!p.jumping&&!locked(p)&&!p.cd[6]&&keys&&keys[6]&&!(keys[5]&&canSub(p))&&
+         !(keys[7]&&!p.jumpHeld&&canJump(p))&&
          (!needsTarget(p.hero,6)||p.target>=0)){
         p.cd[6]=extra.cd;
         if(p.hero===0){
@@ -346,6 +363,8 @@
     const sign=p.reverse>0?-1:1;
     const x=sign*rawX/len,y=sign*rawY/len;
     const controlled=locked(p),escape=keys[5]&&canSub(p);
+    const launch=keys[7]&&!p.jumpHeld&&canJump(p);
+    p.jumpHeld=!!keys[7];
     const tapped=keys[0]&&!p.held;
     p.held=!!keys[0];
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
@@ -373,6 +392,23 @@
       return;
     }
     p.v=0;
+    if(launch){
+      cancelInputs(p);resetAct(p);
+      p.vy=jumpVelocity;p.jumping=true;
+      const q=s.p[p.target];
+      if(q)p.face=Math.sign(q.x-p.x)||p.face;
+      else if(Math.abs(x)>.075)p.face=Math.sign(x);
+    }
+    if(p.jumping){
+      // Keep the stick live without advancing the running animation.
+      if(Math.hypot(x,y)>.075){
+        const travel=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+        p.x=bounded(p.x+x*travel*walkSpeed);
+        p.z=lane(p.z+y*travel*depthSpeed);
+      }
+      flight(s,i,dt);
+      return;
+    }
     if(keys[4])useSeal(s,i,x,y,hits);
     // Another seat can move before this one in the same tick. Recheck the
     // lock before reading any enemy coordinates or committing a cooldown.
@@ -446,8 +482,8 @@
       p.x=bounded(p.x+p.face*dt*1320);
       contact(s,i,hits,135,48,20,{dmg:39,stun:.35,force:260});
     }
-    if(a==='backstep'&&t<.24){
-      p.x=bounded(p.x-p.face*260*Math.min(dt,.24-t)/.24);
+    if(a==='backstep'){
+      p.x=bounded(p.x-p.face*(backstepAt(t+dt)-backstepAt(t)));
     }
     if(a==='cap'&&!p.mark&&t>=.15-1e-7){
       p.mark=1;
@@ -585,7 +621,7 @@
   // A single protection budget per victim is shared across the attacking team.
   // Break a long lockdown without teleporting airborne players to the floor.
   function protect(p){
-    p.safe=1.05;
+    p.jumping=false;p.safe=1.05;
     p.stun=p.cc=p.pressure=p.received=p.v=0;
     if(p.air>0)p.vy=Math.min(p.vy,-580);
     else{p.vy=0;resetAct(p)}
@@ -637,6 +673,7 @@
         if(h.cable){p.face=side;cable.tx=q.x;cable.tz=q.z}
       }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force;
       if(h.stun||h.lift||h.slam){
+        if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
         q.striker=i;
         if(h.slam&&q.air>0){
           q.vy=-980;q.slam=true;
@@ -657,12 +694,16 @@
     if(p.air>90||q.air>90||dz>=1)return;
     // Taper the collision footprint across lanes. Entering a neighbouring
     // lane must not force two players 103px apart in one frame.
-    const space=103*(1-dz*dz*(3-2*dz));
+    // Fade the footprint across takeoff and landing so that crossing
+    // above a stationary player doesn't shove them aside on touchdown.
+    const height=clip(Math.max(p.jumping?p.air:0,q.jumping?q.air:0)/90,0,1);
+    const space=103*(1-dz*dz*(3-2*dz))*(1-height*height*(3-2*height));
     if(Math.abs(q.x-p.x)>=space)return;
     const left=p.x<q.x?p:q,right=left===p?q:p;
     // Holding the stick against an idle player stops at contact. Only an
     // actual hit (or a dash) should push a stationary fighter along.
-    const center=left.moving!==right.moving?(left.moving?right.x-space:left.x):
+    const leftMoves=left.moving||left.jumping,rightMoves=right.moving||right.jumping;
+    const center=leftMoves!==rightMoves?(leftMoves?right.x-space:left.x):
       (left.x+right.x-space)/2;
     left.x=clip(center,arena.left,arena.right-space);
     right.x=left.x+space;
@@ -732,7 +773,7 @@
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,locked,canSub,needsTarget,hasTarget};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,locked,canSub,canJump,needsTarget,hasTarget};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

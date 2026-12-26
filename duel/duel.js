@@ -235,14 +235,17 @@ const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll
 const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
 const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
 
-const imgs={},zero=()=>({x:0,y:0,hit:Array(7).fill(false)});
+// Slot 6 stays reserved for an extra ability, including on heroes without one.
+const keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','KeyP','Space'],JUMP=7;
+function buttons(attack=false){const hit=Array(keyList.length).fill(false);hit[0]=attack;return hit}
+const imgs={},zero=()=>({x:0,y:0,hit:buttons()});
 let room=null,mode='lobby',game=null,hero=0,seal=0,slot=0,me=0,ready=false,round=0;
 let lastView=0,lastPacket=0,frameNo=0,muted=false,started=0,loading=true;
-let pulses=Array(7).fill(0),lastInput=0;
+let pulses=Array(keyList.length).fill(0),lastInput=0;
 let picked=false,paused=false,didEnd=false,sentAt=0,timerMsg=0,rtt=0,snd=null;
 let alive=0,stepLeft=0;
 const arena=$('#arena'),canvas=$('#field'),ctx=canvas.getContext('2d',{alpha:false});
-const objKey=(h,k)=>k<4?icons[h][k]:k===4?scrolls[seal]:k===5?'sub':icons[h][4];
+const objKey=(h,k)=>k<4?icons[h][k]:k===4?scrolls[seal]:k===5?'sub':k===JUMP?'jump':icons[h][4];
 const loadoutMoves=h=>H[h].extra?[...H[h].skills,H[h].extra]:H[h].skills;
 let snapNoise;
 const lastSnap=Array(6).fill(-10);
@@ -293,7 +296,7 @@ function openPicker(){
 
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。白帽遮眼时仍可用散，硬直或击飞时需先脱身。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 走位，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。白帽遮眼时仍可用散，硬直或击飞时需先脱身。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];
  $('#skillText').textContent=slot?(a.short?a.name+'　':'')+a.desc+' · '+a.cd+' 秒冷却':'五段普攻　'+Fight.basics[hero].map(m=>m.name).join(' › ');
@@ -316,7 +319,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=18#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=19#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -434,12 +437,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:18,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version:19,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:18,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version:19,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -456,7 +459,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==18)return room.send({k:'full'},id);
+ if(m.version!==19)return room.send({k:'full'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -487,7 +490,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==18)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==19)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -520,13 +523,13 @@ function accept(m,id){
    if(ms>=0&&ms<=5000)link.rtt=Math.round(link.rtt?.7*link.rtt+.3*ms:ms);
    rtt=Math.max(...peers.map(p=>p?.rtt||0));return
   }
-  if(m.k!=='input'||!game||didEnd||m.round!==round||!Number.isInteger(m.n)||m.n<=link.lastInput||!Array.isArray(m.btn)||m.btn.length!==7)return;
+  if(m.k!=='input'||!game||didEnd||m.round!==round||!Number.isInteger(m.n)||m.n<=link.lastInput||!Array.isArray(m.btn)||m.btn.length!==keyList.length)return;
   link.lastInput=m.n;link.lastInputAt=link.last=clock();link.echo=m.at;
   const input=inputs[i];
   input.x=Number.isFinite(m.x)?Math.min(1,Math.max(-1,m.x)):0;
   input.y=Number.isFinite(m.y)?Math.min(1,Math.max(-1,m.y)):0;
   input.hit[0]=!!m.a;
-  for(let k=0;k<7;k++)if(Number.isInteger(m.btn[k])&&m.btn[k]>link.seen[k]){
+  for(let k=0;k<keyList.length;k++)if(Number.isSafeInteger(m.btn[k])&&m.btn[k]>link.seen[k]){
    link.seen[k]=m.btn[k];link.taps[k]=true
   }
   return
@@ -550,6 +553,11 @@ function accept(m,id){
  if(game.t>3&&g.win===-1&&g.t>3&&g.p[me].hp&&g.p[me].stun<=0&&g.p[me].inv<=0){
   // Only reconcile small corrections while the thumb is driving the same axis.
   const next=g.p[me],prev=game.p[me],intent=control(),[ax,az]=m.inputs[me];
+  // Don't ground a locally predicted jump on a snapshot sent before the
+  // host processed it. The host decides whether a jump was allowed.
+  if(prev.jumping&&!next.jumping&&!Fight.locked(next)&&m.jumpAck?.[me]<pulses[JUMP]){
+   next.jumping=true;next.air=prev.air;next.vy=prev.vy
+  }
   if(next.moving&&prev.moving&&!Fight.locked(next)){
    const dx=prev.x-next.x,dz=prev.z-next.z;
    if(intent.x*ax>0&&Math.abs(dx)<36)next.x+=dx*.30;
@@ -557,7 +565,7 @@ function accept(m,id){
   }
  }
  game=g;stepLeft=0;
- inputs=m.inputs.map(a=>({x:a[0],y:a[1],hit:[!!a[2],false,false,false,false,false,false]}));
+ inputs=m.inputs.map(a=>({x:a[0],y:a[1],hit:buttons(!!a[2])}));
  if(g.win!==-1)finish(g.win)
 }
 function tryStart(){
@@ -573,7 +581,7 @@ function begin(s,r){
  members.forEach(p=>{if(p)p.ready=false});
  closeModal();$('#picker').hidden=true;$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
  inputs=game.p.map(zero);pulses.fill(0);frameNo=lastInput=0;releaseAll();
- for(const p of peers)if(p){p.seen=Array(7).fill(0);p.taps=Array(7).fill(false);p.echo=p.lastInputAt=p.lastInput=0}
+ for(const p of peers)if(p){p.seen=Array(keyList.length).fill(0);p.taps=buttons();p.jumpAck=0;p.echo=p.lastInputAt=p.lastInput=0}
  hero=s.p[me].hero;seal=s.p[me].seal;
  setupHUD();resize();lastPacket=lastView=clock();sounds=null;draw();sound('charge');if(me){sendInput();sync()}
 }
@@ -589,7 +597,7 @@ function sendFrame(){
  if(!room||me||!game)return;
  sentAt=clock();
  const axes=inputs.map((a,i)=>{if(!i)a=control();return [+a.x.toFixed(2),+a.y.toFixed(2),+a.hit[0]]});
- const frame={k:'frame',n:++frameNo,round,game,hold:holdReason,inputs:axes,echo:peers.map(p=>p?.echo||0)};
+ const frame={k:'frame',n:++frameNo,round,game,hold:holdReason,inputs:axes,jumpAck:peers.map(p=>p?.jumpAck||0),echo:peers.map(p=>p?.echo||0)};
  if(size>2)frame.game={...game,p:game.p.map(wirePlayer)};
  if(game.win!==-1)lastResult=frame;
  room.send(frame,'',peers.map(p=>p?.id||''))
@@ -733,13 +741,13 @@ if(window.visualViewport){
  visualViewport.addEventListener('scroll',()=>{if(codeFocus)resize()})
 }
 
-const physical=new Set(),fingers=new Map(),tap=zero(),keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','KeyP'];
+const physical=new Set(),fingers=new Map(),tap=zero();
 let joy={id:null,x:0,y:0},sounds=null,hintTimer=0,hintKind='',oldTimer=0,stickBtn=$('#stick'),lastMove=0;
 function held(k){return physical.has(keyList[k])||Array.from(fingers.values()).includes(k)}
 function control(){
  if(game&&Fight.locked(game.p[me]))return zero();
  const axis=(a,b)=>Number(physical.has(a))-Number(physical.has(b));
- return {x:axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft')||joy.x,y:axis('KeyS','KeyW')||axis('ArrowDown','ArrowUp')||joy.y,hit:[held(0),false,false,false,false,false,false]}
+ return {x:axis('KeyD','KeyA')||axis('ArrowRight','ArrowLeft')||joy.x,y:axis('KeyS','KeyW')||axis('ArrowDown','ArrowUp')||joy.y,hit:buttons(!game?.p[me].jumping&&!tap.hit[JUMP]&&held(0))}
 }
 function stopStick(){
  stickBtn.classList.remove('engaged');joy={id:null,x:0,y:0};stickBtn.style.left=stickBtn.style.top='';stickBtn.firstElementChild.style.transform=''
@@ -759,8 +767,12 @@ function press(k){
  if(k===6&&!H[hero].extra)return;
  const p=game.p[me];
  // Discard taps during control locally too, so delayed packets cannot cast on wakeup.
- if(k!==5&&Fight.locked(p))return;
- if(Fight.needsTarget(hero,k)&&!Fight.hasTarget(game,me)){
+ if(p.jumping||tap.hit[JUMP]||k!==5&&Fight.locked(p))return;
+ if(k===JUMP){
+  if(!Fight.canJump(p))return;
+  tap.hit.fill(false)
+ }
+ if(k!==JUMP&&Fight.needsTarget(hero,k)&&!Fight.hasTarget(game,me)){
   if(!p.cd[k])hint('靠近对手，进入视野后再出招','range');
   return
  }
@@ -773,7 +785,9 @@ function down(id,x,y,element){
  const el=element.closest('[data-attack]');
  if(Fight.locked(game.p[me])&&el?.dataset.attack!=='5')return true;
  if(el){
-  const k=Number(el.dataset.attack);el.classList.add('pressed');fingers.set(id,k);press(k);return true
+  const k=Number(el.dataset.attack);
+  if(game.p[me].jumping||tap.hit[JUMP]||k===JUMP&&held(k))return true;
+  el.classList.add('pressed');fingers.set(id,k);press(k);return true
  }
  if(!element.closest('#joypad')||joy.id!==null)return false;
  const touch=point(x,y);
@@ -816,11 +830,14 @@ if(window.PointerEvent){
  },{passive:false})
 }
 window.addEventListener('keydown',e=>{
- if(mode!=='match'||!game.p[me].hp||!$('#overlay').hidden||e.repeat||e.ctrlKey||e.metaKey)return;
+ if(mode!=='match'||!game.p[me].hp||!$('#overlay').hidden||e.ctrlKey||e.metaKey)return;
  const k=keyList.indexOf(e.code);
+ if(k>=0||e.code.startsWith('Arrow'))e.preventDefault();
+ if(e.repeat||physical.has(e.code))return;
+ if(k>=0&&(game.p[me].jumping||tap.hit[JUMP]||k===JUMP&&held(k)))return;
  if(Fight.locked(game.p[me])&&k!==5){e.preventDefault();return}
  physical.add(e.code);
- if(k>=0){press(k);e.preventDefault()}else if(e.code.startsWith('Arrow'))e.preventDefault()
+ if(k>=0)press(k)
 });
 window.addEventListener('keyup',e=>{physical.delete(e.code);if(me&&game)sendInput()});
 window.addEventListener('blur',releaseAll);
@@ -833,9 +850,14 @@ let moveEls=[],barEls=[];
 function setupHUD(){
  const actions=[...H[hero].skills,S[seal],Fight.sub];
  if(H[hero].extra)actions.push(H[hero].extra);
- $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+((a.short||a.name).length>3?' longSkill':'')+'" aria-label="'+a.name+'" title="'+a.name+'　'+a.desc+'"><i>'+padGlyph(objKey(hero,k))+'<em></em></i><strong></strong><span>'+(a.short||a.name)+'</span><kbd>'+keyList[k].slice(-1)+'</kbd></button>').join('');
+ actions[JUMP]=Fight.jump;
+ $('#moves').innerHTML=actions.map((a,k)=>'<button data-attack="'+k+'" class="btn'+k+((a.short||a.name).length>3?' longSkill':'')+'" aria-label="'+a.name+'" title="'+a.name+'　'+a.desc+'"><i>'+padGlyph(objKey(hero,k))+'<em></em></i><strong></strong><span>'+(a.short||a.name)+'</span><kbd>'+(k===JUMP?'空格':keyList[k].slice(-1))+'</kbd></button>').join('');
  $$('#moves button').forEach(finishPad);
- moveEls=$$('[data-attack]').map((el,k)=>({el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}));
+ moveEls=$$('#moves [data-attack]').map(el=>{
+  const k=Number(el.dataset.attack);
+  if(k===JUMP)el.setAttribute('aria-keyshortcuts','Space');
+  return {el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}
+ });
  $('#moves').classList.toggle('puffer',hero===0);
  arena.classList.toggle('teamplay',size>2);
  const per=size/2,spacing=37/per;
@@ -859,6 +881,7 @@ function updateFeedback(p){
  }
  previousLock=locked;
  arena.classList.toggle('controlled',locked);
+ arena.classList.toggle('jumping',!!p.jumping);
  hitState.hidden=!p.hp||!locked||didEnd||paused;
  if(!hitState.hidden){
   txt(hitState.firstElementChild,p.air>0?'击飞':'硬直');
@@ -919,8 +942,15 @@ function draw(){
    return dx*dx+dy*dy<b.radius*b.radius
   });
   b.el.classList.toggle('seeThrough',overlaps);
-  const left=m.cd[b.k],usable=b.k===5?Fight.canSub(m):!Fight.locked(m);
-  const outside=!hasTarget&&Fight.needsTarget(hero,b.k);
+  const jump=b.k===JUMP;
+  const left=jump?0:m.cd[b.k],usable=jump?Fight.canJump(m)&&!s.count&&!paused&&!didEnd:
+   !m.jumping&&(b.k===5?Fight.canSub(m):!Fight.locked(m));
+  if(jump){
+   b.el.classList.toggle('airborne',!!m.jumping);
+   const unavailable=String(!usable);
+   if(b.el.getAttribute('aria-disabled')!==unavailable)b.el.setAttribute('aria-disabled',unavailable)
+  }
+  const outside=!jump&&!hasTarget&&Fight.needsTarget(hero,b.k);
   const dimmed=outside&&!left&&!didEnd&&usable;
   if(dimmed!==b.el.classList.contains('outOfReach')){
    b.el.classList.toggle('outOfReach',dimmed);
@@ -975,7 +1005,11 @@ function simulate(dt,now){
    if(peer.lastInputAt&&now-peer.lastInputAt>(room.relay?600:365)){
     a.x=a.y=0;a.hit[0]=false;peer.taps.fill(false)
    }
-   frameInputs[i]={x:a.x,y:a.y,hit:a.hit.map((v,k)=>v||peer.taps[k])};
+   peer.jumpAck=peer.seen[JUMP];
+   const p=game.p[i],hit=a.hit.map((v,k)=>v||peer.taps[k]);
+   if(p.jumping)hit.fill(false);
+   else if(hit[JUMP]&&Fight.canJump(p))hit.fill(false,0,JUMP);
+   frameInputs[i]={x:a.x,y:a.y,hit};
    peer.taps.fill(false)
   });
   Fight.step(game,frameInputs,1/60);

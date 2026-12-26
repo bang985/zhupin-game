@@ -92,7 +92,7 @@
       }
       c.restore()
     }
-    function mark(c,x,y,stretch,team,id){
+    function mark(c,x,y,stretch,team,id,jump=false){
       c.save();c.translate(x,y);c.scale(stretch,1);c.lineJoin='round';
       c.beginPath();c.moveTo(-109,-17);c.lineTo(109,-17);c.lineTo(101,14);c.lineTo(8,14);
       c.lineTo(0,23);c.lineTo(-8,14);c.lineTo(-103,14);c.closePath();
@@ -101,7 +101,7 @@
       c.fillStyle=team;c.fill();
       c.textAlign='center';c.textBaseline='middle';c.font='900 21px Arial,"Microsoft YaHei","PingFang SC",sans-serif';
       c.fillStyle='#15172b';c.fillText(id,-82,-.5);
-      c.fillStyle='#ffe074';c.fillText('霸体 · 减伤60%',23,-.5,148);
+      c.fillStyle='#ffe074';c.fillText(jump?'跳跃 · 减伤60%':'霸体 · 减伤60%',23,-.5,148);
       c.restore()
     }
     return {jacket,halo:coatHalo,mark}
@@ -179,10 +179,15 @@
     const inView=(x,pad)=>clamp(x,edgeL+pad*stretch,edgeR-pad*stretch);
     const delta=(p)=>p.swing>0&&p.dur?clamp(1-p.swing/p.dur):1;
     const flying=p=>p.air>0||p.vy>0;
+    const jumping=p=>!!p.jumping&&p.hp>0&&flying(p);
     const lift=p=>Math.min(p.air||0,floorY+p.z-.8*size-90);
-    const statusOf=p=>flying(p)?'浮空':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
+    const statusOf=p=>jumping(p)?'跳跃':flying(p)?'浮空':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
     const landing=i=>fx.find(v=>v.type==='land'&&v.owner===i);
-    const aboveHead=(p,i)=>ground+p.z-lift(p)-size*(flying(p)?.79:landing(i)?.78:1);
+    function aboveHead(p,i){
+      const land=landing(i);
+      const h=jumping(p)?1:flying(p)?.79:land&&!land.jumping?.78:1;
+      return ground+p.z-lift(p)-size*h
+    }
     function poly(points,fill,line,width=2,close=true){
       c.beginPath();c.moveTo(points[0],points[1]);
       for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
@@ -279,7 +284,21 @@
     }
     // Each half cycle is one step of 118 world pixels. Around contact, hold
     // the sole still, then release it smoothly before the next pose.
-    function footwork(p){
+    function footwork(p,i){
+      // Reuse the tucked-knee stride, then reach with the leading shoe on
+      // descent. The simulation owns horizontal travel even when stride is 0.
+      const jump=jumping(p);
+      if(jump){
+        const rise=clamp(p.air/148),up=clamp(p.vy/790,-1,1);
+        const reach=!calm&&up<-.64;
+        const k=reach?0:p.hero<3?1:3;
+        const [heel,base,head,top]=stridePoints[p.hero][k];
+        const tilt=calm?0:-p.face*(.069+.072*up)/Math.max(1,stretch);
+        const height=size*(1-(calm?0:.035*rise)),dy=calm?0:-size*.042*rise;
+        const pose=reach?1:2;
+        return {jump,walk:false,x:p.x,z:p.z,k,pose,lean:tilt,dy,height,art:false,
+          heel,tilt,liftHeel:dy-base*height/220,feet:[],head:[head*height/(220*size),top*height/(220*size)]}
+      }
       const walk=p.hp>0&&p.moving&&!Fight.locked(p);
       const beat=walk?(p.stride||0)*4:0,k=Math.round(beat),offset=beat-k;
       const phase=k%4,pose=walk?(phase&1)+1:0;
@@ -289,7 +308,9 @@
       const x=p.x-length*vx*planted,z=p.z-length*vz*(179/345)*planted*.65;
       const lean=pose===2&&p.hero===3?.14*p.face:0;
       const [bottom,...feet]=soles[p.hero][pose];
-      const height=walk||calm||p.act?size:size*(1+.005*Math.sin(t*4.5+p.hero));
+      const land=!walk&&!calm&&!p.act&&!flying(p)&&landing(i);
+      const absorb=land?.jumping?Math.sin(Math.PI*clamp(land.life/land.max)):0;
+      const height=walk||calm||p.act?size:size*(1+.005*Math.sin(t*4.5+p.hero)-.075*absorb);
       const dy=-(bottom*Math.cos(lean)+feet[0]*p.face*Math.sin(lean))*height/220;
       const [heel,base,head,top]=stridePoints[p.hero][phase];
       // The torso keeps travelling over the supporting leg. Compensate a
@@ -297,7 +318,7 @@
       const limit=phase===2&&p.hero<3?.026:.072;
       const tilt=calm?0:clamp((p.x-x)/(height*.71),-limit,limit)/Math.max(1,stretch);
       const liftHeel=-(base*Math.cos(tilt)+heel*p.face*stretch*Math.sin(tilt))*height/220;
-      return {walk,x,z,k:phase,pose,lean,dy,height,feet,vz,vx,length,offset,
+      return {walk,x,z,k:phase,pose,lean,dy,height,absorb,feet,vz,vx,length,offset,
         art:false,heel,tilt,liftHeel,head:[head/220,top/220]}
     }
     const feet=s.p.map(footwork);
@@ -326,8 +347,9 @@
       if(typeof document==='undefined')return null;
       let cache=shadeCache.get(images);
       if(!cache){cache=new Map();shadeCache.set(images,cache)}
-      const stride=g.walk&&!p.coat&&window.StrideArt;
-      const frame=g.walk?-1:flying(p)?7:p.stun>0?6:landing(i)?8:
+      const stride=(g.walk||g.jump)&&!p.coat&&window.StrideArt;
+      const land=landing(i);
+      const frame=g.walk||g.jump?-1:flying(p)?7:p.stun>0?6:land&&!land.jumping?8:
         p.combo>0&&p.swing>0?p.combo-1:-1;
       const source=stride||(frame>=0&&window.CombatArt);
       const key=p.hero*32+(stride?16+g.k:source?4+frame:g.pose);
@@ -353,15 +375,17 @@
       const k=size/220,y=ground+g.z,x=g.x;
       c.save();c.translate(x,y);c.scale(stretch,1);
       if(mask){
-        c.save();c.globalAlpha=.29-.15*rise;
+        c.save();c.globalAlpha=g.jump?.32-.10*rise:.29-.15*rise;
         c.translate(-air*.47,air*.21);c.transform(p.face,0,.47,-.21,0,0);
-        c.scale(size/120,size/120);c.drawImage(mask,-82,-128);c.restore()
+        if(g.jump){c.translate(0,g.dy);c.rotate(g.tilt*p.face)}
+        const h=g.jump?g.height:size;
+        c.scale(h/120,h/120);c.drawImage(mask,-82,-128);c.restore()
       }
       c.save();c.scale(k*(1-.23*rise),k*.21);
       const pool=c.createRadialGradient(0,0,1,0,0,93);
       pool.addColorStop(0,'#09132b99');pool.addColorStop(.55,'#070f264c');pool.addColorStop(1,'#06092200');
-      c.globalAlpha=1-.62*rise;c.fillStyle=pool;c.fillRect(-94,-94,188,188);c.restore();
-      if(!air&&p.hp>0){
+      c.globalAlpha=1-(g.jump?.38:.62)*rise;c.fillStyle=pool;c.fillRect(-94,-94,188,188);c.restore();
+      if(!air&&!g.jump&&p.hp>0){
         const hitFeet=p.swing>0&&!p.stun&&p.combo&&['punch','shot','orb'].includes(p.act)&&strikeFeet[p.hero][p.combo-1];
         const contact=g.art?[g.heel]:hitFeet||g.feet;
         for(const foot of contact){
@@ -760,6 +784,21 @@
       c.restore()
     }
     function reaction(p,x,y,land){
+      if(land?.jumping){
+        // A light scatter at the actual contact point, even if the fighter
+        // has already moved or started another action.
+        if(!calm){
+          const q=clamp(1-land.life/land.max);
+          c.save();c.translate(land.x,ground+land.z);c.scale(stretch,1);
+          c.globalAlpha=.68*(1-q);
+          for(const d of [-1,1])for(let j=0;j<3;j++){
+            const dx=24+j*17+q*(22+j*8),dy=(8+j*4)*Math.sin(Math.PI*q);
+            oval(d*dx,-dy,7+q*8,3+j*1.5,'#eaf5ffbd')
+          }
+          c.restore()
+        }
+        land=null
+      }
       if(land){
         const q=clamp(1-land.life/land.max),r=land.slam?154:93;
         c.save();c.translate(land.x,ground+land.z);c.scale(stretch,1);c.globalAlpha*=1-q;
@@ -770,7 +809,7 @@
         }
         c.restore()
       }
-      if(!flying(p)||calm)return;
+      if(!flying(p)||jumping(p)||calm)return;
       c.save();c.translate(x,y);c.scale(stretch,1);
       c.globalAlpha=clamp(Math.abs(p.vy)/640)*.77;
       for(let j=0;j<5;j++){
@@ -935,16 +974,19 @@
     }
     function fighter(p,i){
       const gait=feet[i];
-      const a=delta(p),act=gait.walk?'':p.act,dir=p.face,y=ground+gait.z-lift(p);
+      const a=delta(p),act=gait.walk||gait.jump?'':p.act,dir=p.face,y=ground+gait.z-lift(p);
       const charge=(act==='rush'||act==='drive'||act==='dashPalm')&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
       const move=attack&&(act==='punch'||act==='shot'||act==='orb')&&Fight.basics?.[p.hero]?.[p.combo-1];
       const land=landing(i),age=p.dur-p.swing;
       let lean=0, pose=0, dx=0,dy=0,frame=-1;
       if(p.hp<=0){lean=-dir*1.21;dy=-8}
+      else if(gait.jump){
+        pose=gait.pose;lean=gait.lean;dy=gait.dy
+      }
       else if(flying(p)){
         frame=7;lean=calm?0:-dir*clamp(p.vy/3100,-.12,.19)
       }else if((Fight.locked?Fight.locked(p):p.stun>0)||act==='hurt'){
-        frame=land?8:6;lean=calm?0:-dir*.07;dx=-6*dir
+        frame=land&&!land.jumping?8:6;lean=calm?0:-dir*.07;dx=-6*dir
       }else if(move){
         const pre=clamp(1-age/move.at),rel=age-move.at,final=p.combo===5;
         const windup=final&&pre>.34;
@@ -1011,7 +1053,7 @@
           pose=raised?4:5;lean=dir*(raised?-.042:force*.032);
           dx=dir*(raised?-4:9*force);
         }
-      }else if(land&&!gait.walk){frame=8}
+      }else if(land&&!land.jumping&&!gait.walk){frame=8}
       else if(p.hero===5&&!p.moving&&fx.some(v=>v.type==='reverse'&&v.owner===i&&v.life>.13)){
         pose=5
       }else{
@@ -1029,7 +1071,7 @@
         }
         c.restore()
       }
-      if(charge||p.speed>0&&p.moving){
+      if(charge||p.speed>0&&p.moving&&!gait.jump){
         for(let j=2;j>=1;j--)avatar(p,x-38*dir*j,y+dy,pose,lean,.26/j);
         c.save();c.translate(x,y-90);c.scale(dir,1);
         for(let j=0;j<8;j++){
@@ -1047,7 +1089,7 @@
         }
       }
       const alpha=p.inv>0?.72:1;
-      const run=gait.walk&&!p.coat&&window.StrideArt?.draw(c,p.hero,gait.k,x,y+gait.liftHeel,size,p.face,gait.tilt,alpha,stretch);
+      const run=(gait.walk||gait.jump)&&!p.coat&&window.StrideArt?.draw(c,p.hero,gait.k,x,y+gait.liftHeel,gait.height,p.face,gait.tilt,alpha,stretch);
       const art=frame>=0&&window.CombatArt?.draw(c,p.hero,frame,x,y+dy,size,p.face,lean,alpha,stretch);
       if(act==='vortex'){
         cyclone(x,y,a,false);
@@ -1055,8 +1097,9 @@
         c.save();c.translate(x,y+dy);c.scale((spin<0?-1:1)*(.76+.24*Math.abs(spin)),1);
         avatar(p,0,0,pose,lean,p.inv>0?.72:1);c.restore();
         cyclone(x,y,a,true)
-      }else if(!art&&!run)avatar(p,x,y+dy,pose,lean,alpha,c,gait.height);
-      if(p.blind>0&&p.hp>0)wornCap(p,x,run?y+gait.liftHeel:y+dy,pose,run?gait.tilt:lean,
+      }else if(!art&&!run)avatar(p,x,y+dy,pose,lean,alpha,c,gait.height,
+        gait.absorb?stretch*(1+.024*gait.absorb)*size/gait.height:stretch);
+      if(p.blind>0&&p.hp>0)wornCap(p,x,run?y+gait.liftHeel:y+dy+(gait.absorb?size-gait.height:0),pose,run?gait.tilt:lean,
         run?gait.head:art?crowns[p.hero][frame]:null);
       if(move&&frame>=0&&frame<=5)basicLight(p,move,x,y+dy,lean,age,art,frame===5);
       else if(attack&&(act==='shot'||act==='orb'))rangedHand(act,age,dir,x,y+dy,size,lean,pose);
@@ -1116,8 +1159,9 @@
       const bias=visible(foe)?(p.x<foe.x||p.x===foe.x&&i===0?-1:1):-p.face;
       if(p.coat>0){
         const close=visible(foe)&&Math.abs(p.x-foe.x)<225*stretch&&Math.abs(foe.z-p.z)<49;
-        const px=inView(p.x+(close?bias*95*stretch:0),113);
-        quilt.mark(c,px,top,stretch,teams[i],(i+1)+'P');
+        const high=jumping(p)&&top-view.z<155;
+        const px=inView(p.x+bias*(high?171:close?95:0)*stretch,113);
+        quilt.mark(c,px,high?145+view.z:top,stretch,teams[i],(i+1)+'P',jumping(p));
         return
       }
       const lifting=p.act==='dumbbell'&&p.dur-p.swing<.52;
@@ -1136,7 +1180,7 @@
     function teamTags(){
       const heads=order.map(i=>{
         const p=s.p[i],mine=i===me,aim=i===lock;
-        const status=p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
+        const status=jumping(p)?'跳跃':p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
         const x=(p.x-focus)*zoom+640,y=aboveHead(p,i)-view.z;
         return {i,p,x,y,mine,aim,status,half:(mine?62:49)*ratio}
       });
@@ -1187,7 +1231,7 @@
           }
           if(!h.shifted)poly([0,15,9,23,0,31,-9,23],lemon,ink,2)
         }
-        if(status)type(status,0,-34,22,p.reverse?'#ff97eb':lemon,6);
+        if(status)type(status,0,-34,22,jumping(p)?cyan:p.reverse?'#ff97eb':lemon,6);
         c.restore()
       }
     }

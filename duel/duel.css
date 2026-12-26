@@ -252,6 +252,15 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #arena #ui #moves .btn2,#game #controls #moveset [data-press=l]{--x:247em;--y:216em}
 #arena #ui #moves .btn3,#game #controls #moveset [data-press=u]{--x:110em;--y:283em;--d:116em;--rim:#ecd196d1;--inkpad:#ffe6b7}
 #arena #ui #moves .btn4,#game #controls #moveset [data-press=g]{--x:403em;--y:80em;--d:99em;--inkpad:#a6e8ff}
+/* A separate right-thumb jump above the skill arc keeps the stick accessible. */
+#arena #ui #moves .btn7{
+ --x:237em;--y:343em;--d:106em;--rim:#a6ebeea8;--inkpad:#baf6f8;--glass:#102b4196
+}
+#arena #ui #moves .btn7.sleep:not(.airborne){opacity:.53}
+#arena #ui #moves .btn7.airborne{--glass:#164660a8;--rim:#c6fbff;--inkpad:white}
+#arena #ui #moves .btn7.airborne i{filter:none;transform:translateY(-4%)}
+#arena.jumping #ui #moves button:not(.btn7){opacity:.54;border-color:#c8d3de80}
+#arena #ui #moves .btn7 kbd{font-family:"Microsoft YaHei","PingFang SC",sans-serif;left:-10%;top:-3%}
 #arena #ui #moves .btn6,#game #controls #moveset [data-press=i]{--x:518em;--y:80em;--d:99em}
 #game #controls #moveset [data-press=o]{right:auto;left:calc(var(--left) + 325em);transform:translate(-50%,50%);--y:183em;--d:93em;--inkpad:#92f2c6;--rim:#a3e9c585}
 #game #controls #moveset [data-press=p]{--x:630em;--y:80em;--d:99em;--inkpad:#ffdf9d}
