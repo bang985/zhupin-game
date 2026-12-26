@@ -4,8 +4,8 @@
 <meta name="theme-color" content="#081329"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>433大乱斗 · 好友对战</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="duel.css?v=24">
-<meta name="433-release" content="24">
+<link rel="stylesheet" href="duel.css?v=25">
+<meta name="433-release" content="25">
 <link rel="apple-touch-icon" href="../app-192.png"><link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
@@ -13,7 +13,7 @@
 <section id="lobby">
  <canvas id="scene" aria-hidden="true"></canvas>
  <header>
-  <a class="back round" href="../?v=24" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>
+  <a class="back round" href="../?v=25" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>
   <button id="leave" hidden>‹ 退出房间</button>
   <div class="corner">
    <button class="round" id="help" aria-label="对战规则">?</button>
@@ -45,7 +45,7 @@
  <div id="picker" hidden>
  <section class="roster" role="dialog" aria-label="选择角色和秘卷" aria-modal="true">
   <div id="trainingHeader" hidden>
-   <a href="../?v=24" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8M3 12l8 8"/></svg></a>
+   <a href="../?v=25" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8M3 12l8 8"/></svg></a>
    <strong>训练场</strong>
    <div class="trainModes" role="group" aria-label="训练模式">
     <button data-mode="dummy" aria-pressed="true">站桩练习</button>
@@ -60,7 +60,7 @@
    <button class="pick purple" data-hero="2"><canvas id="gymFace" width="360" height="360"></canvas><span>健身房怪人</span><small>抓取 · 重砸</small></button>
    <button class="pick amber" data-hero="3"><canvas id="goatFace" width="300" height="390"></canvas><span>草山羊</span><small>狙击 · 拉扯</small></button>
    <button class="pick jade" data-hero="4"><canvas id="doctorFace" width="300" height="390"></canvas><span>回民博士</span><small>法球 · 遮挡</small></button>
-   <button class="pick ruby" data-hero="5"><canvas id="axisFace" width="300" height="420"></canvas><span>轴系偏差</span><small>召唤 · 逆转</small></button>
+   <button class="pick ruby" data-hero="5"><canvas id="axisFace" width="300" height="420"></canvas><span>轴系偏差</span><small>飞牌 · 定身</small></button>
   </div>
   <div id="abilities"></div><div id="skillText"></div>
   <h2>秘卷</h2>
@@ -88,16 +88,16 @@
   <div id="hitState" hidden><b></b><span></span></div>
   <div id="string" hidden><strong></strong><div><i></i><i></i><i></i><i></i><i></i></div></div>
   <div id="callout" hidden></div><div id="hint" hidden></div>
-  <div id="reverseNotice" hidden><b>⇄</b><span></span><strong></strong></div>
+  <div id="bindNotice" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="12" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></svg><span></span><strong></strong></div>
  </div>
 </section>
 <div id="overlay" hidden><section id="dialog" role="dialog" aria-modal="true"></section></div>
 <div id="toast" hidden></div>
 </main>
 <noscript>请使用支持 JavaScript 的系统浏览器打开游戏。</noscript>
-<script src="gym-web.js?v=24"></script><script src="fight.js?v=24"></script><script src="arena.js?v=24"></script><script src="badges.js?v=24"></script>
+<script src="gym-web.js?v=25"></script><script src="fight.js?v=25"></script><script src="arena.js?v=25"></script><script src="badges.js?v=25"></script>
 <script src="qrcode-generator.js"></script><script src="peerjs.js"></script><script src="relay.js?v=7"></script>
-<script src="link.js?v=24"></script><script src="duel.js?v=24"></script>
+<script src="link.js?v=25"></script><script src="duel.js?v=25"></script>
 <script>window.gamePreviews={"sprites":"./p-8cd7d816f3905f.png","stages":"./p-0707b2ad9b812a.jpg"};</script><script>
 (function(){
  if(!('serviceWorker' in navigator)||!isSecureContext)return;
@@ -105,7 +105,7 @@
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'24',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'25',urls:[location.href.split('#')[0],...loaded]})
  }
  navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'})
   .then(()=>navigator.serviceWorker.ready).then(reg=>{

@@ -13,9 +13,9 @@
   const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
   const jumpVelocity=gravity*.75/2;
   const hitLocked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
-  // The cap owns its entire control window, independent of combo protection.
-  const locked=p=>p.blind>0||hitLocked(p);
-  const canCleanse=p=>p.hp>0&&p.blind>0&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
+  // Timed effects survive an ordinary hit, landing and combo protection.
+  const locked=p=>p.blind>0||p.bind>0||hitLocked(p);
+  const canCleanse=p=>p.hp>0&&p.blind>0&&!p.bind&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
   const canJump=p=>p.hp>0&&!p.jumping&&!locked(p)&&!p.swing;
   const canSub=p=>p.hp>0&&!p.jumping&&!p.cd[5]&&(locked(p)||p.escape>0);
   // From melee range (103-150), the opponent stays within the 560-unit
@@ -60,14 +60,53 @@
       basic('上挑法球',17,19,8,span+80,470,90,.17,0),
       basic('蓄力爆弹',33,40,10,span+80,660,760,.23,0)
     ],[
-      basic('手刀',14,13,4,174,0,90,.26,29),
-      basic('反手劈',14,14,5,180,0,120,.28,29),
-      basic('前踢',17,16,6,191,0,235,.31,25),
-      basic('符牌掌',17,17,7,204,0,170,.34,34),
-      basic('金印挑飞',30,32,9,188,725,815,.27,46)
+      basic('起手飞牌',14,19,6,span+80,0,55,.12,0),
+      basic('反手掷牌',14,18,6,span+80,0,65,.12,0),
+      basic('横旋飞牌',17,19,7,span+80,0,65,.13,0),
+      basic('疾掷追牌',17,17,6,span+80,0,75,.14,0),
+      basic('金牌击飞',30,32,10,span+80,725,720,.27,0)
     ]
   ];
-  const attack=(id,name,desc)=>({...move(name,desc,basics[id][0].dur),short:'普攻'});
+  // A single ring of soft counters. Check the victim actually hit, not the
+  // currently selected opponent (shots can change lanes or be intercepted).
+  const counterBonus=8;
+  const traits=[
+    {name:'稳如山',beats:5,knock:-20,skill:-16},
+    {name:'滚烫',beats:0,skill:8},
+    {name:'健步',beats:1,walk:12},
+    {name:'快枪',beats:2,haste:15},
+    {name:'追咒',beats:3,marked:12},
+    {name:'疾掷',beats:4,velocity:10,skill:-8}
+  ];
+  // Duels and the training ground share a separate clock for basic attacks.
+  // The campaign still reads the original move table.
+  const strikes=basics.map((series,id)=>series.map((b,stage)=>{
+    // Give the armored fighter a one-frame tell. The first three cards can
+    // leave the hand earlier, while the total time per throw stays constant.
+    if(id===0)return {...b,dur:b.dur+1/60,at:b.at+1/60};
+    if(id===2)return {...b,dur:b.dur+1/60};
+    if(id===5&&stage<3)return {...b,at:b.at-2/60};
+    const rate=1+(traits[id].haste||0)/100;
+    const frames=t=>Math.round(t*60/rate)/60;
+    return rate===1?b:{...b,dur:frames(b.dur),at:frames(b.at)};
+  }));
+  function traitText(id){
+    const t=traits[id];
+    if(t.knock)return t.name+' · 受到的击退减弱 '+(-t.knock)+'%';
+    if(t.walk)return t.name+' · 移速 +'+t.walk+'%';
+    if(t.haste)return t.name+' · 普攻攻速 +'+t.haste+'%';
+    if(t.marked)return t.name+' · 法球对戴帽目标伤害 +'+t.marked+'%';
+    if(t.velocity)return t.name+' · 飞牌弹速 +'+t.velocity+'%';
+    return t.name+' · 技能伤害 +'+t.skill+'%';
+  }
+  function power(p,q,h){
+    const t=traits[p.hero];
+    if(!h.melee&&!h.burst)return 1+(t.skill||0)/100;
+    const bonus=(t.beats===q.hero?counterBonus:0)+(q.blind&&h.burst==='orbHit'?t.marked:0);
+    return 1+bonus/100;
+  }
+  const walkRate=p=>(1+(traits[p.hero].walk||0)/100)*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+  const attack=(id,name,desc)=>({...move(name,desc,strikes[id][0].dur),short:'普攻'});
   const heroes = [
     { name:'朱品', extra:move('羽绒膨胀','羽绒服变大，4 秒内获得霸体、减伤 60%，移速减半',coat.cd), skills:[
       attack(0,'普攻','点按或按住打出五连击，铁山靠接升龙拳挑飞对手'),
@@ -99,8 +138,8 @@
       move('闪身掌','沿面朝方向闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
     ]},
-    { name:'轴系偏差', extra:move('方向颠倒','立即反转对手的上下左右移动方向，持续 2 秒',15), skills:[
-      attack(5,'普攻','五段连击，前踢接符牌掌，金印挑飞收尾'),
+    { name:'轴系偏差', extra:move('定身封印','使对手僵直 2 秒，不能移动、普攻或放技能，可用替身脱身',15), skills:[
+      attack(5,'飞牌','远程掷出五张旋转的卡牌，最后一张金牌击飞对手'),
       move('后羿','召唤后羿连射三箭，每箭重新瞄准对手',4.8),
       move('哪吒','召唤哪吒踏风火轮冲锋，长枪击退沿途对手',6.2),
       move('孙悟空','召唤孙悟空跃至对手上方，金箍棒重砸一片区域',11.5)
@@ -111,10 +150,11 @@
     move('散','解白帽、震退近敌并清飞弹。普通硬直或浮空时不可用',14),
     move('疾风','沿面朝方向闪移，短暂无敌并加速 3 秒',13)
   ];
-  const sub=move('替身','受击后可用，解除白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
+  const sub=move('替身','受击后可用，解除定身、白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['card','houyi','nezha','wukong']];
+  const shotSpeed={shot:1700,orb:740,card:990*(1+traits[5].velocity/100)};
   const travelMoves=new Set(['rush','drive','backstep','dashPalm']);
-  const facing=(p,x)=>Math.abs(x)>.075?Math.sign(x)*(p.reverse>0?-1:1):p.face;
+  const facing=(p,x)=>Math.abs(x)>.075?Math.sign(x):p.face;
   const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,pulldown:.63,
     snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
     houyi:.50,nezha:.47,wukong:.66};
@@ -178,7 +218,7 @@
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     const [x,z]=spawns[size][i>>1],face=i%2?-1:1;
     return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:-1,
-      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
+      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,bind:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,bufFace:0,wait:0,
       air:0,vy:0,jumping:false,jumpHeld:false,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
   }
@@ -190,7 +230,7 @@
   }
   function effect(s,type,owner,at,life,r=0,n=0,target=s.p[owner].target){
     const e={type,x:at.x,z:at.z,owner,target,life,max:life,r,n,face:s.p[owner].face};
-    if(at.air||type==='hit'||type==='shotHit'||type==='orbHit'||type==='sub')e.air=at.air||0;
+    if(at.air||type==='hit'||type==='shotHit'||type==='orbHit'||type==='cardHit'||type==='sub')e.air=at.air||0;
     s.fx.push(e);return e;
   }
   function projectile(s,i,type,speed,range){
@@ -207,6 +247,11 @@
   }
   function cancelInputs(p){
     p.wait=p.buf=p.bufFace=p.tap=p.combo=p.chain=0;
+  }
+  function interrupt(p,attacker){
+    p.striker=attacker;p.moving=false;p.v=0;
+    if(p.jumping){p.jumping=false;p.vy=Math.min(0,p.vy)}
+    cancelInputs(p);resetAct(p);p.act='hurt';
   }
   function ground(p){
     p.stun=p.air=p.vy=p.v=p.escape=p.cc=p.pressure=p.received=0;
@@ -244,7 +289,7 @@
       if(q.streaks)delete q.streaks;
     }
     p.cd[5]=sub.cd;p.inv=.8;
-    ground(p);p.blind=p.flash=p.safe=0;
+    ground(p);p.bind=p.blind=p.flash=p.safe=0;
   }
   function useSeal(s,i,face,hits){
     const p=s.p[i];
@@ -315,7 +360,7 @@
     p.mark=p.tap=0;
     if(k===0){
       p.combo=p.chain?p.combo%5+1:1;
-      p.swing=p.dur=basics[p.hero][p.combo-1].dur;
+      p.swing=p.dur=strikes[p.hero][p.combo-1].dur;
       p.chain=p.dur+(p.combo===5?0:.42);
     } else {
       p.chain=p.combo=0;p.swing=p.dur=duration[a];
@@ -336,8 +381,9 @@
   }
   // Resolve instant skills before anyone moves or takes damage this tick.
   function instantSkills(s,inputs,dt){
+    const bindings=[];
     for(const p of s.p){
-      p.reverse=dec(p.reverse||0,dt);
+      p.bind=dec(p.bind,dt);
       p.coat=dec(p.coat||0,dt);
     }
     for(let i=0;i<s.p.length;i++){
@@ -353,15 +399,24 @@
           p.coat=coat.duration;
           p.v=p.cc=0;
         }else if(p.hero===5){
-          s.p[p.target].reverse=2;
-          effect(s,'reverse',i,p,.48);
+          bindings.push(i);
         }
       }
+    }
+    // Collect simultaneous casts before applying their effects so seat order
+    // never decides a mirror match. Interrupt before accepting normal inputs.
+    for(const i of bindings){
+      const p=s.p[i],q=s.p[p.target];
+      if(q.inv||q.armor||q.coat||q.safe)continue;
+      q.bind=2;
+      interrupt(q,i);
+      effect(s,'bind',i,p,.48);
     }
   }
   function contact(s,i,hits,reach,depth,behind,hit){
     const p=s.p[i];
-    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
+    // Fractional steps leave sub-pixel error at the exact edge of a lunge.
+    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach+1e-6&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
     if(target<0)return;
     p.mark=1;
     hits.push({i,target,...hit});
@@ -371,8 +426,7 @@
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
     const len=Math.max(1,Math.hypot(rawX,rawY));
-    const sign=p.reverse>0?-1:1;
-    const x=sign*rawX/len,y=sign*rawY/len;
+    const x=rawX/len,y=rawY/len;
     const controlled=locked(p),escape=keys[5]&&canSub(p);
     const launch=keys[7]&&!p.jumpHeld&&canJump(p);
     p.jumpHeld=!!keys[7];
@@ -413,7 +467,7 @@
       p.face=turn;
       // Keep the stick live without advancing the running animation.
       if(Math.hypot(x,y)>.075){
-        const travel=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+        const travel=dt*walkRate(p);
         p.x=bounded(p.x+x*travel*walkSpeed);
         p.z=lane(p.z+y*travel*depthSpeed);
       }
@@ -438,7 +492,7 @@
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
     if(q&&tapped&&p.combo&&p.swing<=.18)p.tap=.19;
-    const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||((p.act==='shot'||p.act==='orb')&&p.mark));
+    const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||(shotSpeed[p.act]&&p.mark));
     const cancel=canLink&&p.buf&&!p.cd[p.buf];
     if(!p.swing||cancel){
       if(p.buf&&!p.cd[p.buf]){
@@ -450,14 +504,14 @@
       }else if(!wind)p.face=turn;
     }
     const a=p.act,t=p.dur-p.swing;
-    const basicMove=p.combo&&(a==='punch'||a==='shot'||a==='orb')?basics[p.hero][p.combo-1]:null;
+    const basicMove=p.combo&&(a==='punch'||shotSpeed[a])?strikes[p.hero][p.combo-1]:null;
     // Plant both feet through the strike. The recovery can transition back
     // into walking without cancelling or speeding up the attack itself.
     const free=!a||(basicMove&&t>=basicMove.at+.1&&p.swing<=.22)||
       (a==='paper'&&t>=.38)||(a==='soup'&&t>=.24);
     if(free&&!wind&&Math.hypot(x,y)>.075){
       p.face=turn;
-      const step=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+      const step=dt*walkRate(p);
       p.x=bounded(p.x+x*step*walkSpeed);
       p.z=lane(p.z+y*step*depthSpeed);
       p.moving=true;
@@ -480,7 +534,7 @@
         p.face=Math.sign(q.x-p.x)||p.face;
         if(a==='punch'){
           contact(s,i,hits,b.reach,48,20,{...b,melee:true});
-        }else projectile(s,i,a,a==='shot'?1700:800,b.reach);
+        }else projectile(s,i,a,shotSpeed[a],b.reach);
       }
     }
     if(a==='paper'&&p.mark<3&&t>=.075+p.mark*.123){
@@ -528,7 +582,7 @@
           if(s.p[j].hp&&s.p[j].air<=105&&gap(a,s.p[j])<=108)hits.push({i,target:j,dmg:j===target?41:30,stun:.16,force:360});
         }
       } else if(target<0)return false;
-      else if(a.type==='shot'||a.type==='orb'){
+      else if(shotSpeed[a.type]){
         const b=basics[s.p[i].hero][a.combo-1];
         hits.push({i,target,...b,direction:a.face,burst:a.type+'Hit'});
       } else if(a.type==='hook'){
@@ -661,9 +715,8 @@
       // One timer controls both vision and actions. Landing or breaking a combo
       // clears ordinary stun independently, and cannot take off a worn cap.
       if(h.blind){
-        q.blind=h.blind;q.striker=i;q.moving=false;q.v=0;
-        if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
-        cancelInputs(q);resetAct(q);q.act='hurt';
+        q.blind=h.blind;
+        interrupt(q,i);
       }
       const armored=q.coat||q.armor;
       if(h.breaks)q.armor=0;
@@ -679,7 +732,8 @@
       const hitCount=p.streaks?p.streaks[target]||0:p.hits;
       const scale=clip(1-.1*(hitCount-(h.melee||h.burst?5:4)),.5,1);
       // Defenses do not stack. Preserve tenths of HP when scaling the usual hit.
-      const dmg=q.coat?Math.round(h.dmg*scale)*coat.damage:Math.round(h.dmg*scale*(q.safe?.5:q.armor?.7:1));
+      const raw=h.dmg*power(p,q,h)*scale;
+      const dmg=q.coat?Math.round(raw)*coat.damage:Math.round(raw*(q.safe?.5:q.armor?.7:1));
       if(dmg){
         q.hp=Math.max(0,Math.round((q.hp-dmg)*10)/10);q.flash=.12;q.escape=.55;
         q.striker=i;
@@ -694,7 +748,7 @@
         q.x=bounded(p.x+side*112);
         q.z=p.z;q.v=0;
         if(h.cable){p.face=side;cable.tx=q.x;cable.tz=q.z}
-      }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force;
+      }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force*(1+(traits[q.hero].knock||0)/100);
       if(h.stun||h.lift||h.slam){
         if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
         q.striker=i;
@@ -742,7 +796,7 @@
       return;
     }
     const sign=dx*p.face<-.001?-1:1;
-    const distance=Math.min(d,walkSpeed*dt*(p.speed?1.45:1)*(p.coat?coat.speed:1));
+    const distance=Math.min(d,walkSpeed*dt*walkRate(p));
     p.stride=Math.round((p.stride+1+sign*distance/strideLength)*10000)%10000/10000;
     p.walkZ=Math.round(sign*dz/d*1000)/1000;
   }
@@ -755,7 +809,7 @@
   function eliminate(s,i){
     const p=s.p[i];
     p.out=true;
-    p.hp=0;p.moving=false;p.blind=p.reverse=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
+    p.hp=0;p.moving=false;p.blind=p.bind=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
     ground(p);p.safe=p.flash=p.stride=p.walkZ=0;p.held=false;
     s.shots=s.shots.filter(a=>a.owner!==i);
     s.fx=s.fx.filter(e=>e.owner!==i&&(e.target!==i||e.type!=='cap'&&e.type!=='cable'));
@@ -796,7 +850,7 @@
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

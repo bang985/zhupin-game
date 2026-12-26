@@ -381,8 +381,6 @@ body{overflow:clip}
  content:"";position:absolute;inset:7%;background:#ecf9ff98;
  clip-path:polygon(45% 6%,50% 0,55% 6%,45% 6%,94% 45%,100% 50%,94% 55%,94% 45%,45% 6%,45% 94%,50% 100%,55% 94%,45% 94%,45% 6%,6% 45%,0 50%,6% 55%,6% 45%)
 }
-#arena #ui #stick.inverted{border-color:#ff83bc;background:#942d557d}
-#arena #ui #stick.inverted i{background:#ffacc6da}
 #arena #ui #stick.engaged,#game #controls #stick.active #stickrim{border-color:#d7f5ffc7;background:#25476a5c}
 #arena #ui #stick.engaged i,#game #controls #stick.active #knob{background:#dcf7ffdf}
 #arena #ui button:focus-visible,#game #controls button:focus-visible{outline:2px solid white;outline-offset:2px}
@@ -401,7 +399,7 @@ body{overflow:clip}
 #game #controls #moveset button .key{min-width:1.4em}
 #game #controls #moveset button[data-press=o] .pad{color:#9bf5c5}
 
-</style><meta name="433-release" content="24">
+</style><meta name="433-release" content="25">
 <link rel="apple-touch-icon" href="./app-192.png"><link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
@@ -409,7 +407,7 @@ body{overflow:clip}
 <main id="game" class="waiting home" aria-label="433大乱斗 · 校园闯关">
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
-    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=24"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a><a id="training" class="big" href="./duel/?v=24&amp;mode=training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.6"/><path d="M11 13 21 3m-5 5 1-5 4-2-1 3 3-1-2 4z"/></svg>训练场</a></div>
+    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=25"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a><a id="training" class="big" href="./duel/?v=25&amp;mode=training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.6"/><path d="M11 13 21 3m-5 5 1-5 4-2-1 3 3-1-2 4z"/></svg>训练场</a></div>
 
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>
@@ -518,7 +516,8 @@ body{overflow:clip}
     houyi:  ['#081750','#0c5b9f','#08d7ed','#acffff','#a9f6ff','#00adf5'],
     nezha:  ['#58002f','#cc0035','#f95435','#ffbb57','#ffdf91','#fc6025'],
     wukong: ['#522002','#dc6015','#ffad08','#fffca5','#fff57a','#ed790c'],
-    reverse:['#39044a','#8414aa','#e91b92','#ff93f6','#ffccff','#ec2caf'],
+    card:   ['#410e29','#a91545','#ef275a','#ffb946','#fff3ce','#ffb02b'],
+    bind:   ['#39044a','#8414aa','#e91b92','#ff93f6','#ffccff','#ec2caf'],
     armor:  ['#512409','#ab4714','#eaa21e','#fff188','#ffe368','#e36f06'],
     scatter:['#291066','#6510bb','#c246fc','#9cfbff','#ebffff','#4f48ed'],
     sub:    ['#450656','#ac006b','#fa26a2','#ff9bcc','#fffaff','#fd58b6'],
@@ -541,7 +540,7 @@ body{overflow:clip}
      design:'M4 21H92V24H4ZM4 71H92V74H4ZM19 0H22V92H19ZM74 0H77V92H74ZM11 47H85V49H11Z'},
     {keys:['cap','dashPalm','formula'],hues:['#002727','#005244','#008c64','#25db8e','#98ffb9','#e4ffeb'],
      design:'M48 0 59 27 90 15 72 43 96 58 67 62 77 89 48 69 16 91 30 60 0 59 25 42 7 13 39 27Z'},
-    {keys:['houyi','nezha','wukong','reverse'],hues:['#370c31','#8a1452','#cf2766','#ff6192','#ffc2d0','#fff1e9'],
+    {keys:['houyi','nezha','wukong','bind'],hues:['#370c31','#8a1452','#cf2766','#ff6192','#ffc2d0','#fff1e9'],
      design:'M48 0 90 43 48 87 5 43ZM48 12 18 43 48 74 78 43ZM48 23 68 43 48 62 28 43Z'}
   ];
   const byName=new Map();
@@ -828,12 +827,27 @@ body{overflow:clip}
           path('M4 79L33 71 14 83 34 81 30 94 46 79 69 91 63 78 93 66 75 81 92 80 78 97H9Z','#fff698')+
           star(74,73,20)+star(21,24,10)+star(60,28,8);
         break;
-      case 'reverse': {
-        const bend='M11 30H31Q41 30 48 43L59 58Q64 65 73 65';
-        const turn=fill=>line(bend,dark,17)+line(bend,fill,10)+face('M63 47L89 65 63 83Z',fill,3)+line('M52 53L59 62',white,3);
-        icon=dot(48,48,36,'#47146b','#f86efd',3)+
-          '<g transform="translate(96 0) scale(-1 1)">'+turn('#80efff')+'</g>'+
-          turn(fg)+star(15,65,9)+star(81,30,9);
+      case 'card': {
+        const paper='M32 14H64Q68 14 68 18V72Q68 76 64 76H32Q28 76 28 72V18Q28 14 32 14Z';
+        const fan=(a,f)=>'<g transform="rotate('+a+' 48 68)">'+face(paper,f,4)+
+          line('M33 30V20H43M63 60V70H53',white,2.5)+'</g>';
+        icon=fan(-31,'#ab1832')+fan(-7,'#ed4164')+fan(18,fg)+
+          '<g transform="rotate(18 48 68)">'+
+          face('M48 26L62 45 48 64 34 45Z','#bb0932',2.8)+
+          path('M48 30L48 58 38 45Z','#ff5570')+
+          path('M35 18L39 23 35 28 31 23ZM61 62L65 67 61 72 57 67Z',dark)+'</g>'+
+          path('M9 63L28 72 7 69ZM16 74L42 81 24 82Z',white)+star(76,27,10);
+        break;
+      }
+      case 'bind': {
+        const shackle='M30 47V32A18 18 0 0 1 66 32V47';
+        const band='M12 23L84 76M12 76L84 23';
+        icon=line(band,dark,14)+line(band,'#ff5387',9)+line(band,'#fff7e1',3)+
+          line(shackle,dark,15)+line(shackle,fg,8)+line('M29 29Q32 16 47 14',white,3)+
+          face('M23 37H73Q77 37 77 42V64L48 83 19 64V42Q19 37 23 37Z')+
+          face('M26 44H70V61L48 75 26 61Z','#921647',2.5)+
+          path('M48 47L59 58 48 70 37 58Z',white)+
+          line('M27 41H65',white,2.4)+star(66,27,12)+star(20,60,7);
         break;
       }
       case 'armor':
@@ -901,9 +915,9 @@ body{overflow:clip}
   const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
   const jumpVelocity=gravity*.75/2;
   const hitLocked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
-  // The cap owns its entire control window, independent of combo protection.
-  const locked=p=>p.blind>0||hitLocked(p);
-  const canCleanse=p=>p.hp>0&&p.blind>0&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
+  // Timed effects survive an ordinary hit, landing and combo protection.
+  const locked=p=>p.blind>0||p.bind>0||hitLocked(p);
+  const canCleanse=p=>p.hp>0&&p.blind>0&&!p.bind&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
   const canJump=p=>p.hp>0&&!p.jumping&&!locked(p)&&!p.swing;
   const canSub=p=>p.hp>0&&!p.jumping&&!p.cd[5]&&(locked(p)||p.escape>0);
   // From melee range (103-150), the opponent stays within the 560-unit
@@ -948,14 +962,53 @@ body{overflow:clip}
       basic('上挑法球',17,19,8,span+80,470,90,.17,0),
       basic('蓄力爆弹',33,40,10,span+80,660,760,.23,0)
     ],[
-      basic('手刀',14,13,4,174,0,90,.26,29),
-      basic('反手劈',14,14,5,180,0,120,.28,29),
-      basic('前踢',17,16,6,191,0,235,.31,25),
-      basic('符牌掌',17,17,7,204,0,170,.34,34),
-      basic('金印挑飞',30,32,9,188,725,815,.27,46)
+      basic('起手飞牌',14,19,6,span+80,0,55,.12,0),
+      basic('反手掷牌',14,18,6,span+80,0,65,.12,0),
+      basic('横旋飞牌',17,19,7,span+80,0,65,.13,0),
+      basic('疾掷追牌',17,17,6,span+80,0,75,.14,0),
+      basic('金牌击飞',30,32,10,span+80,725,720,.27,0)
     ]
   ];
-  const attack=(id,name,desc)=>({...move(name,desc,basics[id][0].dur),short:'普攻'});
+  // A single ring of soft counters. Check the victim actually hit, not the
+  // currently selected opponent (shots can change lanes or be intercepted).
+  const counterBonus=8;
+  const traits=[
+    {name:'稳如山',beats:5,knock:-20,skill:-16},
+    {name:'滚烫',beats:0,skill:8},
+    {name:'健步',beats:1,walk:12},
+    {name:'快枪',beats:2,haste:15},
+    {name:'追咒',beats:3,marked:12},
+    {name:'疾掷',beats:4,velocity:10,skill:-8}
+  ];
+  // Duels and the training ground share a separate clock for basic attacks.
+  // The campaign still reads the original move table.
+  const strikes=basics.map((series,id)=>series.map((b,stage)=>{
+    // Give the armored fighter a one-frame tell. The first three cards can
+    // leave the hand earlier, while the total time per throw stays constant.
+    if(id===0)return {...b,dur:b.dur+1/60,at:b.at+1/60};
+    if(id===2)return {...b,dur:b.dur+1/60};
+    if(id===5&&stage<3)return {...b,at:b.at-2/60};
+    const rate=1+(traits[id].haste||0)/100;
+    const frames=t=>Math.round(t*60/rate)/60;
+    return rate===1?b:{...b,dur:frames(b.dur),at:frames(b.at)};
+  }));
+  function traitText(id){
+    const t=traits[id];
+    if(t.knock)return t.name+' · 受到的击退减弱 '+(-t.knock)+'%';
+    if(t.walk)return t.name+' · 移速 +'+t.walk+'%';
+    if(t.haste)return t.name+' · 普攻攻速 +'+t.haste+'%';
+    if(t.marked)return t.name+' · 法球对戴帽目标伤害 +'+t.marked+'%';
+    if(t.velocity)return t.name+' · 飞牌弹速 +'+t.velocity+'%';
+    return t.name+' · 技能伤害 +'+t.skill+'%';
+  }
+  function power(p,q,h){
+    const t=traits[p.hero];
+    if(!h.melee&&!h.burst)return 1+(t.skill||0)/100;
+    const bonus=(t.beats===q.hero?counterBonus:0)+(q.blind&&h.burst==='orbHit'?t.marked:0);
+    return 1+bonus/100;
+  }
+  const walkRate=p=>(1+(traits[p.hero].walk||0)/100)*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+  const attack=(id,name,desc)=>({...move(name,desc,strikes[id][0].dur),short:'普攻'});
   const heroes = [
     { name:'朱品', extra:move('羽绒膨胀','羽绒服变大，4 秒内获得霸体、减伤 60%，移速减半',coat.cd), skills:[
       attack(0,'普攻','点按或按住打出五连击，铁山靠接升龙拳挑飞对手'),
@@ -987,8 +1040,8 @@ body{overflow:clip}
       move('闪身掌','沿面朝方向闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
     ]},
-    { name:'轴系偏差', extra:move('方向颠倒','立即反转对手的上下左右移动方向，持续 2 秒',15), skills:[
-      attack(5,'普攻','五段连击，前踢接符牌掌，金印挑飞收尾'),
+    { name:'轴系偏差', extra:move('定身封印','使对手僵直 2 秒，不能移动、普攻或放技能，可用替身脱身',15), skills:[
+      attack(5,'飞牌','远程掷出五张旋转的卡牌，最后一张金牌击飞对手'),
       move('后羿','召唤后羿连射三箭，每箭重新瞄准对手',4.8),
       move('哪吒','召唤哪吒踏风火轮冲锋，长枪击退沿途对手',6.2),
       move('孙悟空','召唤孙悟空跃至对手上方，金箍棒重砸一片区域',11.5)
@@ -999,10 +1052,11 @@ body{overflow:clip}
     move('散','解白帽、震退近敌并清飞弹。普通硬直或浮空时不可用',14),
     move('疾风','沿面朝方向闪移，短暂无敌并加速 3 秒',13)
   ];
-  const sub=move('替身','受击后可用，解除白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
-  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
+  const sub=move('替身','受击后可用，解除定身、白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
+  const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['card','houyi','nezha','wukong']];
+  const shotSpeed={shot:1700,orb:740,card:990*(1+traits[5].velocity/100)};
   const travelMoves=new Set(['rush','drive','backstep','dashPalm']);
-  const facing=(p,x)=>Math.abs(x)>.075?Math.sign(x)*(p.reverse>0?-1:1):p.face;
+  const facing=(p,x)=>Math.abs(x)>.075?Math.sign(x):p.face;
   const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,pulldown:.63,
     snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
     houyi:.50,nezha:.47,wukong:.66};
@@ -1066,7 +1120,7 @@ body{overflow:clip}
     const seal=pick&&(pick.seal===1||pick.seal===2)?pick.seal:0;
     const [x,z]=spawns[size][i>>1],face=i%2?-1:1;
     return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:-1,
-      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,reverse:0,
+      cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,bind:0,
       speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,bufFace:0,wait:0,
       air:0,vy:0,jumping:false,jumpHeld:false,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
   }
@@ -1078,7 +1132,7 @@ body{overflow:clip}
   }
   function effect(s,type,owner,at,life,r=0,n=0,target=s.p[owner].target){
     const e={type,x:at.x,z:at.z,owner,target,life,max:life,r,n,face:s.p[owner].face};
-    if(at.air||type==='hit'||type==='shotHit'||type==='orbHit'||type==='sub')e.air=at.air||0;
+    if(at.air||type==='hit'||type==='shotHit'||type==='orbHit'||type==='cardHit'||type==='sub')e.air=at.air||0;
     s.fx.push(e);return e;
   }
   function projectile(s,i,type,speed,range){
@@ -1095,6 +1149,11 @@ body{overflow:clip}
   }
   function cancelInputs(p){
     p.wait=p.buf=p.bufFace=p.tap=p.combo=p.chain=0;
+  }
+  function interrupt(p,attacker){
+    p.striker=attacker;p.moving=false;p.v=0;
+    if(p.jumping){p.jumping=false;p.vy=Math.min(0,p.vy)}
+    cancelInputs(p);resetAct(p);p.act='hurt';
   }
   function ground(p){
     p.stun=p.air=p.vy=p.v=p.escape=p.cc=p.pressure=p.received=0;
@@ -1132,7 +1191,7 @@ body{overflow:clip}
       if(q.streaks)delete q.streaks;
     }
     p.cd[5]=sub.cd;p.inv=.8;
-    ground(p);p.blind=p.flash=p.safe=0;
+    ground(p);p.bind=p.blind=p.flash=p.safe=0;
   }
   function useSeal(s,i,face,hits){
     const p=s.p[i];
@@ -1203,7 +1262,7 @@ body{overflow:clip}
     p.mark=p.tap=0;
     if(k===0){
       p.combo=p.chain?p.combo%5+1:1;
-      p.swing=p.dur=basics[p.hero][p.combo-1].dur;
+      p.swing=p.dur=strikes[p.hero][p.combo-1].dur;
       p.chain=p.dur+(p.combo===5?0:.42);
     } else {
       p.chain=p.combo=0;p.swing=p.dur=duration[a];
@@ -1224,8 +1283,9 @@ body{overflow:clip}
   }
   // Resolve instant skills before anyone moves or takes damage this tick.
   function instantSkills(s,inputs,dt){
+    const bindings=[];
     for(const p of s.p){
-      p.reverse=dec(p.reverse||0,dt);
+      p.bind=dec(p.bind,dt);
       p.coat=dec(p.coat||0,dt);
     }
     for(let i=0;i<s.p.length;i++){
@@ -1241,15 +1301,24 @@ body{overflow:clip}
           p.coat=coat.duration;
           p.v=p.cc=0;
         }else if(p.hero===5){
-          s.p[p.target].reverse=2;
-          effect(s,'reverse',i,p,.48);
+          bindings.push(i);
         }
       }
+    }
+    // Collect simultaneous casts before applying their effects so seat order
+    // never decides a mirror match. Interrupt before accepting normal inputs.
+    for(const i of bindings){
+      const p=s.p[i],q=s.p[p.target];
+      if(q.inv||q.armor||q.coat||q.safe)continue;
+      q.bind=2;
+      interrupt(q,i);
+      effect(s,'bind',i,p,.48);
     }
   }
   function contact(s,i,hits,reach,depth,behind,hit){
     const p=s.p[i];
-    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
+    // Fractional steps leave sub-pixel error at the exact edge of a lunge.
+    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach+1e-6&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
     if(target<0)return;
     p.mark=1;
     hits.push({i,target,...hit});
@@ -1259,8 +1328,7 @@ body{overflow:clip}
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
     const len=Math.max(1,Math.hypot(rawX,rawY));
-    const sign=p.reverse>0?-1:1;
-    const x=sign*rawX/len,y=sign*rawY/len;
+    const x=rawX/len,y=rawY/len;
     const controlled=locked(p),escape=keys[5]&&canSub(p);
     const launch=keys[7]&&!p.jumpHeld&&canJump(p);
     p.jumpHeld=!!keys[7];
@@ -1301,7 +1369,7 @@ body{overflow:clip}
       p.face=turn;
       // Keep the stick live without advancing the running animation.
       if(Math.hypot(x,y)>.075){
-        const travel=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+        const travel=dt*walkRate(p);
         p.x=bounded(p.x+x*travel*walkSpeed);
         p.z=lane(p.z+y*travel*depthSpeed);
       }
@@ -1326,7 +1394,7 @@ body{overflow:clip}
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
     if(q&&tapped&&p.combo&&p.swing<=.18)p.tap=.19;
-    const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||((p.act==='shot'||p.act==='orb')&&p.mark));
+    const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||(shotSpeed[p.act]&&p.mark));
     const cancel=canLink&&p.buf&&!p.cd[p.buf];
     if(!p.swing||cancel){
       if(p.buf&&!p.cd[p.buf]){
@@ -1338,14 +1406,14 @@ body{overflow:clip}
       }else if(!wind)p.face=turn;
     }
     const a=p.act,t=p.dur-p.swing;
-    const basicMove=p.combo&&(a==='punch'||a==='shot'||a==='orb')?basics[p.hero][p.combo-1]:null;
+    const basicMove=p.combo&&(a==='punch'||shotSpeed[a])?strikes[p.hero][p.combo-1]:null;
     // Plant both feet through the strike. The recovery can transition back
     // into walking without cancelling or speeding up the attack itself.
     const free=!a||(basicMove&&t>=basicMove.at+.1&&p.swing<=.22)||
       (a==='paper'&&t>=.38)||(a==='soup'&&t>=.24);
     if(free&&!wind&&Math.hypot(x,y)>.075){
       p.face=turn;
-      const step=dt*(p.speed?1.45:1)*(p.coat?coat.speed:1);
+      const step=dt*walkRate(p);
       p.x=bounded(p.x+x*step*walkSpeed);
       p.z=lane(p.z+y*step*depthSpeed);
       p.moving=true;
@@ -1368,7 +1436,7 @@ body{overflow:clip}
         p.face=Math.sign(q.x-p.x)||p.face;
         if(a==='punch'){
           contact(s,i,hits,b.reach,48,20,{...b,melee:true});
-        }else projectile(s,i,a,a==='shot'?1700:800,b.reach);
+        }else projectile(s,i,a,shotSpeed[a],b.reach);
       }
     }
     if(a==='paper'&&p.mark<3&&t>=.075+p.mark*.123){
@@ -1416,7 +1484,7 @@ body{overflow:clip}
           if(s.p[j].hp&&s.p[j].air<=105&&gap(a,s.p[j])<=108)hits.push({i,target:j,dmg:j===target?41:30,stun:.16,force:360});
         }
       } else if(target<0)return false;
-      else if(a.type==='shot'||a.type==='orb'){
+      else if(shotSpeed[a.type]){
         const b=basics[s.p[i].hero][a.combo-1];
         hits.push({i,target,...b,direction:a.face,burst:a.type+'Hit'});
       } else if(a.type==='hook'){
@@ -1549,9 +1617,8 @@ body{overflow:clip}
       // One timer controls both vision and actions. Landing or breaking a combo
       // clears ordinary stun independently, and cannot take off a worn cap.
       if(h.blind){
-        q.blind=h.blind;q.striker=i;q.moving=false;q.v=0;
-        if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
-        cancelInputs(q);resetAct(q);q.act='hurt';
+        q.blind=h.blind;
+        interrupt(q,i);
       }
       const armored=q.coat||q.armor;
       if(h.breaks)q.armor=0;
@@ -1567,7 +1634,8 @@ body{overflow:clip}
       const hitCount=p.streaks?p.streaks[target]||0:p.hits;
       const scale=clip(1-.1*(hitCount-(h.melee||h.burst?5:4)),.5,1);
       // Defenses do not stack. Preserve tenths of HP when scaling the usual hit.
-      const dmg=q.coat?Math.round(h.dmg*scale)*coat.damage:Math.round(h.dmg*scale*(q.safe?.5:q.armor?.7:1));
+      const raw=h.dmg*power(p,q,h)*scale;
+      const dmg=q.coat?Math.round(raw)*coat.damage:Math.round(raw*(q.safe?.5:q.armor?.7:1));
       if(dmg){
         q.hp=Math.max(0,Math.round((q.hp-dmg)*10)/10);q.flash=.12;q.escape=.55;
         q.striker=i;
@@ -1582,7 +1650,7 @@ body{overflow:clip}
         q.x=bounded(p.x+side*112);
         q.z=p.z;q.v=0;
         if(h.cable){p.face=side;cable.tx=q.x;cable.tz=q.z}
-      }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force;
+      }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force*(1+(traits[q.hero].knock||0)/100);
       if(h.stun||h.lift||h.slam){
         if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
         q.striker=i;
@@ -1630,7 +1698,7 @@ body{overflow:clip}
       return;
     }
     const sign=dx*p.face<-.001?-1:1;
-    const distance=Math.min(d,walkSpeed*dt*(p.speed?1.45:1)*(p.coat?coat.speed:1));
+    const distance=Math.min(d,walkSpeed*dt*walkRate(p));
     p.stride=Math.round((p.stride+1+sign*distance/strideLength)*10000)%10000/10000;
     p.walkZ=Math.round(sign*dz/d*1000)/1000;
   }
@@ -1643,7 +1711,7 @@ body{overflow:clip}
   function eliminate(s,i){
     const p=s.p[i];
     p.out=true;
-    p.hp=0;p.moving=false;p.blind=p.reverse=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
+    p.hp=0;p.moving=false;p.blind=p.bind=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
     ground(p);p.safe=p.flash=p.stride=p.walkZ=0;p.held=false;
     s.shots=s.shots.filter(a=>a.owner!==i);
     s.fx=s.fx.filter(e=>e.owner!==i&&(e.target!==i||e.type!=='cap'&&e.type!=='cable'));
@@ -1684,7 +1752,7 @@ body{overflow:clip}
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing};
 })(typeof window==='object'?window:globalThis);
 
 // Each pose carries a foot pivot, so cropped frames don't slide on the floor.
@@ -2181,7 +2249,7 @@ $('#resumeRun').onclick=()=>{
  const baseKit=moves.map(({name,desc,cd})=>({name,desc,cd,icon:''}));
  const campaignNames=Fight.heroes.map(h=>h.name);
  const campaignSheets=['sprites','sprites','gym','goat','doctor','axis'];
- const shortSkills=['羽绒膨胀','沸腾锅','拿哑铃砸！','三连狙','白帽遮眼','召唤神将'];
+ const shortSkills=['羽绒膨胀','沸腾锅','拿哑铃砸！','三连狙','白帽遮眼','飞牌 · 定身'];
  const campaignIcons=[null,['soup','hook','pot'],null,['snipe','backstep','triple'],['cap','dashPalm','formula'],['houyi','nezha','wukong']];
  const specialKits=campaignIcons.map((icons,id)=>{
   const kit={};
@@ -2191,13 +2259,14 @@ $('#resumeRun').onclick=()=>{
  specialKits[0].k={name:'延时纸机',icon:'steal',desc:'三连射，首个命中敌人的攻击冷却延长 2 秒'};
  specialKits[3].j={...Fight.heroes[3].skills[0],icon:'shot'};
  specialKits[4].j={...Fight.heroes[4].skills[0],icon:'orb'};
+ specialKits[5].j={...Fight.heroes[5].skills[0],icon:'card'};
  specialKits[2]={
   k:{...Fight.heroes[2].skills[1],icon:'pulldown',desc:'靠近后抓取敌人或首领，拉到面前。离得太远会落空'},
   l:{name:'猛冲拳',desc:'挥拳向前突进，沿途无敌并击飞敌人',icon:'drive'},
   i:{name:'铁腕旋风',desc:'挥动铁腕，连续四次卷击身边敌人',icon:'vortex'},
   u:{name:'拿哑铃砸！',desc:'举起哑铃砸地，震伤全场并清除汤弹',icon:'dumbbell'}
  };
- specialKits[5].i={...Fight.heroes[5].extra,icon:'reverse',desc:'让所有敌人反向移动 2 秒'};
+ specialKits[5].i={...Fight.heroes[5].extra,icon:'bind',desc:'让所有敌人僵直 2 秒，无法移动、普攻或释放技能'};
  let campaignId=0,gymActive=false,gymLoading=false,gymError=false;
  function validCampaignId(id){
   return Number.isInteger(id)&&id>=0&&id<campaignSheets.length?id:0
@@ -2253,7 +2322,7 @@ $('#resumeRun').onclick=()=>{
    if(m.id==='j')m.desc=Fight.heroes[campaignId].skills[0].desc;
    button.title=m.desc;button.setAttribute('aria-label',m.name);
    button.querySelector('i').innerHTML=touchGlyph(m);finishPad(button);
-   const name=m.id==='j'?'普攻':gymActive&&m.id==='u'?'哑铃砸':m.name;
+   const name=m.id==='j'&&m.icon!=='card'?'普攻':gymActive&&m.id==='u'?'哑铃砸':m.name;
    button.classList.toggle('longSkill',name.length>3);
    button.querySelector('.label').textContent=name
   })
@@ -2613,7 +2682,8 @@ function jump(){
 
  const rangedSpecs={
   3:{kind:'shot',speed:1700,offset:112},
-  4:{kind:'orb',speed:800,offset:68}
+  4:{kind:'orb',speed:800,offset:68},
+  5:{kind:'card',speed:990,offset:80}
  };
  function questLocked(h){return h.hurt>0||h.airborne}
  function questSub(h){
@@ -2715,7 +2785,7 @@ function jump(){
   const vzShot=distance?dz/distance*spec.speed:0;
   const lift=Math.max(0,G-h.y);
   questFx(spec.kind,{x,z:h.z},target,(WORLD+240)/spec.speed,
-    {face:a.face,vxShot,vzShot,move:a.move,lift,drop:lift/Math.max(.04,distance/spec.speed)});
+    {face:a.face,vxShot,vzShot,combo:a.stage,move:a.move,lift,drop:lift/Math.max(.04,distance/spec.speed)});
   if(spec.kind==='shot'){blip(4600,420,.10,.11,true);blip(160,48,.13,.12)}
   else blip(620,1180,.13,.08)
  }
@@ -2738,7 +2808,7 @@ function jump(){
   v.lift=Math.max(0,v.lift-v.drop*dt*travel);
   if(hit){
    v.life=0;
-   questFx(v.type+'Hit',hit,hit,.32,{face:v.face});
+   questFx(v.type+'Hit',hit,hit,.32,{face:v.face,combo:v.combo,air:Math.max(0,G-hit.y)});
    basicImpact(hit,v.move,v.face)
   }else if(v.x< -100||v.x>WORLD+100||Math.abs(v.z)>180)v.life=0
  }
@@ -2791,7 +2861,7 @@ function strike(){
   1:{k:['soup',.35],l:['hook',.39],u:['pot',.46]},
   3:{k:['snipe',.86],l:['backstep',.36],u:['triple',1.46]},
   4:{k:['cap',.55],l:['dashPalm',.47],u:['formula',.72]},
-  5:{k:['houyi',.50],l:['nezha',.47],u:['wukong',.66],i:['reverse',.48]}
+  5:{k:['houyi',.50],l:['nezha',.47],u:['wukong',.66],i:['bind',.48]}
  };
  function questFx(type,from,to,life,extra={}){
   const v={quest:true,type,owner:0,x:from.x,z:from.z,y:G+from.z,sx:from.x,sz:from.z,tx:to.x,tz:to.z,
@@ -2809,24 +2879,16 @@ function strike(){
  }
  function questDisable(e,kind,time){
   e[kind]=time;e.wind=e.charge=e.attack=e.vx=0;e.wait=.35;e.moving=false;
-  if(kind==='blind')e.stun=Math.max(e.stun,time);
-  sparks(e.x,G+e.z-e.size,kind==='blind'?'#fff':'#89d2ff',9,.55)
+  e.stun=Math.max(e.stun,time);
+  sparks(e.x,e.y+e.z-e.size,kind==='blind'?'#fff':'#ffcc60',9,.55)
  }
  function questEnemy(e,dt){
-  // The cap timer keeps running through knock-ups and shorter hit reactions.
-  if(e.blind>0){
-   e.blind=e.blind<=dt+1e-7?0:e.blind-dt;
-   e.stun=Math.max(e.blind,e.stun>1e-7?e.stun:0);
-   return true
-  }
-  if(e.airborne||!(e.reverse>0))return false;
-  e.reverse=Math.max(0,e.reverse-dt);
-  e.wait=Math.max(e.wait,.3);
-  if(!finishing&&e.stun<=0&&e.appear<=0){
-   e.face=dir(e.x-hero.x);e.moving=true;
-   e.x=limit(e.x+e.face*e.speed*dt,e.boss?85:50,WORLD-(e.boss?85:50));
-   e.z=limit(e.z+Math.sign(e.z-hero.z)*dt*52,-49,49)
-  }
+  // Both control timers run during knock-ups. A short hit must never clear
+  // a longer status, and a landing must not restart either timer.
+  if(!(e.blind>0||e.bind>0))return false;
+  if(e.blind>0)e.blind=e.blind<=dt+1e-7?0:e.blind-dt;
+  if(e.bind>0)e.bind=e.bind<=dt+1e-7?0:e.bind-dt;
+  e.stun=Math.max(e.blind||0,e.bind||0,e.stun>1e-7?e.stun:0);
   return true
  }
  function questAim(triple,n){
@@ -2879,9 +2941,9 @@ function strike(){
    questFx('nezha',h,{x:f>0?WORLD-55:55,z:target.z},.98,{face:f,hits:new Set()});sfx('rush')
   }else if(act==='wukong'){
    questFx('wukong',at,at,1.2,{face:f,sx:limit(h.x+110*worldX*f,70,WORLD-70),sz:h.z,r:178*worldX,rz:84});sfx('wind')
-  }else if(act==='reverse'){
-   questFx('reverse',h,target,.48,{face:f});
-   for(const e of enemies)if(e.hp>0)questDisable(e,'reverse',2);
+  }else if(act==='bind'){
+   questFx('bind',h,target,.48,{face:f});
+   for(const e of enemies)if(e.hp>0)questDisable(e,'bind',2);
    sfx('parry')
   }
   return true
@@ -2931,7 +2993,7 @@ function strike(){
  }
  function questTick(v,dt){
   if(v.type==='pulldown'){moveCable(v);return}
-  if(v.type==='shot'||v.type==='orb'){flyBasic(v,dt);return}
+  if(v.type==='shot'||v.type==='orb'||v.type==='card'){flyBasic(v,dt);return}
   const t=v.max-v.life;
   if(v.type==='soup'||v.type==='hook'||v.type==='arrow')questFly(v,dt);
   else if(v.type==='houyi'&&v.n<3&&t>=.25+.30*v.n-1e-7){
@@ -3071,8 +3133,8 @@ function damage(e,base,kick,d,kind){
  if(e.hp<=0||finishing)return;
  const amount=Math.round(base*run.dmg*(kind==='j'?run.crit:1));
  e.hp=Math.max(0,e.hp-amount);e.hurt=.135;e.vx=d*kick*(e.boss?.36:1);
- if(kind==='l'||kind==='u'||kind==='g'||kind==='i'&&!e.boss){e.stun=Math.max(e.blind||0,e.boss?.25:.44);e.wind=e.charge=e.paperDebt=0;e.wait=Math.max(e.wait,.43)}
- else if(e.wind<=0&&!e.boss)e.stun=Math.max(e.blind||0,.11);
+ if(kind==='l'||kind==='u'||kind==='g'||kind==='i'&&!e.boss){e.stun=Math.max(e.blind||0,e.bind||0,e.boss?.25:.44);e.wind=e.charge=e.paperDebt=0;e.wait=Math.max(e.wait,.43)}
+ else if(e.wind<=0&&!e.boss)e.stun=Math.max(e.blind||0,e.bind||0,.11);
  combo++;comboTime=1.95;maxCombo=Math.max(combo,maxCombo);
  score+=amount+Math.min(12,combo)*2;
  const x=e.x-d*27,y=e.y+e.z-e.size*.55;
@@ -3196,7 +3258,7 @@ function fireEnemy(e){
   sfx('rush')
  }else{
   const fire=()=>{
-   if(!e.hp||finishing||ult>.1||e.blind>0||e.reverse>0)return;
+   if(!e.hp||finishing||ult>.1||e.blind>0||e.bind>0)return;
    const d=dir(hero.x-e.x);
    shots.push({x:e.x+d*40,y:G+e.z-77,z:e.z,source:e,d,life:WORLD/352+.2,kind:'chili',vx:(e.boss?470:352)*d,vy:0});
    sfx('wind')
@@ -3474,7 +3536,7 @@ const atlas=[
 const questInk=(function questPaint(){
  const images=img,ground=G,calm=lessMotion,TAU=Math.PI*2;
  const ink='#0b1028',white='#fffefa',lemon='#ffde4d',cyan='#74f7ff',jade='#53ff9b',gold='#ffd45e',violet='#ce8cff';
- const invocations={houyi:'#45eaff',nezha:'#ff583d',wukong:'#ffc53a',reverse:'#ff52c8'};
+ const invocations={houyi:'#45eaff',nezha:'#ff583d',wukong:'#ffc53a',bind:'#ff52c8'};
  const loaded=pic=>pic&&pic.width&&pic.height&&pic.complete!==false;
  const clamp=(n,l=0,h=1)=>Math.max(l,Math.min(h,n));
  const target={x:0,z:0},s={p:[null,target]};
@@ -3583,37 +3645,45 @@ const questInk=(function questPaint(){
       c.rotate(-.28+.36*u+.14*Math.sin(u*TAU*2));
       whiteCap();c.restore();star(x+36*stretch,y-11,13,4,white,u*4)
     }
-    function compass(p){
-      const f=invocations.reverse,phase=calm?0:t*3.8;
+    function bindRing(p){
+      const f=invocations.bind,phase=calm?0:t*4;
       c.save();c.translate(p.x,ground+p.z+3);c.scale(stretch,1);
-      c.globalAlpha=clamp(p.reverse*5);
-      oval(0,0,110,29,'#5b104c8b',f,3);
-      for(let i=0;i<4;i++){
-        const a=phase+i*Math.PI/2;oval(0,0,117,33,null,i%2?white:f,5,a,a+.84)
-      }
-      const d=4*Math.sin(phase*2);
+      c.globalAlpha*=clamp(p.bind*8);
+      oval(0,0,108,29,'#510c34a3',f,3);
+      // A stationary seal. The outer rim drains with the two-second lock.
+      oval(0,0,116,34,null,ink,8);
+      oval(0,0,116,34,null,gold,5,-Math.PI/2,TAU*clamp(p.bind/2)-Math.PI/2);
+      poly([-96,0,0,-27,96,0,0,27],null,'#ffbdd6',3);
       for(const sign of [-1,1]){
         c.save();c.scale(sign,1);
-        const bend=[-89-d,-17,-53,-17,41,19,88+d,19];
-        poly(bend,null,ink,12,false);poly(bend,null,sign>0?f:'#82edff',7,false);
-        poly([69+d,3,101+d,19,69+d,35,77+d,19],sign>0?f:'#82edff',ink,3);
+        const h=33+3*Math.sin(phase);
+        poly([60,-4,88,-h-27,104,4,84,13],'#e00a687d',f,3);
+        poly([74,-7,88,-h,98,-7,88,7],'#a80d50',gold,2.5);
+        star(88,-h,11,4,white);
         c.restore()
       }
       c.restore()
     }
-    function reversal(v){
-      const q=1-v.life/v.max,d=s.p[v.target]||s.p[v.owner^1];
-      c.save();
-      for(let i=0;i<2;i++){
-        const x=i?d.x:v.x,y=ground+(i?d.z-(d.air||0):v.z)-98;
-        const r=36+94*(i?1-q:q);
-        c.globalAlpha=Math.sin(Math.PI*q)*.89;
-        for(let j=0;j<2;j++){
-          const theta=Math.PI*j+q*4, col=j?'#81f7ff':invocations.reverse;
-          oval(x,y,r*stretch,r,null,col,8,theta,theta+2);
-          star(x+Math.cos(theta+2)*r*stretch,y+Math.sin(theta+2)*r,18,4,white,theta)
-        }
+    function bindFlash(v){
+      const q=clamp(1-v.life/v.max),d=s.p[v.target]||s.p[v.owner^1];
+      if(!d)return;
+      const gap=calm?0:67*(1-clamp(q*2.6))**2;
+      c.save();c.translate(d.x,ground+d.z-(d.air||0)-84);c.scale(stretch,1);
+      c.globalAlpha*=clamp((1-q)*2.6);
+      halo(0,0,99,invocations.bind);
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);c.translate(gap,0);
+        const band=[-72,-47,-55,-49,77,37,59,51];
+        poly(band,'#b51c59',ink,4);poly(band,null,gold,2);
+        poly([-56,-39,60,38],null,'#ff91aa',3,false);
+        c.restore()
       }
+      // Close the shackle when the bands meet.
+      oval(0,-9-gap*.3,16,18,null,ink,12,Math.PI,TAU);
+      oval(0,-9-gap*.3,16,18,null,white,7,Math.PI,TAU);
+      poly([-23,-11,23,-11,23,14,0,27,-23,14],gold,ink,4);
+      poly([0,-7,9,5,0,18,-9,5],'#a91148');
+      if(!calm)star(21,-11,27*clamp(1-Math.abs(q-.41)*4),4,white,q);
       c.restore()
     }
     function seal(x,y,r,h,tint,q,alpha){
@@ -3753,7 +3823,7 @@ const questInk=(function questPaint(){
       }
     }
     function missile(b,port,drawLine=true){
-      if(b.type==='shot'||b.type==='orb'){rangedMissile(b,port);return}
+      if(b.type==='shot'||b.type==='orb'||b.type==='card'){rangedMissile(b,port);return}
       const x=b.x,y=ground+b.z-96,owner=s.p[b.owner];
       if(drawLine&&b.type==='hook')hookLine(x,y);
       c.save();c.translate(x,y);c.scale(b.face*stretch,1);
@@ -3911,13 +3981,42 @@ const questInk=(function questPaint(){
         star(x*.76,-111,39*pulse,6,white,age*5)
       }
     }
-     function rangedPose(act,age,d,moving){
+     function rangedPose(act,age,d,moving,stage=1){
+      if(act==='card'){
+        const rel=age-Fight.basics[5][stage-1].at;
+        const wind=clamp(-rel*10),snap=calm?0:Math.sin(Math.PI*clamp(rel/.16));
+        const pose=rel<-.045?4:rel>.23?0:5;
+        return {pose,lean:calm?0:d*(snap*(stage===5?.083:.05)-wind*.04),dx:0,dy:0}
+      }
       const shot=act==='shot',fire=shot?.17:.13,rest=age>(shot?.55:.35);
       const kick=calm?0:Math.sin(Math.PI*clamp((age-fire)/.145));
       const pose=rest?(moving?(shot?1:1+Math.floor(t*10)%2):0):
         shot?(age<.076||age>.405?4:5):(age<.05?0:5);
       return {pose,lean:-d*(shot?.046:.026)*kick,
         dx:-d*kick*(shot?8:3)*stretch,dy:!calm&&moving?-Math.abs(Math.sin(t*31.4))*4:0}
+    }
+    // The suit atlas has separate draw, raised-card and open-hand poses.
+    // Both the shadow and the throwing hand follow the same release clock.
+    function cardFrame(stage,age){
+      const rel=age-Fight.basics[5][stage-1].at;
+      if(rel>=-1e-6)return stage%2?0:1;
+      if(stage%2&&rel>-.057)return 3;
+      return stage===5?4:5
+    }
+    function cardPort(stage){
+      return stage%2?[.51,.76]:[.525,.59]
+    }
+    function gildedCard(angle,last){
+      c.save();c.rotate(angle);
+      if(last)c.scale(1.25,1.25);
+      const edge=[-14,-23,14,-23,17,-20,17,20,14,23,-14,23,-17,20,-17,-20];
+      poly(edge,last?'#ffcc3d':'#b5103e',ink,6);
+      poly(edge,null,last?white:gold,3);
+      poly([-13,-18,13,-18,13,18,-13,18],null,last?'#bc5217':'#ffbd73',1.5);
+      poly([0,-13,10,0,0,13,-10,0],last?'#cb1142':gold,white,1.6);
+      poly([0,-10,0,9,-7,0],last?'#ff4242':'#fff7ba');
+      for(const d of [-1,1])oval(9*d,14*d,2,2,last?'#be2137':white);
+      c.restore()
     }
     function emeraldRing(r,phase){
       c.save();c.rotate(phase);
@@ -3932,7 +4031,27 @@ const questInk=(function questPaint(){
       }
       c.restore()
     }
-    function rangedHand(act,age,d,x,y,h,lean,pose){
+    function rangedHand(act,age,d,x,y,h,lean,pose,stage=1,custom=false){
+      if(act==='card'){
+        const rel=age-Fight.basics[5][stage-1].at,last=stage===5;
+        if(rel>.13)return;
+        const frame=custom?cardFrame(stage,age):-1;
+        const tip=!custom?(pose===4?[-.30,.963]:[.45,.71]):frame===5?[.035,.59]:
+          frame===4?[-.155,1.027]:frame===3?[.46,.748]:cardPort(stage);
+        c.save();c.translate(x,y);c.scale(stretch,1);c.rotate(lean);c.scale(d*h/196,h/196);
+        c.translate(196*tip[0],-196*tip[1]);
+        const fade=clamp(1-rel/.13);
+        c.globalAlpha*=fade;
+        halo(0,0,last?68:44,last?'#ffb223':'#ff3358');
+        if(rel<0)star(10,-11,10+6*clamp(1+rel*10),4,white,age*8);
+        else{
+          const k=1-fade,dy=(stage%2?-1:1)*18;
+          poly([-53,dy,3,-6*fade,41*k,0,0,7*fade],gold);
+          star(3,0,(last?37:25)*fade,4,white,-.4+k);
+          if(last)oval(2,0,13+12*k,25+36*k,null,white,3,0,TAU,.32)
+        }
+        c.restore();return
+      }
       if(pose!==5)return;
       const shot=act==='shot',q=age-(shot?.17:.13);
       c.save();c.translate(x,y);c.scale(stretch,1);c.rotate(lean);c.scale(d,1);
@@ -3957,7 +4076,8 @@ const questInk=(function questPaint(){
       c.restore()
     }
     function rangedMissile(b,port){
-      const shot=b.type==='shot',d=b.face,spd=Math.abs(b.vx)||1;
+      const shot=b.type==='shot',card=b.type==='card',d=b.face,spd=Math.abs(b.vx)||1;
+      if(card)port=cardPort(b.combo);
       const actor=s.p[b.owner];
       const start=b.quest?actor.x:(Number.isFinite(b.sx)?b.sx:actor.x);
       const travel=Math.abs(b.x-start)/stretch;
@@ -3965,10 +4085,25 @@ const questInk=(function questPaint(){
       // behind the muzzle flash until the projectile clears the sprite.
       if(travel<size*(port?port[0]-.055:shot?.649:.405))return;
       const lift=b.lift||0;
-      const base=shot?.65:.625;
+      const base=card?.67:shot?.65:.625;
       const offset=port?base+(port[1]-base)*clamp(1-(travel/size-port[0])/1.9):base;
       c.save();c.translate(b.x,ground+b.z-lift-size*offset);c.scale(d*stretch,1);
       c.rotate(Math.atan2(b.vz||0,spd/stretch));
+      if(card){
+        const last=b.combo===5,l=clamp(travel-size*.38,22,last?178:136);
+        const phase=calm?-.32:(travel-size*port[0])*(b.combo%2?1:-1)*(b.combo===3?.029:.019);
+        halo(0,0,last?76:52,last?'#ffbd29':'#ff1c4c');
+        poly([-l,0,-23,-16,4,0,-23,16],'#ed114ec9');
+        poly([-l*.82,0,-19,-7,7,0,-19,7],last?white:gold);
+        for(const side of [-1,1]){
+          const w=side*(16+Math.sin(phase)*4);
+          poly([-l*.7,w*1.6,-16,w*.5,-7,w],last?lemon:'#ffb23d');
+          if(l>60)star(-l*(side>0?.43:.72),w,7,4,white,phase)
+        }
+        gildedCard(phase,last);
+        if(last)star(19,-21,16,4,white,phase*.5);
+        c.restore();return
+      }
       if(port&&b.combo===5){
         c.scale(1.25,1.25);
         oval(-4,0,shot?15:28,40,null,shot?lemon:jade,3,0,TAU,.25)
@@ -4007,15 +4142,19 @@ const questInk=(function questPaint(){
     }
     function rangedHit(v){
       const shot=v.type==='shotHit',a=clamp(v.life/v.max),q=1-a;
-      const tint=shot?'#ffac2a':'#00f783',spark=shot?'#ffed79':'#baff89';
-      c.save();c.translate(v.x,ground+v.z-(v.air||0)-size*(shot?.65:.625));c.scale(stretch,1);
+      const card=v.type==='cardHit';
+      const tint=card?'#f02447':shot?'#ffac2a':'#00f783',spark=card?gold:shot?'#ffed79':'#baff89';
+      c.save();c.translate(v.x,ground+v.z-(v.air||0)-size*(card?.67:shot?.65:.625));c.scale(stretch,1);
       c.globalAlpha=clamp(2*a);halo(0,0,94*a,tint);
-      if(!shot)emeraldRing(29+51*(1-a*a),q*2);
+      if(!shot&&!card)emeraldRing(29+51*(1-a*a),q*2);
       for(let j=0;j<10;j++){
         const theta=j*TAU/10+.23,dx=Math.cos(theta),dy=Math.sin(theta);
         const r=(j%2?98:69)*(1-a*a),len=(shot?37:25)*a+6;
         poly([dx*r,dy*r,dx*(r-len)+4*dy,dy*(r-len)-4*dx,dx*(r-len)-4*dy,dy*(r-len)+4*dx],j%2?tint:spark);
-        if(!shot)star(dx*(r+7),dy*(r+7)-q*29,8*a,4,white,q)
+        if(card){
+          const x=dx*(r+7),y=dy*(r+7),s=a*11;
+          poly([x-s*.62,y,x,y-s,x+s*.62,y,x,y+s],j%2?gold:tint,white,1.7)
+        }else if(!shot)star(dx*(r+7),dy*(r+7)-q*29,8*a,4,white,q)
       }
       star(0,0,68*a*a,shot?7:5,tint,q);
       star(0,0,42*a*a,shot?6:4,white,q-.31);c.restore()
@@ -4074,8 +4213,8 @@ function model(id,pose,x,y,h,d,tilt,alpha){
   const a=o.casting,act=a.act,d=a.face,age=a.max-a.life,q=clamp(age/a.max);
   const pulse=Math.sin(Math.PI*q),color=invocations[act];
   let pose=3,lean=.045*d*pulse;
-  if(act==='shot'||act==='orb'){
-   const frame=rangedPose(act,age,d,o.moving);
+  if(act==='shot'||act==='orb'||act==='card'){
+   const frame=rangedPose(act,age,d,o.moving,a.stage);
    pose=frame.pose;lean=frame.lean;x+=frame.dx;y+=frame.dy
   }else if(act==='pulldown'){
    const frame=pullPose(age,d);
@@ -4103,8 +4242,9 @@ function model(id,pose,x,y,h,d,tilt,alpha){
   }else if(color){
    pose=q<.38?4:5;lean=d*(pose===4?-.04:.025*pulse)
   }
-  sprite(true,pose,x,y,h,d,lean,alpha);
-  if(act==='shot'||act==='orb')rangedHand(act,age,d,x,y,h,lean,pose);
+  const cardArt=act==='card'&&window.CombatArt&&CombatArt.draw(c,5,cardFrame(a.stage,age),x,y,h,d,lean,alpha,stretch);
+  if(!cardArt)sprite(true,pose,x,y,h,d,lean,alpha);
+  if(act==='shot'||act==='orb'||act==='card')rangedHand(act,age,d,x,y,h,lean,pose,a.stage,cardArt);
   if(color){
    const raised=pose===4,r=raised?33:53-18*q;
    c.save();c.translate(x,y);c.scale(d*stretch,1);
@@ -4130,9 +4270,10 @@ function model(id,pose,x,y,h,d,tilt,alpha){
   const blind=o.blind>0;
   const yy=y-h-(blind?39:31);
   c.save();c.translate(x,yy);c.scale(stretch,1);
-  const color=blind?jade:invocations.reverse,half=blind?69:46;
+  const color=blind?jade:invocations.bind,half=blind?69:52;
   poly([-half,-14,half,-14,half-6,14,6-half,14],ink,color,2);
-  type(blind?'遮眼·僵直 '+(Math.ceil(o.blind*10)/10).toFixed(1):'↔ 反向',0,1,19,white,0);c.restore()
+  const seconds=blind?o.blind:o.bind;
+  type((blind?'遮眼·僵直 ':'定身 ')+(Math.ceil(seconds*10-1e-6)/10).toFixed(1),0,1,19,white,0);c.restore()
  }
  function playerMark(x,y,h){
   c.save();c.translate(x,y-h-32+(calm?0:3*Math.sin(t*4)));c.scale(stretch,1);
@@ -4169,7 +4310,7 @@ function model(id,pose,x,y,h,d,tilt,alpha){
   t=elapsed;stretch=worldX;size=hero.size;s.p[0]=hero;
   if(!front){
    if(run.heroId===1)seal(hero.x,G+hero.z,89*stretch,18,cyan,t*1.6,.88);
-   for(const o of enemies)if(o.hp>0&&o.reverse>0)compass(o)
+   for(const o of enemies)if(o.hp>0&&o.bind>0)bindRing(o)
   }
   for(const v of fx){
    if(!v.quest)continue;
@@ -4188,8 +4329,8 @@ function model(id,pose,x,y,h,d,tilt,alpha){
      const point=v.caught?cablePosition(v.enemy,v.tx,v.tz,(age-.38)/.28):v.enemy;
      cableLine(hero,point,v.face,v.caught?age-.38:age,v.caught);break
     }
-    case 'shotHit':case 'orbHit':rangedHit(v);break;
-    case 'shot':case 'orb':case 'soup':case 'hook':case 'arrow':
+    case 'shotHit':case 'orbHit':case 'cardHit':rangedHit(v);break;
+    case 'shot':case 'orb':case 'card':case 'soup':case 'hook':case 'arrow':
      missile({...v,owner:0,vx:v.vxShot,vz:v.vzShot});break;
     case 'pull':{
      const a=clamp(v.life/v.max);
@@ -4197,11 +4338,11 @@ function model(id,pose,x,y,h,d,tilt,alpha){
      const end=pullPosition(v);hookLine(end.x,G+end.z-96);
      c.restore();break
     }
-    case 'cap':case 'aim':case 'trace':case 'reverse':{
+    case 'cap':case 'aim':case 'trace':case 'bind':{
      target.x=v.tx;target.z=v.tz;
      const e={...v,owner:0};
      if(v.type==='cap')flyingCap(e);
-     else if(v.type==='reverse')reversal(e);
+     else if(v.type==='bind')bindFlash(e);
      else rifle(e);
      break
     }
@@ -4303,7 +4444,7 @@ function drawFighter(o){
   if(o.airborne)frame=7;
   else if(o.landing>0)frame=8;
   else if(o.hurt>0)frame=6;
-  else if(o.casting&&o.casting.key==='j'){
+  else if(o.casting&&o.casting.key==='j'&&o.casting.act!=='card'){
    const a=o.casting;
    frame=a.stage>=4&&a.max-a.life<a.move.at*.68?5:a.stage-1;
   }
@@ -4316,7 +4457,7 @@ function drawFighter(o){
   else if(!player&&!o.boss)mob15.draw(pose,x,y,h,o.face,tilt,alpha);
   else sprite(player,pose,x,y,h,o.face,tilt,alpha)
  }
- if(!player&&o.hp>0&&(o.blind>0||o.reverse>0))questInk.enemyMark(o,x,y,h,pose,tilt);
+ if(!player&&o.hp>0&&(o.blind>0||o.bind>0))questInk.enemyMark(o,x,y,h,pose,tilt);
  if(player&&o.dash>0){
   c.save();c.translate(o.x+o.face*21,o.y-90);c.scale(o.face,1);
   path([2,-110,92,-43,129,18,14,105,85,10],'#64ffe3cc');
@@ -4351,12 +4492,12 @@ function drawFighter(o){
   }
  }else{
   if(!o.boss){
-   const w=83,ty=y-h-(o.blind>0?70:o.reverse>0?60:19);
+   const w=83,ty=y-h-(o.blind>0?70:o.bind>0?60:19);
    box(x-w/2-2,ty-2,w+4,13,ink);box(x-w/2,ty,w,8,'#451c2c');box(x-w/2,ty,w*o.hp/o.max,8,o.ranged?'#ffac24':'#fb4428');box(x-w/2,ty,w*o.hp/o.max,2,'#fffffab0');
    if((o.ranged||o.rush)&&!o.wind)label(o.rush?'冲锋':'投手',x,ty-16,20,'#ffdf80',ink,4)
   }
   if(o.wind>0){
-   const yy=y-h-(o.boss?19:46)-(o.blind>0?51:o.reverse>0?41:0),s=1+.1*Math.sin(elapsed*22);
+   const yy=y-h-(o.boss?19:46)-(o.blind>0?51:o.bind>0?41:0),s=1+.1*Math.sin(elapsed*22);
    c.save();c.translate(x,yy);c.scale(s,s);
    path([0,-24,24,17,-24,17],'#fc4429',ink,4);
    label('!',0,3,28,white,null,0,heavy);c.restore()
@@ -4711,7 +4852,7 @@ try{boot()}catch(e){console.error(e);window.loadFailure()}
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'24',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'25',urls:[location.href.split('#')[0],...loaded]})
  }
  navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'})
   .then(()=>navigator.serviceWorker.ready).then(reg=>{

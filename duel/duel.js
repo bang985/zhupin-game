@@ -238,9 +238,9 @@ window.finishPad=function(button){
   [2,0,1,0,6,0,3,0], [2,0,1,0,3,0], [1,0,2,0,3,0],
   [0,1,0,2,0,3,0],   [0,2,0,1,0,3], [1,0,2,0,6,0,3,0]
  ];
- function create(){
+ function create(seek=-1,turn=0,next=48){
   const F=root.Fight;
-  let next=48,turn=0,stuck=0,follow=false,seek=-1,x=0,y=0,think=0;
+  let stuck=0,follow=false,x=0,y=0,think=0;
   function input(k){
    const hit=Array(8).fill(false);
    if(k!==undefined)hit[k]=true;
@@ -274,7 +274,7 @@ window.finishPad=function(button){
    }
    const dx=q.x-p.x,dz=q.z-p.z,d=Math.abs(dx),lane=Math.abs(dz);
    seek=Math.sign(dx)||p.face;
-   const id=p.hero,ranged=id===3||id===4;
+   const id=p.hero,ranged=id===3||id===4||id===5;
    if(follow&&(!p.chain||p.combo!==1))follow=false;
    const pattern=strings[id],planned=follow?0:pattern[turn%pattern.length];
    const k=p.cd[planned]?0:planned;
@@ -296,6 +296,7 @@ window.finishPad=function(button){
      // The trainee can practise removing a cap before the next attack.
      if(id===4&&k===1)next=230;
      if(id===3)next+=32;
+     if(id===5&&k===6)next=30;
      follow=k===0
     }else follow=false;
     return input(k)
@@ -314,7 +315,7 @@ window.finishPad=function(button){
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), clock=()=>performance.now();
-const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong','reverse']],scrolls=['armor','scatter','wind'];
+const H=Fight.heroes,S=Fight.seals,icons=[['punch','steal','rush','bolt','coat'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['card','houyi','nezha','wukong','bind']],scrolls=['armor','scatter','wind'];
 const validHero=id=>Number.isInteger(id)&&id>=0&&id<H.length;
 const training=new URLSearchParams(location.search).get('mode')==='training';
 
@@ -386,10 +387,16 @@ document.addEventListener('keydown',e=>{
   else $('#trainingHeader a').click()
  }else if(mode==='lobby'){$('#picker').hidden=true;closeModal()}
 });
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序、特性和克制对象。</p><p><b>英雄克制</b> 对克制的英雄普攻伤害增加 '+Fight.counterBonus+'%，按实际命中目标结算。技能、秘卷不享受克制加成。训练场使用相同规则。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>轴系偏差 · 定身封印</b> 使最近的可见敌人僵直 2 秒，无法移动、跳跃、普攻或放技能。替身可解，霸体、无敌和受击保护可挡。冷却 15 秒。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的定身封印。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];
  $('#skillText').textContent=slot?(a.short?a.name+'　':'')+a.desc+' · '+a.cd+' 秒冷却':'五段普攻　'+Fight.basics[hero].map(m=>m.name).join(' › ');
+ if(!slot){
+  const trait=Fight.traits[hero],info=document.createElement('strong');
+  const threat=Fight.traits.findIndex(t=>t.beats===hero);
+  info.textContent=Fight.traitText(hero)+'　克制'+H[trait.beats].name+'（普攻 +'+Fight.counterBonus+'%）　提防'+H[threat].name;
+  $('#skillText').appendChild(info)
+ }
  $$('[data-skill]').forEach((e,i)=>e.classList.toggle('chosen',slot===i))
 }
 function roster(){
@@ -397,7 +404,7 @@ function roster(){
  $('#abilities').innerHTML=loadoutMoves(hero).map((a,k)=>'<button data-skill="'+k+'" aria-label="'+a.name+'"><i>'+duelIcon(icons[hero][k])+'</i>'+(a.short||a.name)+'</button>').join('');
  $('#seals').innerHTML=S.map((a,k)=>'<button data-seal="'+k+'" class="'+(k===seal?'chosen':'')+'"><i>'+duelIcon(scrolls[k])+'</i>'+a.name+'</button>').join('');
  $('#sealText').textContent=S[seal].desc+' · '+S[seal].cd+' 秒冷却';
- $('#roleText').textContent=['羽绒膨胀，减伤 60%','拉近对手，封锁走位','下拉抓取，哑铃砸地','狙击点射，后撤拉扯','绿焰法球，白帽遮眼并僵直','召唤神将，颠倒方向'][hero];skills()
+ $('#roleText').textContent=['羽绒膨胀，减伤 60%','拉近对手，封锁走位','下拉抓取，哑铃砸地','狙击点射，后撤拉扯','绿焰法球，白帽遮眼并僵直','远程飞牌，定身 2 秒'][hero];skills()
 }
 $('.roster').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -410,7 +417,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=24#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=25#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -529,12 +536,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:24,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version:25,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:24,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version:25,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -551,7 +558,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==24)return room.send({k:'version21'},id);
+ if(m.version!==25)return room.send({k:'version21'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -582,7 +589,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==24)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==25)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -716,7 +723,7 @@ function freeMotion(p){
 }
 function predictMotion(g,m,now){
  const p=g.p[me],prev=game.p[me];
- const free=freeMotion(p)&&freeMotion(prev)&&p.hp===prev.hp&&(p.reverse>0)===(prev.reverse>0);
+ const free=freeMotion(p)&&freeMotion(prev)&&p.hp===prev.hp;
  // A pre-launch snapshot is not a rejection, even in the first packet
  // after countdown or reconnect, before a movement sample is acknowledged.
  const pendingJump=free&&prev.jumping&&!p.jumping&&m.jumpAck?.[me]<pulses[JUMP];
@@ -739,9 +746,9 @@ function predictMotion(g,m,now){
  // or cooldown effects. Reuse the game's exact gait, collisions and bounds.
  // Do not run combat ahead or re-trigger any button on a delayed packet.
  const sim={...g,fx:[],shots:[],p:g.p.map(q=>({...defaults,cd:defaults.cd.slice(),
-  x:q.x,z:q.z,face:q.face,hp:q.hp,air:q.air,vy:q.vy,jumping:q.jumping}))};
+  hero:q.hero,x:q.x,z:q.z,face:q.face,hp:q.hp,air:q.air,vy:q.vy,jumping:q.jumping}))};
  const body=sim.p[me],axes=[];
- for(const k of ['speed','reverse','coat','stride','walkZ'])body[k]=p[k];
+ for(const k of ['speed','coat','stride','walkZ'])body[k]=p[k];
  for(let n=ticks;n>0;n--){
   const at=now-(n-.5)*1000/60;
   while(idx+1<historyAxes.length&&historyAxes[idx+1].at<=at)idx++;
@@ -1063,7 +1070,7 @@ function setupHUD(){
   return '<div class="hp side'+side+(i===me?' own':'')+(size===6&&p.hero===2?' compact':'')+'"'+pos+'><div class="fighterName"><strong>'+prefix+H[p.hero].name+'</strong><span></span></div><div class="track"><i></i></div><div class="effects"><div class="states"></div><div class="coatTime" hidden></div></div></div>'
  }).join('');
  barEls=$$('.hp').map(el=>({num:el.querySelector('span'),bar:el.querySelector('i'),states:el.querySelector('.states'),coat:el.querySelector('.coatTime')}));
- $('#callout').hidden=true;$('#hint').hidden=true;$('#reverseNotice').hidden=true;stickBtn.classList.remove('inverted');oldTimer=0
+ $('#callout').hidden=true;$('#hint').hidden=true;$('#bindNotice').hidden=true;oldTimer=0
 }
 function txt(el,value){if(el.textContent!==value)el.textContent=value}
 const hitState=$('#hitState'),chainPanel=$('#string'),segments=$$('#string i');
@@ -1079,7 +1086,7 @@ function updateFeedback(p){
  arena.classList.toggle('jumping',!!p.jumping);
  hitState.hidden=!p.hp||!locked||p.blind>0||didEnd||paused;
  if(!hitState.hidden){
-  txt(hitState.firstElementChild,p.air>0?'击飞':'硬直');
+  txt(hitState.firstElementChild,p.bind>0?'定身':p.air>0?'击飞':'硬直');
   txt(hitState.lastElementChild,sub?'按替身脱身':p.cd[5]?'替身 '+Math.ceil(p.cd[5])+'s':'受击中');
   hitState.classList.toggle('available',sub)
  }
@@ -1097,13 +1104,12 @@ function draw(){
  updateFeedback(m);
  const rivals=paintArena(ctx,visualFrame(s),imgs,me,s.t)||[];
  const inView=p=>Fight.inView(s,me,p),hasTarget=Fight.hasTarget(s,me);
- const inv=m.reverse>0,opposite=s.p.find((p,i)=>i%2!==me%2&&p.reverse>0&&inView(p)),notice=$('#reverseNotice');
- notice.hidden=didEnd||(!inv&&!opposite);
- stickBtn.classList.toggle('inverted',inv&&!didEnd);
+ const bound=m.bind>0,opposite=s.p.find((p,i)=>i%2!==me%2&&p.bind>0&&inView(p)),notice=$('#bindNotice');
+ notice.hidden=didEnd||paused||!m.hp||(!bound&&(!opposite||m.blind>0));
  if(!notice.hidden){
-  const seconds=inv?m.reverse:opposite.reverse;
-  notice.classList.toggle('mine',inv);
-  txt(notice.querySelector('span'),inv?'方向颠倒':'对手方向颠倒');
+  const seconds=bound?m.bind:opposite.bind;
+  notice.classList.toggle('mine',bound);
+  txt(notice.querySelector('span'),bound?'已被定身':size===2?'对手定身':H[opposite.hero].name+'定身');
   txt(notice.querySelector('strong'),(Math.ceil(seconds*10-1e-7)/10).toFixed(1)+' 秒')
  }
  for(const v of s.fx)if(v.type==='trace'&&inView(s.p[v.owner])&&s.t-lastSnap[v.owner]>.28){

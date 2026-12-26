@@ -4,7 +4,7 @@
   const TAU=Math.PI*2, ground=462, ink='#0b1028', white='#fffefa', lemon='#ffde4d';
   const cyan='#74f7ff', hot='#ff6745', violet='#ce8cff', teams=[cyan,'#ff7957'];
   const jade='#53ff9b', gold='#ffd45e';
-  const invocations={houyi:'#45eaff',nezha:'#ff583d',wukong:'#ffc53a',reverse:'#ff52c8'};
+  const invocations={houyi:'#45eaff',nezha:'#ff583d',wukong:'#ffc53a',bind:'#ff52c8'};
   // Weapon tips relative to the ankle pivot, measured in nominal actor heights.
   const ports={
     shot:[[.557,.767],[.62,.605],[.555,.686],[.534,.486],[.463,.927]],
@@ -134,7 +134,7 @@
     [[-63,68],[-65,77],[-9],[-71,72],[-30,57]],
     [[-51,47],[-28,59],[-85,98],[-44,43],[-79,89]],
     [[-63,74],[-36,74],[-89,87],[-67,82],[105]],
-    [[-57,72],[-50,85],[-9],[-63,80],[-66,84]]
+    [[-57,72],[-50,85],[-9],[-63,80],[-66,84],[-56,70]]
   ];
   const shadeCache=new WeakMap();
   window.paintArena=function(c,s,images,me,now){
@@ -151,7 +151,7 @@
           return v.x+(v.r||130)>=edgeL&&v.x-(v.r||130)<=edgeR;
         case 'cap':case 'cable':case 'cablePull':case 'pull':
           return !!s.p[v.target]&&visible(s.p[v.owner])&&visible(s.p[v.target]);
-        case 'reverse':return visible(s.p[v.target]);
+        case 'bind':return s.p[v.target]?.bind>0&&visible(s.p[v.target]);
         case 'delay':return visible(s.p[v.target]);
         case 'warnBell':case 'bellImpact':return visible(s.p[v.owner]);
         default:return visible(v)
@@ -181,7 +181,7 @@
     const flying=p=>p.air>0||p.vy>0;
     const jumping=p=>!!p.jumping&&p.hp>0&&flying(p);
     const lift=p=>Math.min(p.air||0,floorY+p.z-.8*size-90);
-    const statusOf=p=>jumping(p)?'跳跃':flying(p)?'浮空':p.blind>0?'僵直':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
+    const statusOf=p=>p.bind>0?'定身':jumping(p)?'跳跃':flying(p)?'浮空':p.blind>0?'僵直':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
     const landing=i=>fx.find(v=>v.type==='land'&&v.owner===i);
     function aboveHead(p,i){
       const land=landing(i);
@@ -349,7 +349,8 @@
       if(!cache){cache=new Map();shadeCache.set(images,cache)}
       const stride=(g.walk||g.jump)&&!p.coat&&window.StrideArt;
       const land=landing(i);
-      const frame=g.walk||g.jump?-1:flying(p)?7:p.blind>0||p.stun>0?6:land&&!land.jumping?8:
+      const frame=g.walk||g.jump?-1:flying(p)?7:p.blind>0||p.bind>0||p.stun>0?6:land&&!land.jumping?8:
+        p.act==='card'&&p.swing>0?cardFrame(p.combo,p.dur-p.swing):
         p.combo>0&&p.swing>0?p.combo-1:-1;
       const source=stride||(frame>=0&&window.CombatArt);
       const key=p.hero*32+(stride?16+g.k:source?4+frame:g.pose);
@@ -386,7 +387,8 @@
       pool.addColorStop(0,'#09132b99');pool.addColorStop(.55,'#070f264c');pool.addColorStop(1,'#06092200');
       c.globalAlpha=1-(g.jump?.38:.62)*rise;c.fillStyle=pool;c.fillRect(-94,-94,188,188);c.restore();
       if(!air&&!g.jump&&p.hp>0){
-        const hitFeet=p.swing>0&&!p.stun&&p.combo&&['punch','shot','orb'].includes(p.act)&&strikeFeet[p.hero][p.combo-1];
+        const hitFeet=p.swing>0&&!p.stun&&p.combo&&['punch','shot','orb','card'].includes(p.act)&&
+          strikeFeet[p.hero][p.act==='card'?cardFrame(p.combo,p.dur-p.swing):p.combo-1];
         const contact=g.art?[g.heel]:hitFeet||g.feet;
         for(const foot of contact){
           const sole=foot*p.face*k;
@@ -525,37 +527,45 @@
       poly([-148,26,-148+296*left,26],null,jade,7,false);
       star(-148+296*left,26,12,4,white);c.restore()
     }
-    function compass(p){
-      const f=invocations.reverse,phase=calm?0:t*3.8;
+    function bindRing(p){
+      const f=invocations.bind,phase=calm?0:t*4;
       c.save();c.translate(p.x,ground+p.z+3);c.scale(stretch,1);
-      c.globalAlpha=clamp(p.reverse*5);
-      oval(0,0,110,29,'#5b104c8b',f,3);
-      for(let i=0;i<4;i++){
-        const a=phase+i*Math.PI/2;oval(0,0,117,33,null,i%2?white:f,5,a,a+.84)
-      }
-      const d=4*Math.sin(phase*2);
+      c.globalAlpha*=clamp(p.bind*8);
+      oval(0,0,108,29,'#510c34a3',f,3);
+      // A stationary seal. The outer rim drains with the two-second lock.
+      oval(0,0,116,34,null,ink,8);
+      oval(0,0,116,34,null,gold,5,-Math.PI/2,TAU*clamp(p.bind/2)-Math.PI/2);
+      poly([-96,0,0,-27,96,0,0,27],null,'#ffbdd6',3);
       for(const sign of [-1,1]){
         c.save();c.scale(sign,1);
-        const bend=[-89-d,-17,-53,-17,41,19,88+d,19];
-        poly(bend,null,ink,12,false);poly(bend,null,sign>0?f:'#82edff',7,false);
-        poly([69+d,3,101+d,19,69+d,35,77+d,19],sign>0?f:'#82edff',ink,3);
+        const h=33+3*Math.sin(phase);
+        poly([60,-4,88,-h-27,104,4,84,13],'#e00a687d',f,3);
+        poly([74,-7,88,-h,98,-7,88,7],'#a80d50',gold,2.5);
+        star(88,-h,11,4,white);
         c.restore()
       }
       c.restore()
     }
-    function reversal(v){
-      const q=1-v.life/v.max,d=s.p[v.target]||s.p[v.owner^1];
-      c.save();
-      for(let i=0;i<2;i++){
-        const x=i?d.x:v.x,y=ground+(i?d.z-(d.air||0):v.z)-98;
-        const r=36+94*(i?1-q:q);
-        c.globalAlpha=Math.sin(Math.PI*q)*.89;
-        for(let j=0;j<2;j++){
-          const theta=Math.PI*j+q*4, col=j?'#81f7ff':invocations.reverse;
-          oval(x,y,r*stretch,r,null,col,8,theta,theta+2);
-          star(x+Math.cos(theta+2)*r*stretch,y+Math.sin(theta+2)*r,18,4,white,theta)
-        }
+    function bindFlash(v){
+      const q=clamp(1-v.life/v.max),d=s.p[v.target]||s.p[v.owner^1];
+      if(!d)return;
+      const gap=calm?0:67*(1-clamp(q*2.6))**2;
+      c.save();c.translate(d.x,ground+d.z-(d.air||0)-84);c.scale(stretch,1);
+      c.globalAlpha*=clamp((1-q)*2.6);
+      halo(0,0,99,invocations.bind);
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);c.translate(gap,0);
+        const band=[-72,-47,-55,-49,77,37,59,51];
+        poly(band,'#b51c59',ink,4);poly(band,null,gold,2);
+        poly([-56,-39,60,38],null,'#ff91aa',3,false);
+        c.restore()
       }
+      // Close the shackle when the bands meet.
+      oval(0,-9-gap*.3,16,18,null,ink,12,Math.PI,TAU);
+      oval(0,-9-gap*.3,16,18,null,white,7,Math.PI,TAU);
+      poly([-23,-11,23,-11,23,14,0,27,-23,14],gold,ink,4);
+      poly([0,-7,9,5,0,18,-9,5],'#a91148');
+      if(!calm)star(21,-11,27*clamp(1-Math.abs(q-.41)*4),4,white,q);
       c.restore()
     }
     // A ground seal identifies the independent attacks even if the caster is hit.
@@ -738,18 +748,8 @@
           }
           poly(path,null,'#a63d15',6,false);poly(path,null,k===1?white:gold,3.6,false)
         }
-      }else if(h===5&&j>=3){
-        const r=last?43:31;
-        c.save();c.translate(76+u*54,-102-(last?100*u:0));c.rotate(last?Math.PI*.25:(u-.5)*1.4);
-        halo(0,0,r*1.9,'#ff9924');
-        for(const k of [1,.8]){
-          const w=r*k*(last?1:.64),l=r*k;
-          poly([-w,-l,w,-l,w,l,-w,l],k===1?'#e67c354d':null,k===1?gold:white,3)
-        }
-        if(last)c.rotate(-Math.PI*.25);
-        c.scale(p.face,1);type(last?'印':'令',0,0,r,lemon,4);c.restore()
       }
-      if(!j&&h!==5||h===0&&j===3){
+      if(!j||h===0&&j===3){
         const thick=j===3?62:h===1?9:21;
         for(const d of [-1,1]){
           const edge=d*thick;
@@ -757,9 +757,9 @@
           poly([29,-115+edge,102+51*u,-114+edge*.52,85,-119+edge],white)
         }
       }else if(h!==1||j!==2&&j!==3){
-        const high=rise||j===2&&h!==5,sign=high||j===1&&h===5?-1:1;
-        const half=last?114:high?66:h===5&&j===2?28:52;
-        const base=smash?-115:high?-110:-103,radius=last?129:j===2&&h!==5?95:122;
+        const high=rise||j===2,sign=high?-1:1;
+        const half=last?114:high?66:52;
+        const base=smash?-115:high?-110:-103,radius=last?129:j===2?95:122;
         c.save();c.translate(0,base+sign*(u-.5)*half);c.scale(1,sign);
         c.beginPath();c.moveTo(21,-half);
         c.quadraticCurveTo(radius+78,-half*.47,radius-8,half);
@@ -775,7 +775,7 @@
         }
       }
       if(rel>=0){
-        const x0=(j===2&&h!==5?90:126)+u*22,y0=-103+(smash?87:rise?-83:j===2?-25:0)*u;
+        const x0=(j===2?90:126)+u*22,y0=-103+(smash?87:rise?-83:j===2?-25:0)*u;
         star(x0,y0,(last?40:25)*fade,5,white,j*.42);
         if(smash)oval(116,-5,110*u,24*u,null,violet,9*fade+1);
         if(!calm)for(let k=0;k<j+2;k++){
@@ -822,13 +822,42 @@
       c.restore()
     }
     // Retain the original timing for campaign and fallback frames.
-    function rangedPose(act,age,d,moving){
+    function rangedPose(act,age,d,moving,stage=1){
+      if(act==='card'){
+        const rel=age-Fight.strikes[5][stage-1].at;
+        const wind=clamp(-rel*10),snap=calm?0:Math.sin(Math.PI*clamp(rel/.16));
+        const pose=rel<-.045?4:rel>.23?0:5;
+        return {pose,lean:calm?0:d*(snap*(stage===5?.083:.05)-wind*.04),dx:0,dy:0}
+      }
       const shot=act==='shot',fire=shot?.17:.13,rest=age>(shot?.55:.35);
       const kick=calm?0:Math.sin(Math.PI*clamp((age-fire)/.145));
       const pose=rest?(moving?(shot?1:1+Math.floor(t*10)%2):0):
         shot?(age<.076||age>.405?4:5):(age<.05?0:5);
       return {pose,lean:-d*(shot?.046:.026)*kick,
         dx:-d*kick*(shot?8:3)*stretch,dy:!calm&&moving?-Math.abs(Math.sin(t*31.4))*4:0}
+    }
+    // The suit atlas has separate draw, raised-card and open-hand poses.
+    // Both the shadow and the throwing hand follow the same release clock.
+    function cardFrame(stage,age){
+      const rel=age-Fight.strikes[5][stage-1].at;
+      if(rel>=-1e-6)return stage%2?0:1;
+      if(stage%2&&rel>-.057)return 3;
+      return stage===5?4:5
+    }
+    function cardPort(stage){
+      return stage%2?[.51,.76]:[.525,.59]
+    }
+    function gildedCard(angle,last){
+      c.save();c.rotate(angle);
+      if(last)c.scale(1.25,1.25);
+      const edge=[-14,-23,14,-23,17,-20,17,20,14,23,-14,23,-17,20,-17,-20];
+      poly(edge,last?'#ffcc3d':'#b5103e',ink,6);
+      poly(edge,null,last?white:gold,3);
+      poly([-13,-18,13,-18,13,18,-13,18],null,last?'#bc5217':'#ffbd73',1.5);
+      poly([0,-13,10,0,0,13,-10,0],last?'#cb1142':gold,white,1.6);
+      poly([0,-10,0,9,-7,0],last?'#ff4242':'#fff7ba');
+      for(const d of [-1,1])oval(9*d,14*d,2,2,last?'#be2137':white);
+      c.restore()
     }
     function emeraldRing(r,phase){
       c.save();c.rotate(phase);
@@ -843,7 +872,27 @@
       }
       c.restore()
     }
-    function rangedHand(act,age,d,x,y,h,lean,pose){
+    function rangedHand(act,age,d,x,y,h,lean,pose,stage=1,custom=false){
+      if(act==='card'){
+        const rel=age-Fight.strikes[5][stage-1].at,last=stage===5;
+        if(rel>.13)return;
+        const frame=custom?cardFrame(stage,age):-1;
+        const tip=!custom?(pose===4?[-.30,.963]:[.45,.71]):frame===5?[.035,.59]:
+          frame===4?[-.155,1.027]:frame===3?[.46,.748]:cardPort(stage);
+        c.save();c.translate(x,y);c.scale(stretch,1);c.rotate(lean);c.scale(d*h/196,h/196);
+        c.translate(196*tip[0],-196*tip[1]);
+        const fade=clamp(1-rel/.13);
+        c.globalAlpha*=fade;
+        halo(0,0,last?68:44,last?'#ffb223':'#ff3358');
+        if(rel<0)star(10,-11,10+6*clamp(1+rel*10),4,white,age*8);
+        else{
+          const k=1-fade,dy=(stage%2?-1:1)*18;
+          poly([-53,dy,3,-6*fade,41*k,0,0,7*fade],gold);
+          star(3,0,(last?37:25)*fade,4,white,-.4+k);
+          if(last)oval(2,0,13+12*k,25+36*k,null,white,3,0,TAU,.32)
+        }
+        c.restore();return
+      }
       if(pose!==5)return;
       const shot=act==='shot',q=age-(shot?.17:.13);
       c.save();c.translate(x,y);c.scale(stretch,1);c.rotate(lean);c.scale(d,1);
@@ -868,7 +917,8 @@
       c.restore()
     }
     function rangedMissile(b,port){
-      const shot=b.type==='shot',d=b.face,spd=Math.abs(b.vx)||1;
+      const shot=b.type==='shot',card=b.type==='card',d=b.face,spd=Math.abs(b.vx)||1;
+      if(card)port=cardPort(b.combo);
       const actor=s.p[b.owner];
       const start=b.quest?actor.x:(Number.isFinite(b.sx)?b.sx:actor.x);
       const travel=Math.abs(b.x-start)/stretch;
@@ -876,10 +926,25 @@
       // behind the muzzle flash until the projectile clears the sprite.
       if(travel<size*(port?port[0]-.055:shot?.649:.405))return;
       const lift=b.lift||0;
-      const base=shot?.65:.625;
+      const base=card?.67:shot?.65:.625;
       const offset=port?base+(port[1]-base)*clamp(1-(travel/size-port[0])/1.9):base;
       c.save();c.translate(b.x,ground+b.z-lift-size*offset);c.scale(d*stretch,1);
       c.rotate(Math.atan2(b.vz||0,spd/stretch));
+      if(card){
+        const last=b.combo===5,l=clamp(travel-size*.38,22,last?178:136);
+        const phase=calm?-.32:(travel-size*port[0])*(b.combo%2?1:-1)*(b.combo===3?.029:.019);
+        halo(0,0,last?76:52,last?'#ffbd29':'#ff1c4c');
+        poly([-l,0,-23,-16,4,0,-23,16],'#ed114ec9');
+        poly([-l*.82,0,-19,-7,7,0,-19,7],last?white:gold);
+        for(const side of [-1,1]){
+          const w=side*(16+Math.sin(phase)*4);
+          poly([-l*.7,w*1.6,-16,w*.5,-7,w],last?lemon:'#ffb23d');
+          if(l>60)star(-l*(side>0?.43:.72),w,7,4,white,phase)
+        }
+        gildedCard(phase,last);
+        if(last)star(19,-21,16,4,white,phase*.5);
+        c.restore();return
+      }
       if(port&&b.combo===5){
         c.scale(1.25,1.25);
         oval(-4,0,shot?15:28,40,null,shot?lemon:jade,3,0,TAU,.25)
@@ -918,15 +983,19 @@
     }
     function rangedHit(v){
       const shot=v.type==='shotHit',a=clamp(v.life/v.max),q=1-a;
-      const tint=shot?'#ffac2a':'#00f783',spark=shot?'#ffed79':'#baff89';
-      c.save();c.translate(v.x,ground+v.z-(v.air||0)-size*(shot?.65:.625));c.scale(stretch,1);
+      const card=v.type==='cardHit';
+      const tint=card?'#f02447':shot?'#ffac2a':'#00f783',spark=card?gold:shot?'#ffed79':'#baff89';
+      c.save();c.translate(v.x,ground+v.z-(v.air||0)-size*(card?.67:shot?.65:.625));c.scale(stretch,1);
       c.globalAlpha=clamp(2*a);halo(0,0,94*a,tint);
-      if(!shot)emeraldRing(29+51*(1-a*a),q*2);
+      if(!shot&&!card)emeraldRing(29+51*(1-a*a),q*2);
       for(let j=0;j<10;j++){
         const theta=j*TAU/10+.23,dx=Math.cos(theta),dy=Math.sin(theta);
         const r=(j%2?98:69)*(1-a*a),len=(shot?37:25)*a+6;
         poly([dx*r,dy*r,dx*(r-len)+4*dy,dy*(r-len)-4*dx,dx*(r-len)-4*dy,dy*(r-len)+4*dx],j%2?tint:spark);
-        if(!shot)star(dx*(r+7),dy*(r+7)-q*29,8*a,4,white,q)
+        if(card){
+          const x=dx*(r+7),y=dy*(r+7),s=a*11;
+          poly([x-s*.62,y,x,y-s,x+s*.62,y,x,y+s],j%2?gold:tint,white,1.7)
+        }else if(!shot)star(dx*(r+7),dy*(r+7)-q*29,8*a,4,white,q)
       }
       star(0,0,68*a*a,shot?7:5,tint,q);
       star(0,0,42*a*a,shot?6:4,white,q-.31);c.restore()
@@ -978,7 +1047,7 @@
       const gait=feet[i];
       const a=delta(p),act=gait.walk||gait.jump?'':p.act,dir=p.face,y=ground+gait.z-lift(p);
       const charge=(act==='rush'||act==='drive'||act==='dashPalm')&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
-      const move=attack&&(act==='punch'||act==='shot'||act==='orb')&&Fight.basics?.[p.hero]?.[p.combo-1];
+      const move=attack&&(act==='punch'||act==='shot'||act==='orb'||act==='card')&&Fight.strikes?.[p.hero]?.[p.combo-1];
       const land=landing(i),age=p.dur-p.swing;
       let lean=0, pose=0, dx=0,dy=0,frame=-1;
       if(p.hp<=0){lean=-dir*1.21;dy=-8}
@@ -994,7 +1063,10 @@
         const windup=final&&pre>.34;
         frame=windup?5:p.combo-1;
         const kick=calm?0:Math.sin(Math.PI*clamp(rel/.14));
-        if(act==='punch'){
+        if(act==='card'){
+          const cast=rangedPose(act,age,dir,p.moving,p.combo);
+          frame=cardFrame(p.combo,age);pose=cast.pose;lean=cast.lean
+        }else if(act==='punch'){
           pose=pre>.6?0:3;
           lean=calm?0:dir*(.055*kick-.046*pre);
           dx=dir*(kick*8-pre*6);
@@ -1056,7 +1128,7 @@
           dx=dir*(raised?-4:9*force);
         }
       }else if(land&&!land.jumping&&!gait.walk){frame=8}
-      else if(p.hero===5&&!p.moving&&fx.some(v=>v.type==='reverse'&&v.owner===i&&v.life>.13)){
+      else if(p.hero===5&&!p.moving&&fx.some(v=>v.type==='bind'&&v.owner===i&&v.life>.13)){
         pose=5
       }else{
         pose=gait.pose;lean=gait.lean;dy=gait.dy
@@ -1103,7 +1175,8 @@
         gait.absorb?stretch*(1+.024*gait.absorb)*size/gait.height:stretch);
       if(p.blind>0&&p.hp>0)wornCap(p,x,run?y+gait.liftHeel:y+dy+(gait.absorb?size-gait.height:0),pose,run?gait.tilt:lean,
         run?gait.head:art?crowns[p.hero][frame]:null);
-      if(move&&frame>=0&&frame<=5)basicLight(p,move,x,y+dy,lean,age,art,frame===5);
+      if(move&&act==='card')rangedHand(act,age,dir,x,y+dy,size,lean,pose,p.combo,art);
+      else if(move&&frame>=0&&frame<=5)basicLight(p,move,x,y+dy,lean,age,art,frame===5);
       else if(attack&&(act==='shot'||act==='orb'))rangedHand(act,age,dir,x,y+dy,size,lean,pose);
       if(p.hero===5&&attack&&invocations[act]){
         const tint=invocations[act],raised=pose===4;
@@ -1173,8 +1246,7 @@
       c.save();c.translate(tx,Math.max(145+view.z,top)+(calm?0:2*Math.sin(t*4+i)));c.scale(stretch,1);
       poly([-half+3,-16,half+4,-16,half-3,13,7,13,-1,23,-9,13,-half-4,13],teams[i],ink,3);
       type((i+1)+'P'+(self?' 我':''),0,0,21,ink,0);
-      if(status)type(status,0,low?38:-36,22,p.armor>0||p.stun>0?lemon:p.safe>0?'#e5cbff':cyan,5);
-      if(p.reverse>0)type('反向',(x>edgeR-170*stretch?-1:1)*(half+34),-1,23,'#ff97eb',6);
+      if(status)type(status,0,low?38:-36,22,p.bind>0?'#ffb7d4':p.armor>0||p.stun>0?lemon:p.safe>0?'#e5cbff':cyan,5);
       c.restore()
     }
     // Team badges share the same camera projection as the characters.
@@ -1182,7 +1254,7 @@
     function teamTags(){
       const heads=order.map(i=>{
         const p=s.p[i],mine=i===me,aim=i===lock;
-        const status=p.blind>0?statusOf(p):jumping(p)?'跳跃':p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
+        const status=p.coat&&!jumping(p)?'减伤60%':statusOf(p);
         const x=(p.x-focus)*zoom+640,y=aboveHead(p,i)-view.z;
         return {i,p,x,y,mine,aim,status,half:(mine?62:49)*ratio}
       });
@@ -1233,7 +1305,7 @@
           }
           if(!h.shifted)poly([0,15,9,23,0,31,-9,23],lemon,ink,2)
         }
-        if(status)type(status,0,-34,22,jumping(p)?cyan:p.reverse?'#ff97eb':lemon,6);
+        if(status)type(status,0,-34,22,jumping(p)?cyan:p.bind>0?'#ffb7d4':lemon,6);
         c.restore()
       }
     }
@@ -1249,7 +1321,7 @@
       }
     }
     function missile(b,port,drawLine=true){
-      if(b.type==='shot'||b.type==='orb'){rangedMissile(b,port);return}
+      if(b.type==='shot'||b.type==='orb'||b.type==='card'){rangedMissile(b,port);return}
       const x=b.x,y=ground+b.z-96,owner=s.p[b.owner];
       if(drawLine&&b.type==='hook')noodle(owner.x+owner.face*78*stretch,ground+owner.z-114,x,y,t*21);
       c.save();c.translate(x,y);c.scale(b.face*stretch,1);
@@ -1447,7 +1519,7 @@
       }
     }
     function effect(v){
-      if(v.type==='shotHit'||v.type==='orbHit'){rangedHit(v);return}
+      if(v.type==='shotHit'||v.type==='orbHit'||v.type==='cardHit'){rangedHit(v);return}
       if(v.type==='land')return;
       const r=v.r||130,a=clamp(v.life/v.max),q=1-a,owner=s.p[v.owner];
       c.save();c.translate(v.x,ground+v.z);c.globalAlpha=clamp(a*2.6);
@@ -1582,7 +1654,7 @@
     for(const v of fx)if(v.type==='nezha'||v.type==='wukong')spiritFloor(v);
     for(const i of order)shadow(s.p[i],i);
     for(const v of fx)if(v.type==='houyi'||v.type==='nezha'||v.type==='wukong')summon(v);
-    for(const i of order)if(s.p[i].reverse>0&&s.p[i].hp>0)compass(s.p[i]);
+    for(const i of order)if(s.p[i].bind>0&&s.p[i].hp>0)bindRing(s.p[i]);
     for(const i of order)fighter(s.p[i],i);
     // A very light dusk wash unifies the floor and sprites, leaving HUD
     // labels, projectile colours and the attack flashes above it untouched.
@@ -1600,7 +1672,7 @@
         rifle({...v,x},visible(q)&&Fight.inView(s,v.owner,q)?q:null)
       }
       else if(v.type==='cap')flyingCap(v);
-      else if(v.type==='reverse')reversal(v);
+      else if(v.type==='bind')bindFlash(v);
       else if(v.type==='wukong'&&v.n)staffImpact(v);
       else effect(v)
     }
