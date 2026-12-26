@@ -377,3 +377,4 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #arena #string i.on{background:#c9f9ff}
 #arena #string.finisher i{background:#ffda8a}
 #arena #string.finisher strong{color:#ffda8a}
+#arena #linkInfo.lag{color:#ffae74}

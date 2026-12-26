@@ -1,0 +1,24 @@
+{
+  "name": "433大乱斗",
+  "short_name": "433大乱斗",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./?v=21",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#081329",
+  "theme_color": "#081329",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
