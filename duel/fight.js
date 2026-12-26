@@ -12,7 +12,10 @@
   // apply stun, enable substitution or grant landing protection.
   const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
   const jumpVelocity=gravity*.75/2;
-  const locked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
+  const hitLocked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
+  // The cap owns its entire control window, independent of combo protection.
+  const locked=p=>p.blind>0||hitLocked(p);
+  const canCleanse=p=>p.hp>0&&p.blind>0&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
   const canJump=p=>p.hp>0&&!p.jumping&&!locked(p)&&!p.swing;
   const canSub=p=>p.hp>0&&!p.jumping&&!p.cd[5]&&(locked(p)||p.escape>0);
   // From melee range (103-150), the opponent stays within the 560-unit
@@ -92,7 +95,7 @@
     ]},
     { name:'回民博士', skills:[
       attack(4,'翠焰法球','五段绿焰法球，上挑后接蓄力爆弹'),
-      move('白帽遮眼','投出白色圆帽，命中后遮挡对手视野 3 秒',12),
+      move('白帽遮眼','命中后遮挡视野并使对手僵直 3 秒，无法移动、普攻或施放技能',12),
       move('闪身掌','向前闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
     ]},
@@ -104,11 +107,11 @@
     ]}
   ];
   const seals = [
-    move('霸体','2.4 秒免受控制，减伤 30%',16),
-    move('散','打掉白帽，震退近敌并清除附近飞弹，受控时无法使用',14),
+    move('霸体','2.4 秒内免疫普通硬直和击飞，减伤 30%，无法抵挡白帽',16),
+    move('散','解除白帽遮眼和僵直，震退近敌并清除附近飞弹。普通硬直或击飞中无法使用',14),
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
-  const sub=move('替身','仅受击后可用，解除硬直和击飞，闪至攻击者身后并短暂无敌',15);
+  const sub=move('替身','受击后可用，解除白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
   const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
   const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,pulldown:.63,
     snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
@@ -239,11 +242,11 @@
       if(q.streaks)delete q.streaks;
     }
     p.cd[5]=sub.cd;p.inv=.8;
-    ground(p);p.flash=p.safe=0;
+    ground(p);p.blind=p.flash=p.safe=0;
   }
   function useSeal(s,i,x,y,hits){
     const p=s.p[i];
-    if(p.cd[4]||locked(p))return;
+    if(p.cd[4]||(locked(p)&&!canCleanse(p)))return;
     p.cd[4]=seals[p.seal].cd;
     if(p.seal===0){
       p.armor=2.4;p.v=0;
@@ -251,7 +254,8 @@
       p.v=0;p.inv=.45;
       const wave=effect(s,'scatter',i,p,.38,228);
       if(p.blind>0){
-        p.blind=0;
+        p.blind=p.escape=0;
+        resetAct(p);
         wave.dispelled=true;
       }
       // A homing cap is an effect, separate from regular projectiles.
@@ -377,7 +381,7 @@
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
     for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape','blind','tap','pressure'])p[k]=dec(p[k],dt);
     if(!p.link){p.hits=0;if(p.streaks)delete p.streaks}
-    if(!p.pressure&&!controlled)p.received=p.cc=0;
+    if(!p.pressure&&!hitLocked(p))p.received=p.cc=0;
     if(!p.swing&&!locked(p))resetAct(p);
     if(!p.chain)p.combo=0;
     if(!p.wait)p.buf=0;
@@ -385,6 +389,7 @@
     if(escape){substitute(s,i);return}
     if(controlled){
       cancelInputs(p);
+      if(keys[4]&&canCleanse(p)){useSeal(s,i,x,y,hits);return}
       // Hit impulses belong to the hurt animation. A recovered fighter must
       // not coast across the floor, even after a very short ranged stagger.
       if(p.v){
@@ -394,7 +399,7 @@
         if(!locked(p)||Math.abs(p.v)<8||p.x===arena.left||p.x===arena.right)p.v=0;
       }
       flight(s,i,dt);
-      if(locked(p))p.cc+=dt;
+      if(hitLocked(p))p.cc+=dt;
       if(p.cc>=2)protect(p);
       return;
     }
@@ -647,8 +652,13 @@
         if(heroes[q.hero].extra)q.cd[6]+=2;
         effect(s,'delay',i,q,1.45,0,0,target);
       }
-      // The cap affects the victim's view only. The match clock drives its duration.
-      if(h.blind)q.blind=h.blind;
+      // One timer controls both vision and actions. Landing or breaking a combo
+      // clears ordinary stun independently, and cannot take off a worn cap.
+      if(h.blind){
+        q.blind=h.blind;q.striker=i;q.moving=false;q.v=0;
+        if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
+        cancelInputs(q);resetAct(q);q.act='hurt';
+      }
       const armored=q.coat||q.armor;
       if(h.breaks)q.armor=0;
       if(h.dmg){
@@ -669,7 +679,7 @@
         q.striker=i;
         effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10,target);
       }
-      if(armored||q.safe)continue;
+      if(h.blind||armored||q.safe)continue;
       q.pressure=.72;
       if(++q.received>=7){protect(q);continue}
       if(h.pull){
@@ -780,7 +790,7 @@
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canSub,canJump,needsTarget,hasTarget};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

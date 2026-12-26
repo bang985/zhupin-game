@@ -296,7 +296,7 @@ function openPicker(){
 
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='lobby'){$('#picker').hidden=true;closeModal()}});
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。白帽遮眼时仍可用散，硬直或击飞时需先脱身。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的方向颠倒。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];
  $('#skillText').textContent=slot?(a.short?a.name+'　':'')+a.desc+' · '+a.cd+' 秒冷却':'五段普攻　'+Fight.basics[hero].map(m=>m.name).join(' › ');
@@ -307,7 +307,7 @@ function roster(){
  $('#abilities').innerHTML=loadoutMoves(hero).map((a,k)=>'<button data-skill="'+k+'" aria-label="'+a.name+'"><i>'+duelIcon(icons[hero][k])+'</i>'+(a.short||a.name)+'</button>').join('');
  $('#seals').innerHTML=S.map((a,k)=>'<button data-seal="'+k+'" class="'+(k===seal?'chosen':'')+'"><i>'+duelIcon(scrolls[k])+'</i>'+a.name+'</button>').join('');
  $('#sealText').textContent=S[seal].desc+' · '+S[seal].cd+' 秒冷却';
- $('#roleText').textContent=['羽绒膨胀，减伤 60%','拉近对手，封锁走位','下拉抓取，哑铃砸地','狙击点射，后撤拉扯','绿焰法球，白帽遮眼','召唤神将，颠倒方向'][hero];skills()
+ $('#roleText').textContent=['羽绒膨胀，减伤 60%','拉近对手，封锁走位','下拉抓取，哑铃砸地','狙击点射，后撤拉扯','绿焰法球，白帽遮眼并僵直','召唤神将，颠倒方向'][hero];skills()
 }
 $('.roster').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -319,7 +319,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=22#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=23#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -438,12 +438,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:21,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version:23,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:21,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version:23,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -460,7 +460,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==21)return room.send({k:'version21'},id);
+ if(m.version!==23)return room.send({k:'version21'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -491,7 +491,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==21)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==23)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -847,12 +847,15 @@ function hint(text,kind=''){
  hintKind=kind;
  const el=$('#hint');el.hidden=false;el.textContent=text;clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.hidden=true,900)
 }
+function blockedByHit(p,k){
+ return Fight.locked(p)&&k!==5&&!(k===4&&Fight.canCleanse(p))
+}
 function press(k){
  if(!game||didEnd||paused||game.count>0||!game.p[me].hp)return;
  if(k===6&&!H[hero].extra)return;
  const p=game.p[me];
  // Discard taps during control locally too, so delayed packets cannot cast on wakeup.
- if(p.jumping||tap.hit[JUMP]||k!==5&&Fight.locked(p))return;
+ if(p.jumping||tap.hit[JUMP]||blockedByHit(p,k))return;
  if(k===JUMP){
   if(!Fight.canJump(p))return;
   tap.hit.fill(false)
@@ -871,7 +874,7 @@ const surface=$('#ui');
 function down(id,x,y,element){
  if(!game||didEnd||paused||!game.p[me].hp||!$('#overlay').hidden)return;
  const el=element.closest('[data-attack]');
- if(Fight.locked(game.p[me])&&el?.dataset.attack!=='5')return true;
+ if(blockedByHit(game.p[me],Number(el?.dataset.attack)))return true;
  if(el){
   const k=Number(el.dataset.attack);
   if(game.p[me].jumping||tap.hit[JUMP]||k===JUMP&&held(k))return true;
@@ -925,7 +928,7 @@ window.addEventListener('keydown',e=>{
  if(k>=0||e.code.startsWith('Arrow'))e.preventDefault();
  if(e.repeat||physical.has(e.code))return;
  if(k>=0&&(game.p[me].jumping||tap.hit[JUMP]||k===JUMP&&held(k)))return;
- if(Fight.locked(game.p[me])&&k!==5){e.preventDefault();return}
+ if(blockedByHit(game.p[me],k)){e.preventDefault();return}
  physical.add(e.code);
  if(k>=0)press(k)
  else if(me&&/^(Arrow|Key[WASD]$)/.test(e.code))sendInput()
@@ -973,7 +976,7 @@ function updateFeedback(p){
  previousLock=locked;
  arena.classList.toggle('controlled',locked);
  arena.classList.toggle('jumping',!!p.jumping);
- hitState.hidden=!p.hp||!locked||didEnd||paused;
+ hitState.hidden=!p.hp||!locked||p.blind>0||didEnd||paused;
  if(!hitState.hidden){
   txt(hitState.firstElementChild,p.air>0?'击飞':'硬直');
   txt(hitState.lastElementChild,sub?'按替身脱身':p.cd[5]?'替身 '+Math.ceil(p.cd[5])+'s':'受击中');
@@ -1036,7 +1039,7 @@ function draw(){
   b.el.classList.toggle('seeThrough',overlaps);
   const jump=b.k===JUMP;
   const left=jump?0:m.cd[b.k],usable=jump?Fight.canJump(m)&&!s.count&&!paused&&!didEnd:
-   !m.jumping&&(b.k===5?Fight.canSub(m):!Fight.locked(m));
+   !m.jumping&&(b.k===5?Fight.canSub(m):!blockedByHit(m,b.k));
   if(jump){
    b.el.classList.toggle('airborne',!!m.jumping);
    const unavailable=String(!usable);
@@ -1052,7 +1055,7 @@ function draw(){
   const cd=left>0&&b.k>0;
   if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.target===me));
   if(b.k===6)b.el.classList.toggle('inflated',m.coat>0&&!didEnd);
-  const canCleanse=b.k===4&&m.seal===1&&m.blind>0&&usable;
+  const canCleanse=b.k===4&&Fight.canCleanse(m);
   b.el.classList.toggle('cool',cd);b.el.classList.toggle('sleep',!cd&&!usable);b.el.classList.toggle('glow',!cd&&!didEnd&&((b.k===5&&usable)||canCleanse));
   if(cd)b.mask.style.setProperty('--deg',Math.min(360,Math.round(360*left/b.cd))+'deg');
   txt(b.num,cd?(left>1?''+Math.ceil(left):left.toFixed(1)):'')

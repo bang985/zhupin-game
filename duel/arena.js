@@ -181,7 +181,7 @@
     const flying=p=>p.air>0||p.vy>0;
     const jumping=p=>!!p.jumping&&p.hp>0&&flying(p);
     const lift=p=>Math.min(p.air||0,floorY+p.z-.8*size-90);
-    const statusOf=p=>jumping(p)?'跳跃':flying(p)?'浮空':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
+    const statusOf=p=>jumping(p)?'跳跃':flying(p)?'浮空':p.blind>0?'僵直':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
     const landing=i=>fx.find(v=>v.type==='land'&&v.owner===i);
     function aboveHead(p,i){
       const land=landing(i);
@@ -349,7 +349,7 @@
       if(!cache){cache=new Map();shadeCache.set(images,cache)}
       const stride=(g.walk||g.jump)&&!p.coat&&window.StrideArt;
       const land=landing(i);
-      const frame=g.walk||g.jump?-1:flying(p)?7:p.stun>0?6:land&&!land.jumping?8:
+      const frame=g.walk||g.jump?-1:flying(p)?7:p.blind>0||p.stun>0?6:land&&!land.jumping?8:
         p.combo>0&&p.swing>0?p.combo-1:-1;
       const source=stride||(frame>=0&&window.CombatArt);
       const key=p.hero*32+(stride?16+g.k:source?4+frame:g.pose);
@@ -513,11 +513,13 @@
       c.save();c.translate(0,7-200*fall);c.rotate(-.05-.18*fall);c.scale(3.6,3.6);
       whiteCap(true);c.restore();
       const victim=s.p[me];
-      if(victim.seal===1&&!victim.cd[4]&&!Fight.locked(victim))type('按「散」打掉白帽',0,280,28,gold,5);
+      const scatter=Fight.canCleanse(victim),sub=Fight.canSub(victim);
+      const tip=scatter?(sub?'用「散」或「替身」解帽':'按「散」打掉白帽'):sub?'按「替身」脱身':'无法移动或出招';
+      type(tip,0,280,28,gold,5);
       c.translate(0,210);
       const remaining=(Math.ceil(seconds*10-1e-6)/10).toFixed(1);
       c.save();c.transform(1,0,-.10,1,0,0);
-      type('白帽遮眼',-68,-8,35,white,4);
+      type('白帽僵直',-68,-8,35,white,4);
       type(remaining+'秒',83,-9,40,gold,4);c.restore();
       poly([-148,26,148,26],null,'#3b5165',9,false);
       poly([-148,26,-148+296*left,26],null,jade,7,false);
@@ -1180,7 +1182,7 @@
     function teamTags(){
       const heads=order.map(i=>{
         const p=s.p[i],mine=i===me,aim=i===lock;
-        const status=jumping(p)?'跳跃':p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
+        const status=p.blind>0?statusOf(p):jumping(p)?'跳跃':p.reverse?'反向':p.coat?'减伤60%':statusOf(p);
         const x=(p.x-focus)*zoom+640,y=aboveHead(p,i)-view.z;
         return {i,p,x,y,mine,aim,status,half:(mine?62:49)*ratio}
       });

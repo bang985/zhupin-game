@@ -363,7 +363,7 @@ body{overflow:clip}
  box-shadow:0 0 0 5em #89ffeb42,0 0 17em #59ffda70,inset 0 0 20em #9bffef4a
 }
 #arena #ui #moves .btn5.sleep:not(.cool),#game #controls #moveset [data-press=r]:not(.escapeReady):not(.cd){opacity:.65}
-#arena.controlled #ui #moves button:not(.btn5),#game #controls #moveset.staggered button:not([data-press=r]){opacity:.48;border-color:#c8d3de80}
+#arena.controlled #ui #moves button:not(.btn5):not(.glow),#game #controls #moveset.staggered button:not([data-press=r]){opacity:.48;border-color:#c8d3de80}
 #arena #ui #stick,#game #controls #stickrim{
  border:2.3em solid #cde4f17a;box-shadow:inset 0 0 0 10em #131f3224;
  background:#10243e45
@@ -398,7 +398,7 @@ body{overflow:clip}
 #game #controls #moveset button .key{min-width:1.4em}
 #game #controls #moveset button[data-press=o] .pad{color:#9bf5c5}
 
-</style><meta name="433-release" content="22">
+</style><meta name="433-release" content="23">
 <link rel="apple-touch-icon" href="./app-192.png"><link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
@@ -406,7 +406,7 @@ body{overflow:clip}
 <main id="game" class="waiting home" aria-label="433大乱斗 · 校园闯关">
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
-    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=22"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
+    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=23"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
 
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>
@@ -897,7 +897,10 @@ body{overflow:clip}
   // apply stun, enable substitution or grant landing protection.
   const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
   const jumpVelocity=gravity*.75/2;
-  const locked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
+  const hitLocked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
+  // The cap owns its entire control window, independent of combo protection.
+  const locked=p=>p.blind>0||hitLocked(p);
+  const canCleanse=p=>p.hp>0&&p.blind>0&&p.seal===1&&!p.cd[4]&&!p.jumping&&!hitLocked(p);
   const canJump=p=>p.hp>0&&!p.jumping&&!locked(p)&&!p.swing;
   const canSub=p=>p.hp>0&&!p.jumping&&!p.cd[5]&&(locked(p)||p.escape>0);
   // From melee range (103-150), the opponent stays within the 560-unit
@@ -977,7 +980,7 @@ body{overflow:clip}
     ]},
     { name:'回民博士', skills:[
       attack(4,'翠焰法球','五段绿焰法球，上挑后接蓄力爆弹'),
-      move('白帽遮眼','投出白色圆帽，命中后遮挡对手视野 3 秒',12),
+      move('白帽遮眼','命中后遮挡视野并使对手僵直 3 秒，无法移动、普攻或施放技能',12),
       move('闪身掌','向前闪身出掌，震退面前的对手',5),
       move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
     ]},
@@ -989,11 +992,11 @@ body{overflow:clip}
     ]}
   ];
   const seals = [
-    move('霸体','2.4 秒免受控制，减伤 30%',16),
-    move('散','打掉白帽，震退近敌并清除附近飞弹，受控时无法使用',14),
+    move('霸体','2.4 秒内免疫普通硬直和击飞，减伤 30%，无法抵挡白帽',16),
+    move('散','解除白帽遮眼和僵直，震退近敌并清除附近飞弹。普通硬直或击飞中无法使用',14),
     move('疾风','向摇杆方向闪移，短暂无敌并加速 3 秒',13)
   ];
-  const sub=move('替身','仅受击后可用，解除硬直和击飞，闪至攻击者身后并短暂无敌',15);
+  const sub=move('替身','受击后可用，解除白帽、硬直和击飞，闪至攻击者身后并短暂无敌',15);
   const actions=[['punch','paper','rush','bolt'],['punch','soup','hook','pot'],['punch','pulldown','drive','dumbbell'],['shot','snipe','backstep','triple'],['orb','cap','dashPalm','formula'],['punch','houyi','nezha','wukong']];
   const duration={paper:.47,rush:.45,bolt:.51,soup:.35,hook:.39,pot:.46,dumbbell:.81,drive:.42,pulldown:.63,
     snipe:.86,backstep:.36,triple:1.46,cap:.55,dashPalm:.47,formula:.72,
@@ -1124,11 +1127,11 @@ body{overflow:clip}
       if(q.streaks)delete q.streaks;
     }
     p.cd[5]=sub.cd;p.inv=.8;
-    ground(p);p.flash=p.safe=0;
+    ground(p);p.blind=p.flash=p.safe=0;
   }
   function useSeal(s,i,x,y,hits){
     const p=s.p[i];
-    if(p.cd[4]||locked(p))return;
+    if(p.cd[4]||(locked(p)&&!canCleanse(p)))return;
     p.cd[4]=seals[p.seal].cd;
     if(p.seal===0){
       p.armor=2.4;p.v=0;
@@ -1136,7 +1139,8 @@ body{overflow:clip}
       p.v=0;p.inv=.45;
       const wave=effect(s,'scatter',i,p,.38,228);
       if(p.blind>0){
-        p.blind=0;
+        p.blind=p.escape=0;
+        resetAct(p);
         wave.dispelled=true;
       }
       // A homing cap is an effect, separate from regular projectiles.
@@ -1262,7 +1266,7 @@ body{overflow:clip}
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
     for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape','blind','tap','pressure'])p[k]=dec(p[k],dt);
     if(!p.link){p.hits=0;if(p.streaks)delete p.streaks}
-    if(!p.pressure&&!controlled)p.received=p.cc=0;
+    if(!p.pressure&&!hitLocked(p))p.received=p.cc=0;
     if(!p.swing&&!locked(p))resetAct(p);
     if(!p.chain)p.combo=0;
     if(!p.wait)p.buf=0;
@@ -1270,6 +1274,7 @@ body{overflow:clip}
     if(escape){substitute(s,i);return}
     if(controlled){
       cancelInputs(p);
+      if(keys[4]&&canCleanse(p)){useSeal(s,i,x,y,hits);return}
       // Hit impulses belong to the hurt animation. A recovered fighter must
       // not coast across the floor, even after a very short ranged stagger.
       if(p.v){
@@ -1279,7 +1284,7 @@ body{overflow:clip}
         if(!locked(p)||Math.abs(p.v)<8||p.x===arena.left||p.x===arena.right)p.v=0;
       }
       flight(s,i,dt);
-      if(locked(p))p.cc+=dt;
+      if(hitLocked(p))p.cc+=dt;
       if(p.cc>=2)protect(p);
       return;
     }
@@ -1532,8 +1537,13 @@ body{overflow:clip}
         if(heroes[q.hero].extra)q.cd[6]+=2;
         effect(s,'delay',i,q,1.45,0,0,target);
       }
-      // The cap affects the victim's view only. The match clock drives its duration.
-      if(h.blind)q.blind=h.blind;
+      // One timer controls both vision and actions. Landing or breaking a combo
+      // clears ordinary stun independently, and cannot take off a worn cap.
+      if(h.blind){
+        q.blind=h.blind;q.striker=i;q.moving=false;q.v=0;
+        if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
+        cancelInputs(q);resetAct(q);q.act='hurt';
+      }
       const armored=q.coat||q.armor;
       if(h.breaks)q.armor=0;
       if(h.dmg){
@@ -1554,7 +1564,7 @@ body{overflow:clip}
         q.striker=i;
         effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10,target);
       }
-      if(armored||q.safe)continue;
+      if(h.blind||armored||q.safe)continue;
       q.pressure=.72;
       if(++q.received>=7){protect(q);continue}
       if(h.pull){
@@ -1665,7 +1675,7 @@ body{overflow:clip}
     settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canSub,canJump,needsTarget,hasTarget};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget};
 })(typeof window==='object'?window:globalThis);
 
 // Each pose carries a foot pivot, so cropped frames don't slide on the floor.
@@ -2790,14 +2800,20 @@ function strike(){
  }
  function questDisable(e,kind,time){
   e[kind]=time;e.wind=e.charge=e.attack=e.vx=0;e.wait=.35;e.moving=false;
+  if(kind==='blind')e.stun=Math.max(e.stun,time);
   sparks(e.x,G+e.z-e.size,kind==='blind'?'#fff':'#89d2ff',9,.55)
  }
  function questEnemy(e,dt){
-  if(!(e.blind>0||e.reverse>0))return false;
-  const reversing=e.reverse>0;
-  e.blind=Math.max(0,(e.blind||0)-dt);e.reverse=Math.max(0,(e.reverse||0)-dt);
+  // The cap timer keeps running through knock-ups and shorter hit reactions.
+  if(e.blind>0){
+   e.blind=e.blind<=dt+1e-7?0:e.blind-dt;
+   e.stun=Math.max(e.blind,e.stun>1e-7?e.stun:0);
+   return true
+  }
+  if(e.airborne||!(e.reverse>0))return false;
+  e.reverse=Math.max(0,e.reverse-dt);
   e.wait=Math.max(e.wait,.3);
-  if(reversing&&!finishing&&e.stun<=0&&e.appear<=0){
+  if(!finishing&&e.stun<=0&&e.appear<=0){
    e.face=dir(e.x-hero.x);e.moving=true;
    e.x=limit(e.x+e.face*e.speed*dt,e.boss?85:50,WORLD-(e.boss?85:50));
    e.z=limit(e.z+Math.sign(e.z-hero.z)*dt*52,-49,49)
@@ -3042,8 +3058,8 @@ function damage(e,base,kick,d,kind){
  if(e.hp<=0||finishing)return;
  const amount=Math.round(base*run.dmg*(kind==='j'?run.crit:1));
  e.hp=Math.max(0,e.hp-amount);e.hurt=.135;e.vx=d*kick*(e.boss?.36:1);
- if(kind==='l'||kind==='u'||kind==='g'||kind==='i'&&!e.boss){e.stun=e.boss?.25:.44;e.wind=e.charge=e.paperDebt=0;e.wait=Math.max(e.wait,.43)}
- else if(e.wind<=0&&!e.boss)e.stun=.11;
+ if(kind==='l'||kind==='u'||kind==='g'||kind==='i'&&!e.boss){e.stun=Math.max(e.blind||0,e.boss?.25:.44);e.wind=e.charge=e.paperDebt=0;e.wait=Math.max(e.wait,.43)}
+ else if(e.wind<=0&&!e.boss)e.stun=Math.max(e.blind||0,.11);
  combo++;comboTime=1.95;maxCombo=Math.max(combo,maxCombo);
  score+=amount+Math.min(12,combo)*2;
  const x=e.x-d*27,y=e.y+e.z-e.size*.55;
@@ -3186,7 +3202,7 @@ function tickEnemy(e,dt){
  e.x=limit(e.x+e.vx*dt,e.boss?85:48,WORLD-(e.boss?85:48));e.vx*=Math.exp(-7.1*dt);
  e.moving=false;
  flight(e,dt);
- if(e.airborne||questEnemy(e,dt)||ready>0||e.stun>0||e.appear>0||ult>.78||finishing)return;
+ if(questEnemy(e,dt)||e.airborne||ready>0||e.stun>0||e.appear>0||ult>.78||finishing)return;
  if(e.boss&&e.hp<=e.max*.52&&!e.enraged){
   e.enraged=true;e.speed=172;e.wind=e.paperDebt=0;e.wait=.63+(e.paperDelay||0);
   if(level===5)spawn('throw',reinforcement());message('狂暴！小心地面的红圈','#ffbd35',1.65);sparks(e.x,G-123,'#ff623c',22);
@@ -4102,9 +4118,9 @@ function model(id,pose,x,y,h,d,tilt,alpha){
   const blind=o.blind>0;
   const yy=y-h-(blind?39:31);
   c.save();c.translate(x,yy);c.scale(stretch,1);
-  const color=blind?jade:invocations.reverse;
-  poly([-46,-14,46,-14,40,14,-40,14],ink,color,2);
-  type(blind?'遮眼 '+o.blind.toFixed(1):'↔ 反向',0,1,19,white,0);c.restore()
+  const color=blind?jade:invocations.reverse,half=blind?69:46;
+  poly([-half,-14,half,-14,half-6,14,6-half,14],ink,color,2);
+  type(blind?'遮眼·僵直 '+(Math.ceil(o.blind*10)/10).toFixed(1):'↔ 反向',0,1,19,white,0);c.restore()
  }
  function playerMark(x,y,h){
   c.save();c.translate(x,y-h-32+(calm?0:3*Math.sin(t*4)));c.scale(stretch,1);
@@ -4683,7 +4699,7 @@ try{boot()}catch(e){console.error(e);window.loadFailure()}
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'22',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'23',urls:[location.href.split('#')[0],...loaded]})
  }
  navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'})
   .then(()=>navigator.serviceWorker.ready).then(reg=>{
