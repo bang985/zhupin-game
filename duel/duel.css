@@ -213,3 +213,19 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 .teamplay #quit,.teamplay #sound{top:calc(var(--top) / 19 + 4.4em)}
 .watching #moves,.watching #joypad{display:none}
 #spectate{position:absolute;bottom:10%;left:50%;transform:translateX(-50%) skew(-6deg);background:#081532e6;font-size:22em;color:var(--gold);padding:.48em 1.2em;pointer-events:none}
+#hitState,#string{position:absolute;left:calc(var(--left) + 491em);bottom:calc(var(--bottom) + 86em);transform:translate(-50%,50%) skew(-6deg);text-align:center;pointer-events:none;text-shadow:1px 2px #030c20;white-space:nowrap}
+#string strong{font-size:19em;line-height:1.45;color:#f4faff}
+#string>div{display:flex;gap:4em;justify-content:center}
+#string i{width:25em;height:9em;background:#38425f;border:1.5em solid #051223;box-shadow:0 1em 0 #ffffff80}
+#string i.on{background:#76fbff}
+#string.finisher strong{color:var(--gold)}
+#string.finisher i{background:var(--gold);box-shadow:0 0 9em #ff9128}
+#hitState{background:#080e24d9;border-left:4em solid #ff634e;padding:6em 12em;min-width:128em}
+#hitState b,#hitState span{display:block;font-size:22em;line-height:1.34;color:#ff907b}
+#hitState span{color:white;font-size:18em}
+#hitState.available{border-color:var(--gold)}
+#hitState.available b{color:var(--gold)}
+.controlled #moves button:not(.btn5){border-color:#bbc4d4;outline:0;box-shadow:0 0 0 4em #071329}
+.controlled #moves button:not(.btn5) i{filter:grayscale(.9) brightness(.58)}
+.controlled #moves button:not(.btn5) span{color:#c3cedc}
+.controlled #stick{opacity:.46}
