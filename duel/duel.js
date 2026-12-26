@@ -319,7 +319,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=21#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=22#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -636,8 +636,11 @@ function predictMotion(g,m,now){
  if(elapsed>1500)return;
  jitter=jitter*.85+.15*Math.min(110,Math.abs(elapsed-(rtt||elapsed)));
  rtt=Math.round(rtt ? .8*rtt+.2*elapsed : elapsed);
- if(!free||elapsed>480||!p.moving&&!p.jumping&&idx===historyAxes.length-1)return;
- const ticks=Math.round(Math.min(elapsed,room.relay?300:240)*.06);
+ if(!free||!p.moving&&!p.jumping&&idx===historyAxes.length-1)return;
+ // A hard RTT cutoff made one late packet discard an entire predicted
+ // stride. Bound replay work and let it fade only as the ack gets stale.
+ const horizon=p.jumping?240:room.relay?400:340;
+ const ticks=Math.round(Math.min(elapsed,horizon,(1500-elapsed)*.8)*.06);
  if(!ticks)return;
  // Replay only the stick in an isolated copy with no attacks, projectiles
  // or cooldown effects. Reuse the game's exact gait, collisions and bounds.

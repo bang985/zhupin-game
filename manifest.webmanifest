@@ -3,7 +3,7 @@
   "short_name": "433大乱斗",
   "id": "./",
   "scope": "./",
-  "start_url": "./?v=21",
+  "start_url": "./?v=22",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#081329",

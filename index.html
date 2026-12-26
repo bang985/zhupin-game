@@ -398,7 +398,7 @@ body{overflow:clip}
 #game #controls #moveset button .key{min-width:1.4em}
 #game #controls #moveset button[data-press=o] .pad{color:#9bf5c5}
 
-</style><meta name="433-release" content="21">
+</style><meta name="433-release" content="22">
 <link rel="apple-touch-icon" href="./app-192.png"><link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
@@ -406,7 +406,7 @@ body{overflow:clip}
 <main id="game" class="waiting home" aria-label="433大乱斗 · 校园闯关">
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
-    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=21"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
+    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=22"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a></div>
 
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>
@@ -4683,7 +4683,7 @@ try{boot()}catch(e){console.error(e);window.loadFailure()}
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'21',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'22',urls:[location.href.split('#')[0],...loaded]})
  }
  navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'})
   .then(()=>navigator.serviceWorker.ready).then(reg=>{
