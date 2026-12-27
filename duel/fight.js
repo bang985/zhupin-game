@@ -175,8 +175,8 @@
     }
     return best;
   }
-  // Visibility only informs presentation and the defensive substitution.
-  // No attack checks the camera or reads the selected opponent's position.
+  // Vision limits tap assist and substitution. Actual collisions continue
+  // beyond the camera for blind casts.
   const inFrame=(s,i,point)=>!root.Fight.inView||root.Fight.inView(s,i,point);
   const inSight=(s,i,q)=>!!q&&q.hp>0&&inFrame(s,i,q);
   function aimAt(s,i,origin=s.p[i],eligible){
@@ -203,6 +203,30 @@
     const a=skillName(p,k);
     return !!(areas[a]||lines[a])
   }
+  // Only a tap can get a small correction. The sampled point contains no
+  // reference to a fighter, so a dodge during windup can beat the cast.
+  const rushReach={rush:560,drive:440,dashPalm:480};
+  const assistDepth=36,assistSlope=.14,driftLimit=14;
+  function castSide(p,v){
+    const front=Math.abs(v.face)===1?v.face:p.face;
+    return Math.abs(v.x)>.075?Math.sign(v.x):front
+  }
+  function assistEligible(p,k,v,q){
+    if(!v.tap||!q||q.hp===0||q.inv||!reachable(q))return false;
+    const a=skillName(p,k),dx=(q.x-p.x)*castSide(p,v),dz=Math.abs(q.z-p.z);
+    if(dx<=0||dz>assistDepth)return false;
+    if(rushReach[a])return dx<=rushReach[a];
+    if(areas[a])return Math.hypot(dx/850,dz/180)<=1;
+    if(!lines[a])return false;
+    const [range,r]=lines[a];
+    return dx<=range&&dz<=r+dx*assistSlope&&(a!=='pulldown'||inPullRange(p,q))
+  }
+  function linePoint(p,a,face,slope){
+    const [range,r]=lines[a];
+    const run=Math.min(range,face>0?arena.max-p.x:p.x-arena.min,
+      slope?(Math.sign(slope)*arena.depth-p.z)/slope:Infinity);
+    return {kind:'line',face,x:p.x+run*face,z:lane(p.z+run*slope),r,slope,range}
+  }
   function aimPoint(p,k,v={}){
     const a=skillName(p,k),face0=v.face===1||v.face===-1?v.face:p.face;
     let x=Number.isFinite(v.x)?clip(v.x,-1,1):0,y=Number.isFinite(v.y)?clip(v.y,-1,1):0;
@@ -213,17 +237,39 @@
     if(areas[a]){
       const drag=!v.tap&&len>=.075;
       return {kind:'area',face,r:areas[a],range:850,slope:0,
-        x:bounded(p.x+(drag?850*x:340*face)),z:lane(p.z+(drag?180:90)*y)}
+        x:bounded(p.x+(drag?850*x:340*face)),z:lane(p.z+(drag?180*y:0))}
     }
     if(!lines[a])return {kind:'self',face,x:p.x,z:p.z,r:a==='dumbbell'?600:0,slope:0,range:0};
-    const [range,r]=lines[a],slope=clip(y/Math.max(.4,Math.abs(x))*.28,-.6,.6);
-    const run=Math.min(range,face>0?arena.max-p.x:p.x-arena.min,
-      slope?(Math.sign(slope)*arena.depth-p.z)/slope:Infinity);
-    return {kind:'line',face,x:p.x+run*face,z:lane(p.z+run*slope),r,slope,range}
+    return linePoint(p,a,face,v.tap?0:clip(y/Math.max(.4,Math.abs(x))*.28,-.6,.6))
   }
-  function commandAim(p,k,input){
-    const a=input.aims?.[k]||input.aim;
-    return aimPoint(p,k,a&&a.k===k?a:{x:input.x,y:input.y,tap:true})
+  function assistPoint(p,k,v,q){
+    if(!assistEligible(p,k,v,q))return aimPoint(p,k,v);
+    const a=skillName(p,k),face=castSide(p,v),dz=q.z-p.z;
+    if(lines[a])return linePoint(p,a,face,clip(dz/Math.abs(q.x-p.x),-assistSlope,assistSlope));
+    if(rushReach[a])return {kind:'dash',face,drift:clip(dz,-driftLimit,driftLimit)};
+    return {kind:'area',face,r:areas[a],range:850,slope:0,x:bounded(q.x),z:lane(q.z)}
+  }
+  function resolveAim(s,i,k,v){
+    const p=s.p[i];
+    if(!v.tap)return aimPoint(p,k,v);
+    const j=aimAt(s,i,p,q=>assistEligible(p,k,v,q));
+    return assistPoint(p,k,v,s.p[j])
+  }
+  function commandAim(s,i,k,input){
+    const p=s.p[i],a=input.aims?.[k]||input.aim;
+    if(travelMoves.has(actions[p.hero][k])){
+      const face=Math.abs(input.dash)===1?input.dash:facing(p,input.x);
+      return resolveAim(s,i,k,{face,tap:true})
+    }
+    return resolveAim(s,i,k,a&&a.k===k?a:{x:input.x,y:input.y,tap:true})
+  }
+  function advance(p,step){
+    const before=p.x;
+    p.x=bounded(before+p.face*step);
+    if(p.cast?.kind==='dash'){
+      const dz=Math.abs(p.x-before)*.06;
+      p.z=lane(p.z+clip(p.cast.z-p.z,-dz,dz))
+    }
   }
   const reachable=q=>!q.jumping||q.air<=115;
   const laneAt=(e,x)=>e.sz+(x-e.sx)*e.face*e.slope;
@@ -385,6 +431,7 @@
   function begin(s,i,k){
     const p=s.p[i],q=p.cast=k?p.bufAim:null;
     const a=p.act=actions[p.hero][k];
+    if(q?.kind==='dash')q.z=lane(p.z+q.drift);
     p.mark=p.tap=0;
     if(k===0){
       p.combo=p.chain?p.combo%5+1:1;
@@ -395,8 +442,8 @@
     }
     p.cd[k]=k?heroes[p.hero].skills[k].cd:p.dur;
     if(a==='paper')p.volley=(p.volley||0)+1;
-    if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
-    if(a==='pot')effect(s,'warnPot',i,q,.49,182);
+    if(a==='bolt')effect(s,'warnBolt',i,q,.65,142,0,-1);
+    if(a==='pot')effect(s,'warnPot',i,q,.49,182,0,-1);
     if(a==='dumbbell')effect(s,'warnBell',i,p,.55,600,0,-1);
     if(a==='pulldown'){
       const line=effect(s,'cable',i,q,.38,q.r,0,-1);line.slope=q.slope;
@@ -404,7 +451,7 @@
     }
     if(a==='snipe'||a==='triple')aim(s,i);
     if(a==='backstep'){p.v=0;p.inv=Math.max(p.inv,.28)}
-    if(a==='formula')effect(s,'warnFormula',i,q,.55,164);
+    if(a==='formula')effect(s,'warnFormula',i,q,.55,164,0,-1);
     if(a==='houyi'||a==='nezha'||a==='wukong')summon(s,i,a);
   }
   // Resolve instant skills before anyone moves or takes damage this tick.
@@ -426,7 +473,7 @@
           p.coat=coat.duration;
           p.v=p.cc=0;
         }else if(p.hero===5){
-          const a=commandAim(p,6,inputs[i]);
+          const a=commandAim(s,i,6,inputs[i]);
           if(!p.swing)p.face=a.face;
           const e=effect(s,'bind',i,a,.48,a.r,0,-1);
           e.sx=p.x;e.sz=p.z;e.face=a.face;e.slope=a.slope;
@@ -452,7 +499,7 @@
     p.mark=1;
     hits.push({i,target,...hit});
   }
-  function drive(s,i,input,dt,hits){
+  function drive(s,i,input,dt,hits,sampled){
     const p=s.p[i],keys=input.hit||[];
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
@@ -514,8 +561,8 @@
     if(keys[4])useSeal(s,i,Math.abs(input.wind)===1?Math.sign(input.wind):turn,hits);
     for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){
       p.buf=k;p.wait=.25;
-      p.bufAim=commandAim(p,k,input);
-      p.bufFace=travelMoves.has(actions[p.hero][k])?(Math.abs(input.dash)===1?Math.sign(input.dash):turn):p.bufAim.face;
+      p.bufAim=sampled;
+      p.bufFace=p.bufAim.face;
     }
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
@@ -574,12 +621,12 @@
       p.mark=1;projectile(s,i,'hook',1180,735);
     }
     if(a==='rush'&&!p.mark&&t>=.075&&t<.36){
-      p.x=bounded(p.x+p.face*dt*1550);
-      contact(s,i,hits,130,52,29,{dmg:46,stun:.36,force:1320,lift:595});
+      advance(p,dt*1550);
+      contact(s,i,hits,130,32,29,{dmg:46,stun:.36,force:1320,lift:595});
     }
     if(a==='drive'&&!p.mark&&t>=.066&&t<.29){
-      p.x=bounded(p.x+p.face*dt*1320);
-      contact(s,i,hits,135,48,20,{dmg:39,stun:.35,force:260});
+      advance(p,dt*1320);
+      contact(s,i,hits,135,32,20,{dmg:39,stun:.35,force:260});
     }
     if(a==='backstep'){
       p.x=bounded(p.x-p.face*(backstepAt(t+dt)-backstepAt(t)));
@@ -590,8 +637,8 @@
       hat.sx=p.x;hat.sz=p.z;hat.tx=p.cast.x;hat.tz=p.cast.z;hat.slope=p.cast.slope;
     }
     if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
-      p.x=bounded(p.x+p.face*dt*1520);
-      contact(s,i,hits,151,51,20,{dmg:42,stun:.28,force:790,lift:550});
+      advance(p,dt*1520);
+      contact(s,i,hits,151,32,20,{dmg:42,stun:.28,force:790,lift:550});
     }
   }
   function fly(s,dt,hits){
@@ -875,7 +922,16 @@
     acquire(s);
     instantSkills(s,inputs,dt,predict);
     const starts=s.p.map(p=>({x:p.x,z:p.z}));
-    for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits);
+    // Sample both teams before the first seat moves. The last accepted
+    // button wins the single skill buffer, as it does in drive().
+    for(let i=0;i<s.p.length;i++){
+      const p=s.p[i],input=inputs[i];
+      if(!p.hp||!input?.hit)continue;
+      for(let k=3;k>=1;k--)if(input.hit[k]&&dec(p.cd[k],dt)<.20){
+        starts[i].aim=commandAim(s,i,k,input);break
+      }
+    }
+    for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits,starts[i].aim);
     separateAll(s);
     fields(s,dt,hits);
     fly(s,dt,hits);
@@ -887,7 +943,7 @@
     if(!predict)settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,comboWindow,protectionFraction,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing,canAim,aimPoint};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,comboWindow,protectionFraction,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing,canAim,aimPoint,assistEligible,assistPoint,resolveAim};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

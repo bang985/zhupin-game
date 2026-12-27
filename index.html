@@ -420,7 +420,7 @@ body{overflow:clip}
 #game #controls #moveset button .key{min-width:1.4em}
 #game #controls #moveset button[data-press=o] .pad{color:#9bf5c5}
 
-</style><meta name="433-release" content="29">
+</style><meta name="433-release" content="30">
 <link rel="apple-touch-icon" href="./app-192.png"><link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
@@ -428,7 +428,7 @@ body{overflow:clip}
 <main id="game" class="waiting home" aria-label="433大乱斗 · 校园闯关">
   <canvas id="field" width="1280" height="720" aria-label="战斗场地"></canvas>
   <section id="startScreen">
-    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=29"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a><a id="training" class="big" href="./duel/?v=29&amp;mode=training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.6"/><path d="M11 13 21 3m-5 5 1-5 4-2-1 3 3-1-2 4z"/></svg>训练场</a></div>
+    <div id="choice"><button class="big" id="start">开始闯关</button><a id="versus" class="big" href="./duel/?v=30"><svg viewBox="0 0 24 24"><path d="M2 1l5 2 12 13 2-2 1 2-2 2 3 3-2 2-3-3-2 2-2-1 2-2L3 6zm20 0-5 2-5 6 3 3 6-6zM2 14l2 2 5-5 3 3-5 5 2 2-2 1-2-2-3 3-2-2 3-3-2-2z"/></svg>好友对战</a><a id="training" class="big" href="./duel/?v=30&amp;mode=training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.6"/><path d="M11 13 21 3m-5 5 1-5 4-2-1 3 3-1-2 4z"/></svg>训练场</a></div>
 
     <button id="guide"><svg viewBox="0 0 26 22"><path d="M8 5h10c3.5 0 5 4 6.3 11 1 5.3-4.4 4.3-7-1H8.8c-3.3 5-8.3 6.2-7-1C3 7 5 5 8 5Z"/><path d="M6 10h5M8.5 7.5v5M16 11h.1M19 9h.1"/></svg>玩法说明</button>
     <button id="resumeRun" hidden>继续闯关</button><div id="best" hidden></div>
@@ -1098,8 +1098,8 @@ body{overflow:clip}
     }
     return best;
   }
-  // Visibility only informs presentation and the defensive substitution.
-  // No attack checks the camera or reads the selected opponent's position.
+  // Vision limits tap assist and substitution. Actual collisions continue
+  // beyond the camera for blind casts.
   const inFrame=(s,i,point)=>!root.Fight.inView||root.Fight.inView(s,i,point);
   const inSight=(s,i,q)=>!!q&&q.hp>0&&inFrame(s,i,q);
   function aimAt(s,i,origin=s.p[i],eligible){
@@ -1126,6 +1126,30 @@ body{overflow:clip}
     const a=skillName(p,k);
     return !!(areas[a]||lines[a])
   }
+  // Only a tap can get a small correction. The sampled point contains no
+  // reference to a fighter, so a dodge during windup can beat the cast.
+  const rushReach={rush:560,drive:440,dashPalm:480};
+  const assistDepth=36,assistSlope=.14,driftLimit=14;
+  function castSide(p,v){
+    const front=Math.abs(v.face)===1?v.face:p.face;
+    return Math.abs(v.x)>.075?Math.sign(v.x):front
+  }
+  function assistEligible(p,k,v,q){
+    if(!v.tap||!q||q.hp===0||q.inv||!reachable(q))return false;
+    const a=skillName(p,k),dx=(q.x-p.x)*castSide(p,v),dz=Math.abs(q.z-p.z);
+    if(dx<=0||dz>assistDepth)return false;
+    if(rushReach[a])return dx<=rushReach[a];
+    if(areas[a])return Math.hypot(dx/850,dz/180)<=1;
+    if(!lines[a])return false;
+    const [range,r]=lines[a];
+    return dx<=range&&dz<=r+dx*assistSlope&&(a!=='pulldown'||inPullRange(p,q))
+  }
+  function linePoint(p,a,face,slope){
+    const [range,r]=lines[a];
+    const run=Math.min(range,face>0?arena.max-p.x:p.x-arena.min,
+      slope?(Math.sign(slope)*arena.depth-p.z)/slope:Infinity);
+    return {kind:'line',face,x:p.x+run*face,z:lane(p.z+run*slope),r,slope,range}
+  }
   function aimPoint(p,k,v={}){
     const a=skillName(p,k),face0=v.face===1||v.face===-1?v.face:p.face;
     let x=Number.isFinite(v.x)?clip(v.x,-1,1):0,y=Number.isFinite(v.y)?clip(v.y,-1,1):0;
@@ -1136,17 +1160,39 @@ body{overflow:clip}
     if(areas[a]){
       const drag=!v.tap&&len>=.075;
       return {kind:'area',face,r:areas[a],range:850,slope:0,
-        x:bounded(p.x+(drag?850*x:340*face)),z:lane(p.z+(drag?180:90)*y)}
+        x:bounded(p.x+(drag?850*x:340*face)),z:lane(p.z+(drag?180*y:0))}
     }
     if(!lines[a])return {kind:'self',face,x:p.x,z:p.z,r:a==='dumbbell'?600:0,slope:0,range:0};
-    const [range,r]=lines[a],slope=clip(y/Math.max(.4,Math.abs(x))*.28,-.6,.6);
-    const run=Math.min(range,face>0?arena.max-p.x:p.x-arena.min,
-      slope?(Math.sign(slope)*arena.depth-p.z)/slope:Infinity);
-    return {kind:'line',face,x:p.x+run*face,z:lane(p.z+run*slope),r,slope,range}
+    return linePoint(p,a,face,v.tap?0:clip(y/Math.max(.4,Math.abs(x))*.28,-.6,.6))
   }
-  function commandAim(p,k,input){
-    const a=input.aims?.[k]||input.aim;
-    return aimPoint(p,k,a&&a.k===k?a:{x:input.x,y:input.y,tap:true})
+  function assistPoint(p,k,v,q){
+    if(!assistEligible(p,k,v,q))return aimPoint(p,k,v);
+    const a=skillName(p,k),face=castSide(p,v),dz=q.z-p.z;
+    if(lines[a])return linePoint(p,a,face,clip(dz/Math.abs(q.x-p.x),-assistSlope,assistSlope));
+    if(rushReach[a])return {kind:'dash',face,drift:clip(dz,-driftLimit,driftLimit)};
+    return {kind:'area',face,r:areas[a],range:850,slope:0,x:bounded(q.x),z:lane(q.z)}
+  }
+  function resolveAim(s,i,k,v){
+    const p=s.p[i];
+    if(!v.tap)return aimPoint(p,k,v);
+    const j=aimAt(s,i,p,q=>assistEligible(p,k,v,q));
+    return assistPoint(p,k,v,s.p[j])
+  }
+  function commandAim(s,i,k,input){
+    const p=s.p[i],a=input.aims?.[k]||input.aim;
+    if(travelMoves.has(actions[p.hero][k])){
+      const face=Math.abs(input.dash)===1?input.dash:facing(p,input.x);
+      return resolveAim(s,i,k,{face,tap:true})
+    }
+    return resolveAim(s,i,k,a&&a.k===k?a:{x:input.x,y:input.y,tap:true})
+  }
+  function advance(p,step){
+    const before=p.x;
+    p.x=bounded(before+p.face*step);
+    if(p.cast?.kind==='dash'){
+      const dz=Math.abs(p.x-before)*.06;
+      p.z=lane(p.z+clip(p.cast.z-p.z,-dz,dz))
+    }
   }
   const reachable=q=>!q.jumping||q.air<=115;
   const laneAt=(e,x)=>e.sz+(x-e.sx)*e.face*e.slope;
@@ -1308,6 +1354,7 @@ body{overflow:clip}
   function begin(s,i,k){
     const p=s.p[i],q=p.cast=k?p.bufAim:null;
     const a=p.act=actions[p.hero][k];
+    if(q?.kind==='dash')q.z=lane(p.z+q.drift);
     p.mark=p.tap=0;
     if(k===0){
       p.combo=p.chain?p.combo%5+1:1;
@@ -1318,8 +1365,8 @@ body{overflow:clip}
     }
     p.cd[k]=k?heroes[p.hero].skills[k].cd:p.dur;
     if(a==='paper')p.volley=(p.volley||0)+1;
-    if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
-    if(a==='pot')effect(s,'warnPot',i,q,.49,182);
+    if(a==='bolt')effect(s,'warnBolt',i,q,.65,142,0,-1);
+    if(a==='pot')effect(s,'warnPot',i,q,.49,182,0,-1);
     if(a==='dumbbell')effect(s,'warnBell',i,p,.55,600,0,-1);
     if(a==='pulldown'){
       const line=effect(s,'cable',i,q,.38,q.r,0,-1);line.slope=q.slope;
@@ -1327,7 +1374,7 @@ body{overflow:clip}
     }
     if(a==='snipe'||a==='triple')aim(s,i);
     if(a==='backstep'){p.v=0;p.inv=Math.max(p.inv,.28)}
-    if(a==='formula')effect(s,'warnFormula',i,q,.55,164);
+    if(a==='formula')effect(s,'warnFormula',i,q,.55,164,0,-1);
     if(a==='houyi'||a==='nezha'||a==='wukong')summon(s,i,a);
   }
   // Resolve instant skills before anyone moves or takes damage this tick.
@@ -1349,7 +1396,7 @@ body{overflow:clip}
           p.coat=coat.duration;
           p.v=p.cc=0;
         }else if(p.hero===5){
-          const a=commandAim(p,6,inputs[i]);
+          const a=commandAim(s,i,6,inputs[i]);
           if(!p.swing)p.face=a.face;
           const e=effect(s,'bind',i,a,.48,a.r,0,-1);
           e.sx=p.x;e.sz=p.z;e.face=a.face;e.slope=a.slope;
@@ -1375,7 +1422,7 @@ body{overflow:clip}
     p.mark=1;
     hits.push({i,target,...hit});
   }
-  function drive(s,i,input,dt,hits){
+  function drive(s,i,input,dt,hits,sampled){
     const p=s.p[i],keys=input.hit||[];
     const rawX=Number.isFinite(input.x)?clip(input.x,-1,1):0;
     const rawY=Number.isFinite(input.y)?clip(input.y,-1,1):0;
@@ -1437,8 +1484,8 @@ body{overflow:clip}
     if(keys[4])useSeal(s,i,Math.abs(input.wind)===1?Math.sign(input.wind):turn,hits);
     for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){
       p.buf=k;p.wait=.25;
-      p.bufAim=commandAim(p,k,input);
-      p.bufFace=travelMoves.has(actions[p.hero][k])?(Math.abs(input.dash)===1?Math.sign(input.dash):turn):p.bufAim.face;
+      p.bufAim=sampled;
+      p.bufFace=p.bufAim.face;
     }
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
@@ -1497,12 +1544,12 @@ body{overflow:clip}
       p.mark=1;projectile(s,i,'hook',1180,735);
     }
     if(a==='rush'&&!p.mark&&t>=.075&&t<.36){
-      p.x=bounded(p.x+p.face*dt*1550);
-      contact(s,i,hits,130,52,29,{dmg:46,stun:.36,force:1320,lift:595});
+      advance(p,dt*1550);
+      contact(s,i,hits,130,32,29,{dmg:46,stun:.36,force:1320,lift:595});
     }
     if(a==='drive'&&!p.mark&&t>=.066&&t<.29){
-      p.x=bounded(p.x+p.face*dt*1320);
-      contact(s,i,hits,135,48,20,{dmg:39,stun:.35,force:260});
+      advance(p,dt*1320);
+      contact(s,i,hits,135,32,20,{dmg:39,stun:.35,force:260});
     }
     if(a==='backstep'){
       p.x=bounded(p.x-p.face*(backstepAt(t+dt)-backstepAt(t)));
@@ -1513,8 +1560,8 @@ body{overflow:clip}
       hat.sx=p.x;hat.sz=p.z;hat.tx=p.cast.x;hat.tz=p.cast.z;hat.slope=p.cast.slope;
     }
     if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
-      p.x=bounded(p.x+p.face*dt*1520);
-      contact(s,i,hits,151,51,20,{dmg:42,stun:.28,force:790,lift:550});
+      advance(p,dt*1520);
+      contact(s,i,hits,151,32,20,{dmg:42,stun:.28,force:790,lift:550});
     }
   }
   function fly(s,dt,hits){
@@ -1798,7 +1845,16 @@ body{overflow:clip}
     acquire(s);
     instantSkills(s,inputs,dt,predict);
     const starts=s.p.map(p=>({x:p.x,z:p.z}));
-    for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits);
+    // Sample both teams before the first seat moves. The last accepted
+    // button wins the single skill buffer, as it does in drive().
+    for(let i=0;i<s.p.length;i++){
+      const p=s.p[i],input=inputs[i];
+      if(!p.hp||!input?.hit)continue;
+      for(let k=3;k>=1;k--)if(input.hit[k]&&dec(p.cd[k],dt)<.20){
+        starts[i].aim=commandAim(s,i,k,input);break
+      }
+    }
+    for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits,starts[i].aim);
     separateAll(s);
     fields(s,dt,hits);
     fly(s,dt,hits);
@@ -1810,7 +1866,7 @@ body{overflow:clip}
     if(!predict)settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,comboWindow,protectionFraction,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing,canAim,aimPoint};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,comboWindow,protectionFraction,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing,canAim,aimPoint,assistEligible,assistPoint,resolveAim};
 })(typeof window==='object'?window:globalThis);
 
 // Each pose carries a foot pivot, so cropped frames don't slide on the floor.
@@ -2696,7 +2752,7 @@ const moves=[
  {id:'j',name:'普攻',pos:'0 0',cd:.32,desc:'点按或按住连续普攻，第五段重击收尾'},
  {id:'g',name:'格挡',alt:1,pos:'0 0',cd:0,desc:'按住减伤，命中前按下可反击'},
  {id:'k',name:'连射',pos:'100% 0',cd:3.3,desc:'沿指定方向连射三架纸飞机'},
- {id:'l',name:'冲撞',pos:'0 100%',cd:5,desc:'沿面朝方向直线突进，途中无敌'},
+ {id:'l',name:'冲撞',pos:'0 100%',cd:5,desc:'向前突进，起步时略微对准同路敌人，途中无敌'},
  {id:'i',name:'旋风',alt:1,pos:'100% 0',cd:6.8,desc:'卷起身边敌人，连续命中四次'},
  {id:'u',name:'天雷',pos:'100% 100%',cd:13,desc:'在指定区域落雷，击散范围内的辣汤弹'},
  {id:'o',name:'回血',alt:1,pos:'0 100%',cd:17,desc:'恢复 30% 生命，满血时不消耗'},
@@ -2921,7 +2977,7 @@ function menu(){
 }
 function guide(){
  back=mode;
- const tip=touch?'普攻打正前方。拖动技能瞄准，松手释放。受击时按替身脱身。':'WASD 走位，空格跳跃，R 替身。鼠标拖动技能瞄准，松开释放。';
+ const tip=touch?'点按技能瞄准前方同路敌人，拖动可预判落点。出手后不追踪。受击按替身脱身。':'WASD 走位，空格跳跃，R 替身。点按瞄准前方同路敌人，鼠标拖动指定方向或落点。';
  show('guide',closeBtn+'<h2 id="dialogTitle">'+(back==='pause'?campaignNames[campaignId]+' · ':'')+'战斗指南</h2><p>'+tip+'</p><div class="hints">'+moves.filter(m=>m.id!=='p'||campaignId===0).map(m=>'<div class="tips"><i class="art" style="'+buttonStyle(m)+'">'+campaignIcon(m)+'</i><div><b>'+m.name+'</b><kbd>'+(m.id==='w'?'空格':m.id.toUpperCase())+'</kbd><span>'+m.desc+'</span></div></div>').join('')+'</div>'+markup('back','知道了'),'manual');fitCard()
 }
 function pause(){
@@ -3541,18 +3597,41 @@ function strike(){
   4:{k:['cap',.55],l:['dashPalm',.47],u:['formula',.72]},
   5:{k:['houyi',.50],l:['nezha',.47],u:['wukong',.66],i:['bind',.48]}
  };
- const basicLane=14,depthRatio=49/Fight.arena.depth;
+ const basicLane=14,depthRatio=49/Fight.arena.depth,dashLane=34*depthRatio;
  const aimSlots={k:1,l:2,u:3,i:6};
  function questCanAim(k){
   return !!aimSlots[k]&&Fight.canAim({hero:campaignId},aimSlots[k])
  }
- // Map the arena's aim gesture to the shallower campaign strip. Offset
- // calculations use map units, never the camera zoom or a monster position.
+ // The camera restricts tap assistance, never travel or hit detection.
+ // Sample positions only. Nothing retained by a cast can follow a monster.
+ function questCandidate(p,slot,v){
+  let choice=null,best=Infinity;
+  for(const e of enemies){
+   if(e.hp<=0||e.appear>0||e.inv>0)continue;
+   const screen=mapScreenX(e.x),dx=e.x-hero.x;
+   if(screen<0||screen>W||dx*p.face<0)continue;
+   const q={x:p.x+dx,z:e.z/depthRatio,hp:e.hp};
+   const dz=q.z-p.z;
+   if(!Fight.assistEligible(p,slot,v,q))continue;
+   const distance=Math.hypot(dx,dz/.47);
+   if(distance<best){best=distance;choice=q}
+  }
+  return choice
+ }
+ // Map the arena's aim gesture to the shallower campaign strip. A drag
+ // always wins over assistance, including a blind cast past the camera.
  function questPoint(key,vector){
   const h=hero,face=axisX()?dir(axisX()):h.face;
-  if(!questCanAim(key))return {x:h.x,z:h.z,face};
+  const dash=key==='l'&&(campaignId===0||campaignId===2||campaignId===4);
+  if(!dash&&!questCanAim(key))return {x:h.x,z:h.z,face};
   const p={hero:campaignId,x:(Fight.arena.left+Fight.arena.right)/2,z:h.z/depthRatio,face};
-  const point=Fight.aimPoint(p,aimSlots[key],vector||{x:axisX(),y:axisZ(),tap:true});
+  const v=vector||{face,tap:true},slot=aimSlots[key];
+  const q=v.tap&&questCandidate(p,slot,v);
+  const point=q?Fight.assistPoint(p,slot,v,q):Fight.aimPoint(p,slot,v);
+  if(dash){
+   const run=campaignId===4 ? .22*1520*worldX : .33*1450;
+   return {x:h.x,z:h.z,face,slope:(point.drift||0)*depthRatio/run}
+  }
   if(point.kind==='area'){
    return {...point,x:limit(h.x+point.x-p.x,50,WORLD-50),z:point.z*depthRatio,rz:point.r*.47}
   }
@@ -3637,7 +3716,7 @@ function strike(){
   if(!entry)return false;
   // skill() chooses the facing once, before this animation starts.
   const [act,max]=entry,f=h.face;
-  h.casting={act,key,max,life:max,face:f,tx:target.x,tz:target.z};
+  h.casting={act,key,max,life:max,face:f,tx:target.x,tz:target.z,slope:target.slope};
   h.lock=h.attack=max;
   h.cool.j=rangedSpecs[run.heroId]?Math.max(max,h.cool.j):max;
   const at={x:target.x,z:target.z};
@@ -3682,10 +3761,12 @@ function strike(){
    const travel=back?Fight.backstepAt(age+dt)-Fight.backstepAt(age):
     (limit(age+dt-.08,0,.22)-limit(age-.08,0,.22))*1520;
    if(travel>0){
+    const start=h.x;
     h.x=limit(h.x+travel*a.face*worldX*(back?-1:1),68,WORLD-68);
+    if(palm)h.z=limit(h.z+Math.abs(h.x-start)*a.slope,-49,49);
     if(palm)for(const e of enemies){
      const dx=(e.x-h.x)*a.face;
-     if(e.hp>0&&dx>=-20&&dx<151*worldX&&Math.abs(e.z-h.z)<=30){
+     if(e.hp>0&&dx>=-20&&dx<151*worldX&&Math.abs(e.z-h.z)<=dashLane){
       damage(e,42,790,a.face,'l');a.struck=true;
       effect('swipe',h.x+76*worldX*a.face,G+h.z-93,.19,{d:a.face,col:'#83ffdc'})
      }
@@ -3836,7 +3917,7 @@ function skill(key,vector){
    if(!i)fire();else after(i*.145,unlessInterrupted(fire))
   }
  }else if(key==='l'){
-  h.dash=.33;h.moving=false;h.dashHits.clear();h.inv=.7;h.vy=0;h.y=G;dust(h.x,10);sfx('rush');
+  h.dash=.33;h.dashSlope=target.slope;h.moving=false;h.dashHits.clear();h.inv=.7;h.vy=0;h.y=G;dust(h.x,10);sfx('rush');
   effect('ring',h.x,h.y+h.z-78,.32,{col:'#5affcb',r:85})
  }else if(gymActive){gymSlam(h,f)}else{
   ult=1.02;h.inv=1.1;h.vy=Math.max(h.vy,0);h.attack=.69;h.cool.j=.66;
@@ -3938,10 +4019,12 @@ function tickHero(dt){
  if(gymActive&&ult>.25)axis=depth=0;
  if(h.dash<=0)h.z=limit(h.z+dt*depth*161,-49,49);
  if(h.dash>0){
-  h.x=limit(h.x+1450*h.face*dt,68,WORLD-68);h.dash-=dt;
+  const start=h.x;
+  h.x=limit(h.x+1450*h.face*Math.min(dt,h.dash),68,WORLD-68);h.dash-=dt;
+  h.z=limit(h.z+Math.abs(h.x-start)*h.dashSlope,-49,49);
   if(Math.random()<.63)effect('ghost',h.x,h.y+h.z,.145,{d:h.face});
   sparks(h.x-56*h.face,G+h.z-78,'#55ffe3',2,.45);
-  for(const e of enemies)if(e.hp>0&&!h.dashHits.has(e.id)&&Math.abs(h.x-e.x)<123&&(e.x-h.x)*h.face>=-24&&Math.abs(e.z-h.z)<=30){
+  for(const e of enemies)if(e.hp>0&&!h.dashHits.has(e.id)&&Math.abs(h.x-e.x)<123&&(e.x-h.x)*h.face>=-24&&Math.abs(e.z-h.z)<=dashLane){
    h.dashHits.add(e.id);damage(e,60,515,h.face,'l')
   }
   if(h.dash<=0)dust(h.x,9);
@@ -5629,7 +5712,7 @@ try{boot();if(new URLSearchParams(location.search).get('chapter')==='7'){chapter
   <div>
    <p id="appGuide"></p>
    <button type="button" id="appAdd" hidden>安装到桌面</button>
-   <a id="appApk" href="./433-v27.apk" download="433-v27.apk" hidden>安卓安装包 · 11.5 MB</a>
+   <a id="appApk" href="./433-v30.apk" download="433-v30.apk" hidden>安卓安装包 · 11.5 MB</a>
   </div>
   <div class="packSide">
    <h3>离线资源包</h3>
@@ -5818,7 +5901,7 @@ try{boot();if(new URLSearchParams(location.search).get('chapter')==='7'){chapter
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'29',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'30',urls:[location.href.split('#')[0],...loaded]})
  }
  // Read the previous game's cache index from the window before replacing
  // its worker. Otherwise WebKit can expose an empty partial cache on upgrade.

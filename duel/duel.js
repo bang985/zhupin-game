@@ -458,7 +458,8 @@ const training=new URLSearchParams(location.search).get('mode')==='training';
 
 // Slot 6 stays reserved for an extra ability, including on heroes without one.
 const keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','KeyP','Space'],JUMP=7;
-const version=27;
+const version=27; // Packet format stays compatible with older rooms.
+const release=30;
 function inputAim(k,v){
  if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y))return null;
  const len=Math.max(1,Math.hypot(v.x,v.y));
@@ -535,8 +536,8 @@ document.addEventListener('keydown',e=>{
 $('#help').onclick=()=>modal('<h3>天台对决</h3>'+
  '<p>选择双人、四人或六人房。多人房分蓝红两队，点空位可换队。满员且全员准备后开战。每局 60 秒，击倒对方全队即获胜。时间到比剩余总血量，相同则平局。</p>'+
  '<p><b>普攻</b> 面朝左右沿直线出招，先上下走位对准对手。连续点按或按住可打出五段。选人时点普攻可查看连招和克制关系。</p>'+
- '<p><b>瞄准</b> 点按技能，按摇杆方向或当前朝向出招。按住方向技或范围技拖动，预览弹道或落点，松手施放。移到「取消」松手可收招。</p>'+
- '<p><b>盲放</b> 对手在屏幕外也能出招。预判他的走位，攻击可能命中，也可能打空。空放照常消耗冷却。</p>'+
+ '<p><b>瞄准</b> 点按会瞄准前方同一路线上最近的可见对手，出手后方向或落点固定。突进沿朝向移动，只能小幅上下调整。</p>'+
+ '<p><b>盲放</b> 没有合适目标时默认向前打。拖动技能键可自己选方向或落点，松手施放，移到「取消」松手收招。打空也会进入冷却。</p>'+
  '<p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p>'+
  '<p><b>连击保护</b> 第五段后还能追击浮空的对手。一段连击中累计掉血达到最大生命的 '+(Fight.protectionFraction===1/3?'三分之一':Math.round(Fight.protectionFraction*100)+'%')+' 时，触发 1.05 秒保护，减伤 50%，免疫普通硬直和击飞。脱离受控且 '+Fight.comboWindow+' 秒没再受伤，累计值清零。</p>'+
  '<p><b>替身</b> 硬直、被击飞时无法行动，可点右侧亮起的替身键脱身，短暂无敌。冷却 15 秒。</p>'+
@@ -577,7 +578,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v='+version+'#'+room.code}
+function invite(){return location.origin+location.pathname+'?v='+release+'#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -1308,7 +1309,7 @@ function setupHUD(){
  moveEls=$$('#moves [data-attack]').map(el=>{
   const k=Number(el.dataset.attack);
   if(k===JUMP)el.setAttribute('aria-keyshortcuts','Space');
-  if(Fight.canAim(game.p[me],k))el.setAttribute('aria-description','点按向前施放，按住拖动瞄准，松手施放');
+  if(Fight.canAim(game.p[me],k))el.setAttribute('aria-description','点按辅助瞄准前方，拖动指定方向或落点，松手施放');
   return {el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}
  });
  $('#moves').classList.toggle('puffer',hero===0);
@@ -1355,7 +1356,7 @@ function draw(){
  updateFeedback(m);
  if(AimPad.active&&(m.jumping||!m.hp||s.win!==-1||paused||didEnd))cancelAim();
  const rendered=visualFrame(s),a=AimPad.active,self=rendered.p[me];
- const preview=a&&!a.cancelled?{...Fight.aimPoint(self,a.k,skillAim(self,a.k,a.vector)),k:a.k}:null;
+ const preview=a&&!a.cancelled?{...Fight.resolveAim(rendered,me,a.k,skillAim(self,a.k,a.vector)),k:a.k}:null;
  const rivals=paintArena(ctx,rendered,imgs,me,s.t,preview)||[];
  const inView=p=>Fight.inView(s,me,p);
  const bound=m.bind>0,opposite=s.p.find((p,i)=>i%2!==me%2&&p.bind>0&&inView(p)),notice=$('#bindNotice');
@@ -1422,7 +1423,7 @@ function draw(){
  const tip=didEnd?s.time<=0?'时间到':'K.O.':paused?holdReason||'等待重连':n?String(n):s.t<3.48?'开战！':'';
  const opening=oldTimer===0&&s.t>=3.48&&s.t<5.42&&!didEnd&&!paused&&!a&&m.hp>0&&!Fight.locked(m)&&!m.swing;
  if(opening&&guidance.hidden){
-  hintKind='start';txt(guidance,me%2?'←　拖动技能瞄准，可盲射':'拖动技能瞄准，可盲射　→');guidance.hidden=false
+  hintKind='start';txt(guidance,me%2?'←　点按辅助瞄准，拖动可盲放':'点按辅助瞄准，拖动可盲放　→');guidance.hidden=false
  }
  if(hintKind==='start'&&!opening)guidance.hidden=true;
  const el=$('#callout');el.hidden=!tip;txt(el,tip);el.classList.toggle('pause',paused)
