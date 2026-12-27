@@ -76,7 +76,7 @@ h1 span,b{color:var(--gold)}
 .portraits{height:100%;gap:6em}
 .pick{flex:1;min-width:0;align-items:flex-start;justify-content:flex-end;flex-direction:column;width:16%;height:100%;padding:5em;isolation:isolate;position:relative;overflow:hidden;border:2em solid #647a97;white-space:nowrap}
 .pick:before,.pick:after{content:"";position:absolute;inset:0;z-index:-1}
-.pick:before{background:url(../title-6.webp) 4% 26%/400% auto no-repeat;filter:brightness(.66) saturate(.6)}
+.pick:before{background:url(../cover-13.webp) 4% 26%/400% auto no-repeat;filter:brightness(.66) saturate(.6)}
 .pick.orange:before{background-position:96% 30%}
 .pick.purple:before{background:linear-gradient(-45deg,#884ece,#4525a0)}
 .pick.amber:before{background:linear-gradient(120deg,#87562b,#331d1a)}
