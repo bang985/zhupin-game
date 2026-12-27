@@ -62,9 +62,35 @@ window.duelLink=function(code,host,status,receive){
  function stopLane(c){
   const l=lanes.get(c);
   lanes.delete(c);
-  if(!l?.dc)return;
+  if(!l)return;
+  l.latest=null;
+  l.channel?.removeEventListener?.('bufferedamountlow',l.flush);
+  if(!l.dc)return;
   l.dc.onmessage=l.dc.onopen=l.dc.onclose=l.dc.onerror=null;
   try{l.dc.close()}catch{}
+ }
+ // Keep a single replaceable sample while SCTP drains. Retrying whole queues
+ // of snapshots makes a slow connection progressively further behind.
+ function deferLatest(l,c,dc,packet,now,limit){
+  if(!l||!dc?.addEventListener)return;
+  if(l.channel!==dc){
+   l.channel?.removeEventListener?.('bufferedamountlow',l.flush);
+   l.channel=dc;
+   dc.bufferedAmountLowThreshold=limit>>1;
+   l.flush=()=>{
+    const queued=l.latest;l.latest=null;
+    const time=performance.now();
+    if(!queued||closed||!c.open||dc.readyState!=='open'||time-queued.at>120||dc.bufferedAmount>limit)return;
+    if(dc===l.dc&&!available(l,time))return;
+    try{
+     if(dc===l.dc)dc.send(queued.body);
+     else c.send(JSON.parse(queued.body))
+    }catch{}
+   };
+   dc.addEventListener('bufferedamountlow',l.flush)
+  }
+  // Freeze the payload now. The next simulation tick mutates the live game.
+  l.latest={body:JSON.stringify(packet),at:now}
  }
  // Reserve one negotiated SCTP stream on the existing connection. Using the
  // same ID at both ends avoids replacing PeerJS's primary ondatachannel.
@@ -105,16 +131,17 @@ window.duelLink=function(code,host,status,receive){
   for(const c of all){
    if(!c.open||recipient&&c.sender!==recipient||peers&&!peers.includes(c.sender))continue;
    const l=lanes.get(c);
+   if(l&&(live||data.k==='frame'||data.k==='bye'))l.latest=null;
    probe(l,now);
    if(live){
     // Omit stale work instead of sending the backlog over the control lane.
     const limit=data.k==='input'?768:4096;
     if(available(l,now)){
-     if(l.dc.bufferedAmount>limit)continue;
+     if(l.dc.bufferedAmount>limit){deferLatest(l,c,l.dc,packet,now,limit);continue}
      try{body=body||JSON.stringify(packet);l.dc.send(body);continue}
      catch{stopLane(c)}
     }
-    if(c.dataChannel?.bufferedAmount>limit*2)continue;
+    if(c.dataChannel?.bufferedAmount>limit*2){deferLatest(l,c,c.dataChannel,packet,now,limit*2);continue}
    }
    try{c.send(packet)}catch{}
   }

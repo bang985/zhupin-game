@@ -156,7 +156,6 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #moves i{position:absolute;inset:3em;overflow:hidden;border-radius:50%}
 #moves em{position:absolute;inset:0;display:none;background:conic-gradient(#02081dd9 var(--deg),transparent 0)}
 #moves button.cool em{display:block}
-#moves button.outOfReach{opacity:.68}
 #arena #ui #moves button.seeThrough:not(.pressed):not(.glow){opacity:.44}
 #moves .cool i,#moves .sleep i{filter:grayscale(.68) brightness(.68)}
 #moves button.delayed{border-color:#ff9668;box-shadow:0 0 0 4em #4c1a12,0 0 20em #f95c26}
@@ -344,6 +343,21 @@ body.playing{position:fixed;inset:0;overflow:hidden}
 #arena #ui #stick.engaged,#game #controls #stick.active #stickrim{border-color:#d7f5ffc7;background:#25476a5c}
 #arena #ui #stick.engaged i,#game #controls #stick.active #knob{background:#dcf7ffdf}
 #arena #ui button:focus-visible,#game #controls button:focus-visible{outline:2px solid white;outline-offset:2px}
+.aimPad,.aimCancel{
+ position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);
+ border:2.5em solid #b5efffe6;border-radius:50%;background:#1a6ba333;
+ box-shadow:inset 0 0 20em #70e5ff4d,0 2em 7em #07152466
+}
+.aimPad i{
+ position:absolute;inset:39%;border:2.5em solid #efffff;border-radius:50%;
+ background:#80e7ffbe;box-shadow:0 2em 9em #031323ab
+}
+.aimCancel{
+ left:62%;top:24%;display:flex;align-items:center;justify-content:center;
+ color:#fff;font-size:max(12px,21em);font-weight:700;text-shadow:0 1px 2px #39121d;
+ box-shadow:0 2px 5px #06132b59;border:1.5px solid #ffb9b5d9;background:#522035cc
+}
+.aimCancel.hotspot,.aimPad.cancelled{background:#d52d46cf;border-color:#fff}
 
 #arena #ui{background:linear-gradient(#08152699 0%,#0c172e33 13%,transparent 21%,transparent 75%,#06142738)}
 #arena .hp{transform:none;text-shadow:0 1px 4px #060c1c}

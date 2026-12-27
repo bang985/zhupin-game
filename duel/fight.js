@@ -8,8 +8,8 @@
   const span=arena.right-arena.left;
   const gravity=2100;
   const walkSpeed=345,depthSpeed=179,strideLength=236;
-  // Player jumps and knock-ups share height and gravity, but only hits
-  // apply stun, enable substitution or grant landing protection.
+  // Player jumps and knock-ups share gravity. Only hits lock the defender.
+  const comboWindow=1.05,protectionFraction=1/3,airCeiling=155;
   const jump=move('跳跃','原地或朝移动方向起跳，能越过对手和低空攻击',0);
   const jumpVelocity=gravity*.75/2;
   const hitLocked=p=>p.stun>0||(!p.jumping&&(p.air>0||p.vy>0));
@@ -46,19 +46,19 @@
       basic('重勾',19,18,6,178,0,170,.32,34),
       basic('顶膝',18,17,6,157,0,110,.33,42),
       basic('上勾挑飞',20,20,8,177,580,155,.24,28),
-      {...basic('双拳下砸',34,35,11,199,0,580,.38,46),slam:true}
+      {...basic('双拳下砸',34,35,11,199,0,580,.53,46),slam:true}
     ],[
       basic('狙击点射',30,32,10,span+80,0,145,.12,0),
       basic('蹲射',16,25,8,span+80,0,115,.11,0),
       basic('侧身射',18,25,8,span+80,0,135,.13,0),
       basic('低姿速射',13,18,5,span+80,0,110,.14,0),
-      basic('重狙击飞',40,47,15,span+80,650,1020,.26,0)
+      basic('重狙击飞',40,47,15,span+80,765,780,.26,0)
     ],[
       basic('绿焰弹',19,24,8,span+80,0,65,.12,0),
       basic('反手球',13,20,7,span+80,0,85,.115,0),
       basic('双掌球',15,19,7,span+80,0,100,.13,0),
       basic('上挑法球',17,19,8,span+80,470,90,.17,0),
-      basic('蓄力爆弹',33,40,10,span+80,660,760,.23,0)
+      basic('蓄力爆弹',33,40,10,span+80,795,545,.23,0)
     ],[
       basic('起手飞牌',14,19,6,span+80,0,55,.12,0),
       basic('反手掷牌',14,18,6,span+80,0,65,.12,0),
@@ -112,37 +112,37 @@
       attack(0,'普攻','点按或按住打出五连击，铁山靠接升龙拳挑飞对手'),
       move('延时纸机','连射三架纸飞机，首次命中使对手所有角色技能冷却延长 2 秒',3.8),
       move('铁山靠','沿面朝方向突进，撞飞沿途对手',5.4),
-      move('天雷','锁定脚下位置，稍后落雷重击',11)
+      move('天雷','前方落雷，拖动技能键选择落点',11)
     ]},
     { name:'泡面王', skills:[
       attack(1,'普攻','五段连击，第四段缠面拉回，热汤挑飞收尾'),
       move('辣汤弹','泼出热汤，落地溅射伤害',3.5),
       move('拉面钩','甩出长面条，将对手拉至身前',5.4),
-      move('沸腾锅','在对手脚下煮出一锅持续灼伤的辣汤',10)
+      move('沸腾锅','在选定区域煮出一锅持续灼伤的辣汤',10)
     ]},
     { name:'健身房怪人', skills:[
       attack(2,'普攻','五段重拳，第四段上勾挑飞，第五段双拳下砸'),
-      move('高位下拉','从上方抓住近处的对手，拉到身前。抓住前拉开距离可以躲开',6),
+      move('高位下拉','向前抓取，拉到身前。拖动可斜抓，对手可错位躲开',6),
       move('猛冲拳','沿面朝方向短冲，一拳将对手打出硬直',4.9),
-      {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤视野内的敌人并清除敌方飞弹',10.8),short:'哑铃砸'}
+      {...move('拿哑铃砸！','把哑铃重重砸向地面，冲击波震伤周围的敌人并清除敌方飞弹',10.8),short:'哑铃砸'}
     ]},
     { name:'草山羊', skills:[
       attack(3,'狙击普攻','点按或按住连射五枪，末发重狙击飞'),
       move('狙击','架枪瞄准 0.55 秒，直线射击。上下走位可躲避',7),
       move('后撤步','保持朝向，向身后疾退，期间短暂无敌',5),
-      move('三连狙','连续射击三次，每发重新瞄准，末发击退',12)
+      move('三连狙','连续射击三次，方向固定，末发击退',12)
     ]},
     { name:'回民博士', skills:[
       attack(4,'翠焰法球','五段绿焰法球，上挑后接蓄力爆弹'),
       move('白帽遮眼','命中后遮挡视野并使对手僵直 3 秒，无法移动、普攻或施放技能',12),
       move('闪身掌','沿面朝方向闪身出掌，震退面前的对手',5),
-      move('公式风暴','锁定对手脚下区域，连续轰击四次',10.5)
+      move('公式风暴','选定地面区域，连续轰击四次',10.5)
     ]},
-    { name:'轴系偏差', extra:move('定身封印','使对手僵直 2 秒，不能移动、普攻或放技能，可用替身脱身',15), skills:[
+    { name:'轴系偏差', extra:move('定身封印','向前封印，使首名对手僵直 2 秒，不能移动、普攻或放技能，可用替身脱身',15), skills:[
       attack(5,'飞牌','远程掷出五张旋转的卡牌，最后一张金牌击飞对手'),
-      move('后羿','召唤后羿连射三箭，每箭重新瞄准对手',4.8),
+      move('后羿','召唤后羿连射三箭，沿出手方向飞行',4.8),
       move('哪吒','召唤哪吒踏风火轮冲锋，长枪击退沿途对手',6.2),
-      move('孙悟空','召唤孙悟空跃至对手上方，金箍棒重砸一片区域',11.5)
+      move('孙悟空','召唤孙悟空跃至选定位置，金箍棒重砸一片区域',11.5)
     ]}
   ];
   const seals = [
@@ -175,8 +175,8 @@
     }
     return best;
   }
-  // Selection comes from the caster's own camera, even for a remote summon.
-  // Collision checks for a projectile already in flight remain independent.
+  // Visibility only informs presentation and the defensive substitution.
+  // No attack checks the camera or reads the selected opponent's position.
   const inFrame=(s,i,point)=>!root.Fight.inView||root.Fight.inView(s,i,point);
   const inSight=(s,i,q)=>!!q&&q.hp>0&&inFrame(s,i,q);
   function aimAt(s,i,origin=s.p[i],eligible){
@@ -185,16 +185,53 @@
   }
   // Cable reach is independent of the camera's visibility limit. Use
   // the same depth weighting as targeting, even when the map is scaled.
-  const pullReach=320;
+  const pullReach=350;
   const inPullRange=(p,q,scale=1)=>!!q&&Math.hypot((p.x-q.x)/scale,(p.z-q.z)/.47)<=pullReach;
   const hasTarget=(s,i,k)=>{
     const p=s.p[i];
     return aimAt(s,i,p,k===1&&p?.hero===2?q=>inPullRange(p,q):null)>=0;
   };
-  function needsTarget(heroId,k){
-    if(k===6)return heroId===5;
-    const a=actions[heroId]?.[k];
-    return !!a&&!travelMoves.has(a);
+  function needsTarget(){return false}
+  // World-space aim shared by the renderer and the authoritative simulation.
+  // No target IDs travel with an input. A tap always works on an empty lane.
+  const areas={bolt:142,pot:182,formula:164,wukong:132,soup:108};
+  const lines={paper:[span+110,32],hook:[735,37],pulldown:[pullReach,44],
+    snipe:[span+150,28],triple:[span+150,28],cap:[820,34],
+    houyi:[1360,32],nezha:[span+110,37],bind:[810,34]};
+  const skillName=(p,k)=>k===6&&p.hero===5?'bind':actions[p.hero]?.[k];
+  function canAim(p,k){
+    const a=skillName(p,k);
+    return !!(areas[a]||lines[a])
+  }
+  function aimPoint(p,k,v={}){
+    const a=skillName(p,k),face0=v.face===1||v.face===-1?v.face:p.face;
+    let x=Number.isFinite(v.x)?clip(v.x,-1,1):0,y=Number.isFinite(v.y)?clip(v.y,-1,1):0;
+    const len=Math.hypot(x,y);
+    if(len>1){x/=len;y/=len}
+    if(len<.075)x=y=0;
+    const face=Math.abs(x)>.075?Math.sign(x):face0;
+    if(areas[a]){
+      const drag=!v.tap&&len>=.075;
+      return {kind:'area',face,r:areas[a],range:850,slope:0,
+        x:bounded(p.x+(drag?850*x:340*face)),z:lane(p.z+(drag?180:90)*y)}
+    }
+    if(!lines[a])return {kind:'self',face,x:p.x,z:p.z,r:a==='dumbbell'?600:0,slope:0,range:0};
+    const [range,r]=lines[a],slope=clip(y/Math.max(.4,Math.abs(x))*.28,-.6,.6);
+    const run=Math.min(range,face>0?arena.max-p.x:p.x-arena.min,
+      slope?(Math.sign(slope)*arena.depth-p.z)/slope:Infinity);
+    return {kind:'line',face,x:p.x+run*face,z:lane(p.z+run*slope),r,slope,range}
+  }
+  function commandAim(p,k,input){
+    const a=input.aims?.[k]||input.aim;
+    return aimPoint(p,k,a&&a.k===k?a:{x:input.x,y:input.y,tap:true})
+  }
+  const reachable=q=>!q.jumping||q.air<=115;
+  const laneAt=(e,x)=>e.sz+(x-e.sx)*e.face*e.slope;
+  function lineHit(s,i,e){
+    return nearest(s,i,{x:e.sx,z:e.sz},q=>{
+      const dx=(q.x-e.sx)*e.face;
+      return !q.inv&&reachable(q)&&dx>=0&&dx<=(e.x-e.sx)*e.face+1e-6&&Math.abs(q.z-laneAt(e,q.x))<=e.r
+    })
   }
   function acquire(s){
     for(let i=0;i<s.p.length;i++){
@@ -219,7 +256,7 @@
     const [x,z]=spawns[size][i>>1],face=i%2?-1:1;
     return {hero,seal,x:face>0?x:1280-x,z,face,hp:400,max:400,target:-1,
       cd:[0,0,0,0,0,0,0],act:'',swing:0,dur:0,moving:false,stun:0,armor:0,coat:0,inv:0,escape:0,blind:0,bind:0,
-      speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,bufFace:0,wait:0,
+      speed:0,flash:0,combo:0,chain:0,hits:0,link:0,safe:0,cc:0,v:0,mark:0,buf:0,bufFace:0,wait:0,cast:null,bufAim:null,
       air:0,vy:0,jumping:false,jumpHeld:false,slam:false,pressure:0,received:0,held:false,tap:0,stride:0,walkZ:0};
   }
   function create(picks=[]){
@@ -234,19 +271,20 @@
     s.fx.push(e);return e;
   }
   function projectile(s,i,type,speed,range){
-    const p=s.p[i],q=s.p[p.target],face=p.face;
-    if(!inSight(s,i,q))return;
-    const vx=speed*face,dx=Math.max(64,(q.x-p.x)*face);
-    const vz=clip((q.z-p.z)*speed/dx,-360,360);
-    const life=(type==='soup'?Math.min(range,dx-15):range)/speed;
-    s.shots.push({type,owner:i,x:p.x+face*28,z:p.z,face,vx,vz,volley:type==='paper'?p.volley:0,combo:p.combo,
-      sx:p.x,sz:p.z,life,max:life});
+    const p=s.p[i],face=p.face,cast=p.cast;
+    const soup=type==='soup',slope=cast?.slope||0;
+    const run=cast?Math.abs(cast.x-p.x):range;
+    const offset=soup?0:Math.min(28,run);
+    const life=soup?Math.max(.12,run/speed):(run-offset)/speed;
+    s.shots.push({type,owner:i,x:p.x+face*offset,z:p.z+slope*offset,face,
+      vx:soup?(cast.x-p.x)/life:speed*face,vz:soup?(cast.z-p.z)/life:speed*slope,
+      volley:type==='paper'?p.volley:0,combo:p.combo,sx:p.x,sz:p.z,limit:cast?.x,life,max:life});
   }
   function resetAct(p){
-    p.act='';p.swing=p.dur=p.mark=0;
+    p.act='';p.swing=p.dur=p.mark=0;p.cast=null;
   }
   function cancelInputs(p){
-    p.wait=p.buf=p.bufFace=p.tap=p.combo=p.chain=0;
+    p.wait=p.buf=p.bufFace=p.tap=p.combo=p.chain=0;p.bufAim=null;
   }
   function interrupt(p,attacker){
     p.striker=attacker;p.moving=false;p.v=0;
@@ -272,8 +310,10 @@
         return;
       }
       effect(s,'land',i,p,.2).slam=p.slam;
-      p.safe=Math.max(p.safe,p.slam?.55:.38);
-      ground(p);
+      // Landing ends flight only. A recent slam still has ground stun and
+      // the next strike belongs to the same damage budget.
+      p.vy=0;p.slam=false;
+      if(!p.stun){p.v=0;resetAct(p)}
     }
   }
   function substitute(s,i){
@@ -283,10 +323,17 @@
     // Still escape a long-range hit without teleporting to an unseen attacker.
     const anchor=q||p,behind=anchor.x-anchor.face*145;
     p.x=behind<arena.left||behind>arena.right?anchor.x+anchor.face*145:behind;
-    if(q){
-      p.z=q.z;p.face=Math.sign(q.x-p.x);
-      q.hits=q.link=0;
-      if(q.streaks)delete q.streaks;
+    if(q){p.z=q.z;p.face=Math.sign(q.x-p.x)}
+    // A substitute breaks this victim's combo even for off-screen shooters,
+    // without resetting their damage scaling against other team members.
+    for(let j=1-(i&1);j<s.p.length;j+=2){
+      const a=s.p[j];
+      if(a.streaks){
+        a.hits-=a.streaks[i]||0;delete a.streaks[i];
+        if(a.hits>0)continue;
+        delete a.streaks;
+      }
+      a.hits=a.link=0;
     }
     p.cd[5]=sub.cd;p.inv=.8;
     ground(p);p.bind=p.blind=p.flash=p.safe=0;
@@ -305,9 +352,8 @@
         resetAct(p);
         wave.dispelled=true;
       }
-      // A homing cap is an effect, separate from regular projectiles.
-      // Remove only incoming caps, including one due to land this tick.
-      s.fx=s.fx.filter(e=>e.type!=='cap'||e.target!==i);
+      // Disperse incoming hats just like the other nearby missiles.
+      s.fx=s.fx.filter(e=>e.type!=='cap'||ally(e.owner,i)||gap(p,e)>228);
       area(s,hits,i,p,228,{dmg:0,stun:.32,force:1450,breaks:true});
       s.shots=s.shots.filter(a=>ally(a.owner,i)||gap(p,a)>228);
     } else {
@@ -320,42 +366,24 @@
   }
   function aim(s,i){
     const p=s.p[i],triple=p.act==='triple';
-    p.target=aimAt(s,i);
-    if(p.target<0)return;
-    const q=s.p[p.target];
-    p.face=Math.sign(q.x-p.x)||p.face;
-    // Freeze the targeted lane for each shot. Reacquire only between rounds.
-    const e=effect(s,'aim',i,q,triple?.40:.55,28,p.mark+1);
-    e.triple=triple;e.sx=p.x;e.sz=p.z;
+    const e=effect(s,'aim',i,p.cast,triple?.40:.55,28,p.mark+1,-1);
+    e.triple=triple;e.sx=p.x;e.sz=p.z;e.slope=p.cast.slope;
   }
-  // A summoned ally owns its position, facing and lifetime independently of the caster.
   function summon(s,i,kind){
-    const p=s.p[i],q=s.p[p.target],f=p.face;
-    let e;
-    if(kind==='houyi'){
-      e=effect(s,kind,i,p,1.12);
-      e.x=clip(p.x-f*137,arena.min+84,arena.max-84);
-      e.z=lane(p.z+(p.z>0?-36:36));
-    }else if(kind==='nezha'){
-      e=effect(s,kind,i,p,.98);
-      e.tx=f>0?arena.max-70:arena.min+70;e.tz=q.z;
-    }else{
-      // The telegraph fits inside the lane, so even from the center either edge is safe.
-      e=effect(s,kind,i,q,1.20,132);
-    }
-    e.sx=kind==='wukong'?bounded(p.x+f*110):e.x;
-    e.sz=kind==='wukong'?p.z:e.z;
+    const p=s.p[i],a=p.cast;
+    const e=effect(s,kind,i,kind==='wukong'?a:p,kind==='houyi'?1.12:kind==='nezha'?.98:1.20,kind==='wukong'?132:0,0,-1);
+    e.sx=kind==='wukong'?bounded(p.x+p.face*110):p.x;
+    e.sz=p.z;e.tx=a.x;e.tz=a.z;e.slope=a.slope;
+    if(kind==='houyi')e.x=clip(p.x-p.face*80,arena.min+84,arena.max-84);
   }
-  function shootArrow(s,e,q){
-    const x=e.x+clip((q.x-e.x)*.25,-34,34);
-    const dx=q.x-x,dz=q.z-e.z;
-    const flight=Math.max(.07,Math.abs(dx)/1320,Math.abs(dz)/420);
-    e.face=Math.sign(dx)||e.face;e.n++;
-    s.shots.push({type:'arrow',owner:e.owner,x,z:e.z,face:e.face,
-      vx:dx/flight,vz:dz/flight,life:Math.max(1.02,flight+.15),flight});
+  function shootArrow(s,e){
+    const flight=Math.abs(e.tx-e.sx)/1320;
+    e.n++;
+    s.shots.push({type:'arrow',owner:e.owner,x:e.sx,z:e.sz,face:e.face,
+      sx:e.sx,sz:e.sz,limit:e.tx,vx:1320*e.face,vz:1320*e.slope,life:flight,flight});
   }
   function begin(s,i,k){
-    const p=s.p[i],q=s.p[p.target];
+    const p=s.p[i],q=p.cast=k?p.bufAim:null;
     const a=p.act=actions[p.hero][k];
     p.mark=p.tap=0;
     if(k===0){
@@ -369,9 +397,9 @@
     if(a==='paper')p.volley=(p.volley||0)+1;
     if(a==='bolt')effect(s,'warnBolt',i,q,.65,142);
     if(a==='pot')effect(s,'warnPot',i,q,.49,182);
-    if(a==='dumbbell')effect(s,'warnBell',i,p,.55,190);
+    if(a==='dumbbell')effect(s,'warnBell',i,p,.55,600,0,-1);
     if(a==='pulldown'){
-      const line=effect(s,'cable',i,q,.38);
+      const line=effect(s,'cable',i,q,.38,q.r,0,-1);line.slope=q.slope;
       line.sx=p.x;line.sz=p.z;
     }
     if(a==='snipe'||a==='triple')aim(s,i);
@@ -380,7 +408,7 @@
     if(a==='houyi'||a==='nezha'||a==='wukong')summon(s,i,a);
   }
   // Resolve instant skills before anyone moves or takes damage this tick.
-  function instantSkills(s,inputs,dt){
+  function instantSkills(s,inputs,dt,predict){
     const bindings=[];
     for(const p of s.p){
       p.bind=dec(p.bind,dt);
@@ -392,31 +420,34 @@
       p.cd[6]=dec(p.cd[6]||0,dt);
       const keys=inputs[i]&&inputs[i].hit;
       if(!p.jumping&&!locked(p)&&!p.cd[6]&&keys&&keys[6]&&!(keys[5]&&canSub(p))&&
-         !(keys[7]&&!p.jumpHeld&&canJump(p))&&
-         (!needsTarget(p.hero,6)||p.target>=0)){
+         !(keys[7]&&!p.jumpHeld&&canJump(p))){
         p.cd[6]=extra.cd;
         if(p.hero===0){
           p.coat=coat.duration;
           p.v=p.cc=0;
         }else if(p.hero===5){
-          bindings.push(i);
+          const a=commandAim(p,6,inputs[i]);
+          if(!p.swing)p.face=a.face;
+          const e=effect(s,'bind',i,a,.48,a.r,0,-1);
+          e.sx=p.x;e.sz=p.z;e.face=a.face;e.slope=a.slope;
+          e.target=predict?-1:lineHit(s,i,e);
+          if(e.target>=0)bindings.push(e);
         }
       }
     }
     // Collect simultaneous casts before applying their effects so seat order
     // never decides a mirror match. Interrupt before accepting normal inputs.
-    for(const i of bindings){
-      const p=s.p[i],q=s.p[p.target];
+    for(const e of bindings){
+      const i=e.owner,q=s.p[e.target];
       if(q.inv||q.armor||q.coat||q.safe)continue;
       q.bind=2;
       interrupt(q,i);
-      effect(s,'bind',i,p,.48);
     }
   }
   function contact(s,i,hits,reach,depth,behind,hit){
     const p=s.p[i];
     // Fractional steps leave sub-pixel error at the exact edge of a lunge.
-    const target=aimAt(s,i,p,q=>q.air<=(hit.slam?160:115)&&Math.abs(p.x-q.x)<=reach+1e-6&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
+    const target=nearest(s,i,p,q=>reachable(q)&&Math.abs(p.x-q.x)<=reach+1e-6&&Math.abs(p.z-q.z)<=depth&&(q.x-p.x)*p.face>=-behind);
     if(target<0)return;
     p.mark=1;
     hits.push({i,target,...hit});
@@ -435,10 +466,10 @@
     for(let k=0;k<6;k++)p.cd[k]=dec(p.cd[k],dt);
     for(const k of ['stun','swing','flash','armor','inv','speed','chain','wait','link','safe','escape','blind','tap','pressure'])p[k]=dec(p[k],dt);
     if(!p.link){p.hits=0;if(p.streaks)delete p.streaks}
-    if(!p.pressure&&!hitLocked(p))p.received=p.cc=0;
+    if(!p.pressure&&!locked(p))p.received=p.cc=0;
     if(!p.swing&&!locked(p))resetAct(p);
     if(!p.chain)p.combo=0;
-    if(!p.wait)p.buf=p.bufFace=0;
+    if(!p.wait){p.buf=p.bufFace=0;p.bufAim=null}
     p.moving=false;
     if(escape){substitute(s,i);return}
     if(controlled){
@@ -453,8 +484,12 @@
         if(!locked(p)||Math.abs(p.v)<8||p.x===arena.left||p.x===arena.right)p.v=0;
       }
       flight(s,i,dt);
-      if(hitLocked(p))p.cc+=dt;
-      if(p.cc>=2)protect(p);
+      // A damaging hit restarts this failsafe. Only a prolonged lock with
+      // no further damage can trip it (never a regular five-hit string).
+      if(hitLocked(p)){
+        p.cc+=dt;
+        if(p.cc>=2)protect(p);
+      }
       return;
     }
     p.v=0;
@@ -477,29 +512,22 @@
     // A later stick packet may already have arrived when the tap is consumed.
     const wind=keys[4]&&p.seal===2&&!p.cd[4];
     if(keys[4])useSeal(s,i,Math.abs(input.wind)===1?Math.sign(input.wind):turn,hits);
-    // Another seat can move before this one in the same tick. Recheck the
-    // lock before reading any enemy coordinates or committing a cooldown.
-    if((p.hero===2&&(keys[1]||p.buf===1))||(p.target>=0&&!inSight(s,i,s.p[p.target])))p.target=aimAt(s,i);
-    const q=s.p[p.target];
-    const tooFar=p.hero===2&&!inPullRange(p,q);
-    if(!q)p.tap=0;
-    // Drop a buffered grab if the defender steps out during recovery.
-    if((p.buf===1&&tooFar)||(p.buf&&!q&&needsTarget(p.hero,p.buf)))p.buf=p.wait=p.bufFace=0;
-    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20&&!(k===1&&tooFar)&&(q||!needsTarget(p.hero,k))){
+    for(let k=1;k<=3;k++)if(keys[k]&&p.cd[k]<.20){
       p.buf=k;p.wait=.25;
-      p.bufFace=travelMoves.has(actions[p.hero][k])?(Math.abs(input.dash)===1?Math.sign(input.dash):turn):0;
+      p.bufAim=commandAim(p,k,input);
+      p.bufFace=travelMoves.has(actions[p.hero][k])?(Math.abs(input.dash)===1?Math.sign(input.dash):turn):p.bufAim.face;
     }
     // A short tap near recovery queues a single next strike. Releasing a hold
     // cannot queue an extra strike. Control effects flush both input buffers.
-    if(q&&tapped&&p.combo&&p.swing<=.18)p.tap=.19;
+    if(tapped&&p.combo&&p.swing<=.18)p.tap=.19;
     const canLink=p.combo<5&&((p.act==='punch'&&p.mark===2)||(shotSpeed[p.act]&&p.mark));
     const cancel=canLink&&p.buf&&!p.cd[p.buf];
     if(!p.swing||cancel){
       if(p.buf&&!p.cd[p.buf]){
-        p.face=p.bufFace||(q&&Math.sign(q.x-p.x))||p.face;
-        begin(s,i,p.buf);p.buf=p.wait=p.bufFace=0
-      }else if(q&&(keys[0]||p.tap)&&!p.cd[0]){
-        p.face=Math.sign(q.x-p.x)||p.face;
+        p.face=p.bufFace||turn;
+        begin(s,i,p.buf);p.buf=p.wait=p.bufFace=0;p.bufAim=null
+      }else if((keys[0]||p.tap)&&!p.cd[0]){
+        p.face=turn;
         begin(s,i,0)
       }else if(!wind)p.face=turn;
     }
@@ -518,7 +546,8 @@
     }
     if(basicMove&&!p.mark){
       const b=basicMove;
-      if(q&&a==='punch'&&x*p.face>=-.1&&Math.abs(p.z-q.z)<=48){
+      const q=a==='punch'&&s.p[nearest(s,i,p,v=>(v.x-p.x)*p.face>=0&&Math.abs(v.z-p.z)<=23)];
+      if(q&&x*p.face>=-.1){
         // Close only a reachable gap. Distribute a single step across the
         // windup instead of snapping forward on contact, even on a miss.
         const gapX=(q.x-p.x)*p.face;
@@ -530,10 +559,8 @@
       }
       if(t>=b.at-1e-7){
         p.mark=1;
-        if(!q)return;
-        p.face=Math.sign(q.x-p.x)||p.face;
         if(a==='punch'){
-          contact(s,i,hits,b.reach,48,20,{...b,melee:true});
+          contact(s,i,hits,b.reach,23,8,{...b,melee:true});
         }else projectile(s,i,a,shotSpeed[a],b.reach);
       }
     }
@@ -559,10 +586,8 @@
     }
     if(a==='cap'&&!p.mark&&t>=.15-1e-7){
       p.mark=1;
-      if(q){
-        const hat=effect(s,'cap',i,p,.4);
-        hat.sx=p.x;hat.sz=p.z;
-      }
+      const hat=effect(s,'cap',i,p,.4,p.cast.r,0,-1);
+      hat.sx=p.x;hat.sz=p.z;hat.tx=p.cast.x;hat.tz=p.cast.z;hat.slope=p.cast.slope;
     }
     if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
       p.x=bounded(p.x+p.face*dt*1520);
@@ -572,14 +597,24 @@
   function fly(s,dt,hits){
     s.shots=s.shots.filter(a=>{
       const i=a.owner;
-      a.x+=a.vx*dt;a.z=lane(a.z+a.vz*dt);
+      const tick=Math.min(a.life,dt);
+      a.x+=a.vx*tick;a.z+=a.vz*tick;
       a.life=dec(a.life,dt);
-      const target=nearest(s,i,a,q=>q.air<=115&&Math.abs(q.x-a.x)<51&&Math.abs(q.z-a.z)<(a.type==='hook'?37:32));
+      if(Math.abs(a.z)>arena.depth+1e-6)return false;
+      // The collision band has a finite leading edge, so a projectile's
+      // contact radius does not extend its reach beyond the preview arrow.
+      const target=nearest(s,i,a,q=>{
+        if(!reachable(q)||Math.abs(q.x-a.x)>=51)return false;
+        if(a.type==='soup')return Math.abs(q.z-a.z)<=32;
+        if((q.x-a.sx)*a.face<0||(q.x-a.limit)*a.face>1e-6)return false;
+        const z=Number.isFinite(a.sx)?a.sz+(q.x-a.sx)*a.vz/a.vx:a.z;
+        return Math.abs(q.z-z)<=(shotSpeed[a.type]?23:a.type==='hook'?37:32)
+      });
       if(target<0&&a.life&&a.x>arena.min+44&&a.x<arena.max-44)return true;
       if(a.type==='soup'){
         effect(s,'burst',i,a,.37,108);
         for(let j=1-(i&1);j<s.p.length;j+=2){
-          if(s.p[j].hp&&s.p[j].air<=105&&gap(a,s.p[j])<=108)hits.push({i,target:j,dmg:j===target?41:30,stun:.16,force:360});
+          if(s.p[j].hp&&reachable(s.p[j])&&gap(a,s.p[j])<=108)hits.push({i,target:j,dmg:j===target?41:30,stun:.16,force:360});
         }
       } else if(target<0)return false;
       else if(shotSpeed[a.type]){
@@ -598,23 +633,15 @@
     for(let j=0,n=s.fx.length;j<n;j++){
       const e=s.fx[j];
       e.life=dec(e.life,dt);
-      const i=e.owner,q=s.p[e.target];
-      const age=e.max-e.life;
-      if((e.type==='cap'||e.type==='cable')&&!inSight(s,i,q)){
-        e.life=0;continue;
-      }
-      if(e.type==='houyi'&&e.n<3&&age>=.25+.30*e.n-1e-7){
-        e.target=aimAt(s,i,e);
-        if(e.target>=0)shootArrow(s,e,s.p[e.target]);
-        else e.n++; // Skip a missed volley instead of banking it.
-      }
+      const i=e.owner,age=e.max-e.life;
+      if(e.type==='houyi'&&e.n<3&&age>=.25+.30*e.n-1e-7)shootArrow(s,e);
       if(e.type==='nezha'){
-        e.z=e.sz+(e.tz-e.sz)*Math.min(1,age/.22);
-        e.x=e.sx+(e.tx-e.sx)*clip((age-.22)/.59,0,1);
+        const travel=Math.min(Math.abs(e.tx-e.sx),Math.max(0,age-.22)*4600);
+        e.x=e.sx+travel*e.face;e.z=laneAt(e,e.x);
         if(age>=.22&&age<=.81){
           for(let j=1-(i&1);j<s.p.length;j+=2){
             const victim=s.p[j],ahead=(victim.x-e.x)*e.face;
-            if(!victim.hp||victim.air>115||((e.struck||0)&(1<<j))||ahead>104||ahead< -30||Math.abs(victim.z-e.z)>37)continue;
+            if(!victim.hp||(victim.x-e.tx)*e.face>1e-6||!reachable(victim)||((e.struck||0)&(1<<j))||ahead>104||ahead< -30||Math.abs(victim.z-e.z)>37)continue;
             e.struck=(e.struck||0)|(1<<j);
             e.n=1;hits.push({i,target:j,dmg:50,stun:.31,force:980,lift:610,direction:e.face});
           }
@@ -627,14 +654,12 @@
       if(e.type==='aim'){
         const p=s.p[i];
         if(p.act!==(e.triple?'triple':'snipe')){e.life=0;continue}
-        if(!inSight(s,i,q))e.target=-1;
         e.sx=p.x;e.sz=p.z;
         if(!e.life){
           e.type='trace';e.life=e.max=.22;
-          const target=aimAt(s,i,{x:p.x,z:e.z},v=>!v.inv&&v.air<=115&&(v.x-p.x)*e.face>=0&&Math.abs(v.z-e.z)<=e.r);
+          const target=lineHit(s,i,e);
           e.hit=target>=0;
-          if(e.hit)e.target=target;
-          e.x=e.hit?s.p[target].x:e.face>0?arena.max:arena.min;
+          if(e.hit){e.target=target;e.x=s.p[target].x;e.z=laneAt(e,e.x)}
           p.mark=e.n;
           const more=e.triple&&e.n<3;
           if(e.hit)hits.push({i,target,dmg:more?30:e.triple?36:72,stun:more?.10:.32,force:more?65:700,lift:more?0:650});
@@ -643,8 +668,10 @@
       }
       if(e.type==='cap'){
         const t=1-e.life/e.max;
-        e.x=e.sx+(q.x-e.sx)*t;e.z=e.sz+(q.z-e.sz)*t;
-        if(!e.life)hits.push({i,target:e.target,dmg:18,blind:3});
+        e.x=e.sx+(e.tx-e.sx)*t;e.z=e.sz+(e.tz-e.sz)*t;
+        const target=nearest(s,i,e,v=>reachable(v)&&Math.abs(v.x-e.x)<=51&&
+          (v.x-e.sx)*e.face>=0&&(v.x-e.tx)*e.face<=1e-6&&Math.abs(v.z-laneAt(e,v.x))<=e.r);
+        if(target>=0){e.life=0;hits.push({i,target,dmg:18,blind:3})}
       }
       if(e.type==='warnFormula'&&!e.life){
         e.type='formula';e.life=e.max=1.05;e.tick=0;
@@ -656,9 +683,11 @@
       }
       if(e.type==='cable'){
         const p=s.p[i];
-        if(p.act!=='pulldown'||!inPullRange(p,q)){e.life=0;continue}
-        e.x=q.x;e.z=q.z;e.sx=p.x;e.sz=p.z;
-        if(!e.life)hits.push({i,target:e.target,dmg:32,stun:.54,cable:true,pull:true});
+        if(p.act!=='pulldown'){e.life=0;continue}
+        if(!e.life){
+          const target=lineHit(s,i,e);
+          if(target>=0)hits.push({i,target,dmg:32,stun:.54,cable:true,pull:true});
+        }
       }
       if(e.type==='warnBell'){
         const wielder=s.p[i];
@@ -671,10 +700,8 @@
         }
         if(!e.life){
           e.type='bellImpact';e.life=e.max=.43;
-          s.shots=s.shots.filter(a=>ally(a.owner,i)||!inFrame(s,i,a));
-          for(let target=1-(i&1);target<s.p.length;target+=2){
-            if(inSight(s,i,s.p[target]))hits.push({i,target,dmg:91,stun:.36,force:650,lift:785});
-          }
+          s.shots=s.shots.filter(a=>ally(a.owner,i)||gap(e,a)>e.r);
+          area(s,hits,i,e,e.r,{dmg:91,stun:.36,force:650,lift:785});
         }
       }
       if(!e.life&&e.type==='warnBolt'){
@@ -690,13 +717,14 @@
       }
     }
   }
-  // A single protection budget per victim is shared across the attacking team.
-  // Break a long lockdown without teleporting airborne players to the floor.
+  // Break ordinary control without cancelling an active move, voluntary
+  // jump or timed status. A launched fighter gets a fast, safe descent.
   function protect(p){
-    p.jumping=false;p.safe=1.05;
+    p.safe=1.05;
     p.stun=p.cc=p.pressure=p.received=p.v=0;
+    if(p.jumping)return;
     if(p.air>0)p.vy=Math.min(p.vy,-580);
-    else{p.vy=0;resetAct(p)}
+    else{p.vy=0;if(p.act==='hurt')resetAct(p)}
   }
   // Resolve after all commands. A lethal blow cannot cancel a simultaneous hit.
   function resolve(s,hits){
@@ -721,7 +749,7 @@
       const armored=q.coat||q.armor;
       if(h.breaks)q.armor=0;
       if(h.dmg){
-        p.hits++;p.link=1.05;
+        p.hits++;p.link=comboWindow;
         if(s.p.length>2){
           // Multiple targets in the same blast take the same base damage.
           if(!p.streaks)p.streaks={};
@@ -735,13 +763,19 @@
       const raw=h.dmg*power(p,q,h)*scale;
       const dmg=q.coat?Math.round(raw)*coat.damage:Math.round(raw*(q.safe?.5:q.armor?.7:1));
       if(dmg){
-        q.hp=Math.max(0,Math.round((q.hp-dmg)*10)/10);q.flash=.12;q.escape=.55;
+        const before=q.hp;
+        q.hp=Math.max(0,Math.round((before-dmg)*10)/10);q.flash=.12;q.escape=.55;
         q.striker=i;
         effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10,target);
+        // Accumulate actual HP lost across all attackers and skills. Damage
+        // taken during protection cannot build up another protection window.
+        if(!q.safe){
+          q.pressure=comboWindow;q.cc=0;
+          q.received=Math.round((q.received+before-q.hp)*10)/10;
+          if(q.received>=q.max*protectionFraction)protect(q);
+        }
       }
       if(h.blind||armored||q.safe)continue;
-      q.pressure=.72;
-      if(++q.received>=7){protect(q);continue}
       if(h.pull){
         const cable=effect(s,h.cable?'cablePull':'pull',i,q,.22,0,0,target);
         const side=Math.sign(q.x-p.x)||p.face;
@@ -750,13 +784,16 @@
         if(h.cable){p.face=side;cable.tx=q.x;cable.tz=q.z}
       }else if(h.force)q.v=(h.direction||Math.sign(q.x-p.x)||p.face)*h.force*(1+(traits[q.hero].knock||0)/100);
       if(h.stun||h.lift||h.slam){
+        const juggle=q.air>0&&!q.jumping&&(h.melee||h.burst);
         if(q.jumping){q.jumping=false;q.vy=Math.min(0,q.vy)}
         q.striker=i;
         if(h.slam&&q.air>0){
           q.vy=-980;q.slam=true;
-        }else if(h.lift){
-          // Re-launches use the remaining height, never stack infinite velocity.
-          q.vy=Math.min(h.lift,Math.sqrt(2*gravity*Math.max(0,155-q.air)));
+        }else if(h.lift||juggle){
+          // A basic follow-up catches a falling fighter. Cap the new arc by
+          // remaining height rather than stacking launch velocities.
+          const launch=h.lift||Math.max(450,q.vy);
+          q.vy=Math.min(launch,Math.sqrt(2*gravity*Math.max(0,airCeiling-q.air)));
           q.slam=false;
         }
         q.stun=Math.max(q.stun,h.stun||0);
@@ -828,7 +865,7 @@
     }
     return s;
   }
-  function step(s,inputs,dt=1/60){
+  function step(s,inputs,dt=1/60,predict=false){
     if(s.win!==-1)return s;
     dt=Number.isFinite(dt)?clip(dt,0,.05):1/60;
     s.t+=dt;
@@ -836,21 +873,21 @@
     s.time=dec(s.time,dt);
     const hits=[];
     acquire(s);
-    instantSkills(s,inputs,dt);
+    instantSkills(s,inputs,dt,predict);
     const starts=s.p.map(p=>({x:p.x,z:p.z}));
     for(let i=0;i<s.p.length;i++)if(s.p[i].hp)drive(s,i,inputs[i]||{},dt,hits);
     separateAll(s);
     fields(s,dt,hits);
     fly(s,dt,hits);
-    resolve(s,hits);
+    if(!predict)resolve(s,hits);
     s.fx=s.fx.filter(e=>e.life&&(e.type!=='aim'||s.p[e.owner].act!=='hurt'));
     for(let i=0;i<s.p.length;i++)if(!s.p[i].hp&&!s.p[i].out)eliminate(s,i);
     separateAll(s);
     for(let i=0;i<s.p.length;i++)stride(s.p[i],starts[i],dt);
-    settle(s);
+    if(!predict)settle(s);
     return s;
   }
-  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing};
+  root.Fight={heroes,seals,coat,arena,sub,create,step,forfeit,basics,strikes,traits,traitText,counterBonus,comboWindow,protectionFraction,gravity,jump,backstepAt,pullReach,inPullRange,locked,canCleanse,canSub,canJump,needsTarget,hasTarget,facing,canAim,aimPoint};
 })(typeof window==='object'?window:globalThis);
 
 // Horizontal reach is in arena units, independent of pixel density, roster

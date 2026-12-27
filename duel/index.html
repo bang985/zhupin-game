@@ -4,8 +4,8 @@
 <meta name="theme-color" content="#081329"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>433大乱斗 · 好友对战</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="duel.css?v=25">
-<meta name="433-release" content="26">
+<link rel="stylesheet" href="duel.css?v=27">
+<meta name="433-release" content="27">
 <link rel="apple-touch-icon" href="../app-192.png"><link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
@@ -13,7 +13,7 @@
 <section id="lobby">
  <canvas id="scene" aria-hidden="true"></canvas>
  <header>
-  <a class="back round" href="../?v=26" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>
+  <a class="back round" href="../?v=27" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>
   <button id="leave" hidden>‹ 退出房间</button>
   <div class="corner">
    <button class="round" id="help" aria-label="对战规则">?</button>
@@ -45,7 +45,7 @@
  <div id="picker" hidden>
  <section class="roster" role="dialog" aria-label="选择角色和秘卷" aria-modal="true">
   <div id="trainingHeader" hidden>
-   <a href="../?v=26" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8M3 12l8 8"/></svg></a>
+   <a href="../?v=27" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8M3 12l8 8"/></svg></a>
    <strong>训练场</strong>
    <div class="trainModes" role="group" aria-label="训练模式">
     <button data-mode="dummy" aria-pressed="true">站桩练习</button>
@@ -95,9 +95,9 @@
 <div id="toast" hidden></div>
 </main>
 <noscript>请使用支持 JavaScript 的系统浏览器打开游戏。</noscript>
-<script src="gym-web.js?v=26"></script><script src="fight.js?v=25"></script><script src="arena.js?v=25"></script><script src="badges.js?v=25"></script>
+<script src="gym-web.js?v=27"></script><script src="fight.js?v=27"></script><script src="arena.js?v=27"></script><script src="badges.js?v=27"></script>
 <script src="qrcode-generator.js"></script><script src="peerjs.js"></script><script src="relay.js?v=7"></script>
-<script src="link.js?v=25"></script><script src="duel.js?v=26"></script>
+<script src="link.js?v=27"></script><script src="duel.js?v=27"></script>
 <script>window.gamePreviews={"sprites":"./p-8cd7d816f3905f.png","stages":"./p-0707b2ad9b812a.jpg"};</script><script>
 (function(){
  if(!('serviceWorker' in navigator)||!isSecureContext)return;
@@ -105,7 +105,7 @@
  const fresh=!navigator.serviceWorker.controller;
  function prime(active){
   const loaded=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(base.href));
-  active.postMessage({v:'26',urls:[location.href.split('#')[0],...loaded]})
+  active.postMessage({v:'27',urls:[location.href.split('#')[0],...loaded]})
  }
  navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'})
   .then(()=>navigator.serviceWorker.ready).then(reg=>{

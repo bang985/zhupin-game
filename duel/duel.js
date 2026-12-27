@@ -149,10 +149,11 @@ Axis.portrait=function(c,img,w,h){
    const im=new Image();
    im.onload=()=>{if(!entry.pic||!small)entry.pic=im};
    im.onerror=()=>{if(!small)entry.full=null};
+   if(!small){im.fetchPriority='low';im.decoding='async'}
    im.src=src;
    return im
   }
-  if(!entry.tiny)entry.tiny=request(item.thumb,true);
+  if(item.thumb&&!entry.tiny)entry.tiny=request(item.thumb,true);
   if(!entry.full)entry.full=request('./'+item.file,false);
  }
  function draw(c,id,k,x,y,h,face,tilt=0,alpha=1,stretch=1){
@@ -166,6 +167,7 @@ Axis.portrait=function(c,img,w,h){
   const scale=h/item.height;
   c.save();c.translate(x,y);c.rotate(tilt);c.globalAlpha*=alpha;
   c.scale((face<0?-1:1)*stretch*scale,scale);
+  c.imageSmoothingQuality='high';
   c.drawImage(pic,left*f,top*g,w*f,d*g,left-px,top-py,w,d);
   c.restore();return true
  }
@@ -186,10 +188,11 @@ Axis.portrait=function(c,img,w,h){
    const im=new Image();
    im.onload=()=>{if(!entry.pic||!small)entry.pic=im};
    im.onerror=()=>{if(!small)entry.full=null};
+   if(!small){im.fetchPriority='low';im.decoding='async'}
    im.src=src;
    return im
   }
-  if(!entry.tiny)entry.tiny=request(item.thumb,true);
+  if(item.thumb&&!entry.tiny)entry.tiny=request(item.thumb,true);
   if(!entry.full)entry.full=request('./'+item.file,false);
  }
  function draw(c,id,k,x,y,h,face,tilt=0,alpha=1,stretch=1){
@@ -203,10 +206,94 @@ Axis.portrait=function(c,img,w,h){
   const scale=h/item.height;
   c.save();c.translate(x,y);c.rotate(tilt);c.globalAlpha*=alpha;
   c.scale((face<0?-1:1)*stretch*scale,scale);
+  c.imageSmoothingQuality='high';
   c.drawImage(pic,left*f,top*g,w*f,d*g,left-px,top-py,w,d);
   c.restore();return true
  }
  window.StrideArt={load,draw};
+})();
+
+// Animation frames sit on a floor anchor even when the silhouette changes.
+// Every sheet has its own original coordinate space and named version.
+(function(){
+ 'use strict';
+ const catalog=[{"w":1254,"h":1254,"height":382,"poses":[[0,0,414,411,190,403],[414,0,422,411,610,403],[836,0,418,411,1031,403],[0,411,414,425,187,821],[414,411,422,425,608,820],[836,411,418,425,1030,821],[0,836,414,418,187,1239],[414,836,422,418,584,1239],[836,836,418,418,1025,1239]],"file":"motion-27-0.webp"},{"w":1254,"h":1254,"height":380,"poses":[[0,0,394,419,184,407],[394,0,461,419,597,407],[855,0,399,419,1012,407],[0,419,394,401,180,811],[394,419,461,401,594,812],[855,419,399,401,1015,811],[0,820,394,434,178,1234],[394,820,461,434,544,1234],[855,820,399,434,1005,1234]],"file":"motion-27-1.webp"},{"w":1254,"h":1254,"height":390,"poses":[[0,0,416,419,192,408],[416,0,420,419,603,408],[836,0,418,419,1022,408],[0,419,416,409,192,824],[416,419,420,409,603,824],[836,419,418,409,1022,823],[0,828,416,426,192,1244],[416,828,420,426,603,1245],[836,828,418,426,1022,1245]],"file":"motion-27-2.webp"},{"w":1254,"h":1254,"height":398,"poses":[[0,0,409,446,174,423],[409,0,427,446,585,423],[836,0,418,446,1016,422],[0,446,409,377,162,807],[409,446,427,377,579,804],[836,446,418,377,1004,807],[0,823,409,431,171,1236],[409,823,427,431,583,1237],[836,823,418,431,1017,1236]],"file":"motion-27-3.webp"},{"w":1254,"h":1254,"height":389,"poses":[[0,0,397,415,202,405],[397,0,446,415,632,405],[843,0,411,415,1040,406],[0,415,397,408,197,821],[397,415,446,408,620,819],[843,415,411,408,1045,819],[0,823,397,431,197,1241],[397,823,446,431,595,1239],[843,823,411,431,1049,1242]],"file":"motion-27-4.webp"},{"w":1254,"h":1254,"height":394,"poses":[[0,0,408,420,191,408],[408,0,422,420,606,409],[830,0,424,420,1036,409],[0,420,408,413,193,827],[408,420,422,413,602,827],[830,420,424,413,1040,827],[0,833,408,421,191,1242],[408,833,422,421,575,1242],[830,833,424,421,1034,1242]],"file":"motion-27-5.webp"}];
+ const entries=catalog.map(()=>({}));
+ function load(id){
+  const entry=entries[id],item=catalog[id];
+  if(!entry||entry.loading)return;
+  entry.loading=true;
+  function request(src,small){
+   const im=new Image();
+   im.onload=()=>{if(!entry.pic||!small)entry.pic=im};
+   im.onerror=()=>{if(!small)entry.full=null};
+   if(!small){im.fetchPriority='low';im.decoding='async'}
+   im.src=src;
+   return im
+  }
+  if(item.thumb&&!entry.tiny)entry.tiny=request(item.thumb,true);
+  if(!entry.full)entry.full=request('./'+item.file,false);
+ }
+ function draw(c,id,k,x,y,h,face,tilt=0,alpha=1,stretch=1){
+  const item=catalog[id],entry=entries[id];
+  if(!item||!item.poses[k])return false;
+  if(!entry.loading)load(id);
+  const pic=entry.pic;
+  if(!pic||!pic.naturalWidth)return false;
+  const [left,top,w,d,px,py]=item.poses[k];
+  const f=pic.naturalWidth/item.w,g=pic.naturalHeight/item.h;
+  const scale=h/item.height;
+  c.save();c.translate(x,y);c.rotate(tilt);c.globalAlpha*=alpha;
+  c.scale((face<0?-1:1)*stretch*scale,scale);
+  c.imageSmoothingQuality='high';
+  c.drawImage(pic,left*f,top*g,w*f,d*g,left-px,top-py,w,d);
+  c.restore();return true
+ }
+ window.MotionArt={load,draw};
+})();
+
+// Impacts remain on their gameplay tick. Keys 0..8 are new in-betweens and
+// special poses, 10..18 are the original strike, reaction and landing poses.
+(function(){
+ 'use strict';
+ const cards=[13,10,11,13,14];
+ const branches=[
+   [[1,2,0],[1,2,3],[4,1,0],[1,7,4],[4,5,3]],
+   [[1,2,0],[3,6,0],[4,7,2],[1,7,3],[4,5,8]],
+   [[1,2,0],[1,2,3],[4,1,0],[4,5,3],[15,8,4]],
+   [[1,2,8],[4,5,4],[1,2,8],[4,6,3],[15,2,8]],
+   [[1,2,0],[3,1,2],[1,2,0],[4,5,3],[15,7,2]],
+   [[1,2,0],[3,1,2],[1,2,3],[3,6,2],[4,5,6]]
+ ];
+ const sequence={
+   paper:[6,6,2,6,2,6,2,0],rush:[1,4,7,7,13,7,1,0],bolt:[4,5,8,8,8,5,2,0],
+   soup:[1,6,6,11,11,3,0],hook:[1,2,7,12,13,3,0],pot:[4,5,8,8,14,6,0],
+   pulldown:[1,5,6,6,6,15,3,1,0],drive:[1,4,7,10,10,2,0],
+   dumbbell:[4,1,15,8,8,15,14,14,4,1,0],
+   snipe:[0,1,2,2,2,2,2,8,8,1,0],backstep:[1,4,7,5,6,4,0],
+   triple:[1,2,2,2,10,8,2,2,10,8,2,2,10,8,2,1,0],
+   cap:[1,6,2,2,10,2,0,0],dashPalm:[1,4,7,7,7,10,2,0],
+   formula:[3,15,5,8,8,8,8,5,2,0],houyi:[1,6,13,7,2,0],
+   nezha:[4,6,7,10,2,0],wukong:[4,5,8,8,14,7,2,0],bind:[3,6,13,2,0]
+ };
+ function select(id,act,age,dur,stage,hit){
+   if(!Number.isFinite(age)||!(dur>0))return -1;
+   if(hit>0&&stage>0&&stage<=5){
+     const [wind,lead,release]=branches[id][stage-1];
+     if(age<hit-1e-6)return age<hit*.55?wind:lead;
+     const q=(age-hit)/(dur-hit);
+     if(q<.48)return id===5?cards[stage-1]:9+stage;
+     return q<.8?release:0
+   }
+   const seq=sequence[act];
+   return seq?seq[Math.max(0,Math.min(seq.length-1,Math.floor(age/dur*seq.length)))]:-1
+ }
+ function draw(c,id,key,x,y,h,d,lean,alpha,stretch){
+   if(key<0||key==null)return false;
+   const atlas=key>=10?window.CombatArt:window.MotionArt;
+   return !!atlas?.draw(c,id,key%10,x,y,h,d,lean,alpha,stretch)
+ }
+ window.Motion27={select,draw};
 })();
 
 /* Active skills share the character's enamel colours. Attacks and utility keys
@@ -227,6 +314,52 @@ window.finishPad=function(button){
  button.classList.toggle('painted',!!image);
  if(image)button.style.setProperty('--tone',image.style.color);
  else button.style.removeProperty('--tone');
+};
+
+// Right thumb, shared by campaign, practice and network matches. Keep the
+// origin under the finger even when the game is rotated inside a portrait tab.
+window.AimPad={
+ active:null,
+ begin(layer,turned,id,k,x,y){
+  this.clear();
+  const b=layer.getBoundingClientRect();
+  const w=turned?b.height:b.width,h=turned?b.width:b.height;
+  const cx=turned?y-b.top:x-b.left,cy=turned?b.right-x:y-b.top;
+  const r=Math.min(w*.13,h*.23),cancelR=Math.max(23,Math.min(w*.042,h*.092));
+  const ring=document.createElement('div'),cancel=document.createElement('div');
+  ring.className='aimPad';ring.setAttribute('aria-hidden','true');
+  cancel.className='aimCancel';cancel.setAttribute('aria-hidden','true');cancel.textContent='取消';
+  ring.innerHTML='<i></i>';
+  Object.assign(ring.style,{left:cx+'px',top:cy+'px',width:2*r+'px',height:2*r+'px'});
+  Object.assign(cancel.style,{width:2*cancelR+'px',height:2*cancelR+'px'});
+  layer.append(ring,cancel);
+  this.active={turned,id,k,x,y,w,h,cx,cy,r,cancelR,ring,cancel,vector:null,cancelled:false}
+ },
+ move(id,x,y){
+  const a=this.active;
+  if(!a||a.id!==id||!Number.isFinite(x)||!Number.isFinite(y))return;
+  const dx=a.turned?y-a.y:x-a.x,dy=a.turned?a.x-x:y-a.y;
+  const d=Math.hypot(dx,dy),dead=Math.min(10,Math.max(5,a.r*.09));
+  a.cancelled=Math.hypot(a.cx+dx-a.w*.62,a.cy+dy-a.h*.24)<=a.cancelR;
+  a.cancel.classList.toggle('hotspot',a.cancelled);
+  a.ring.classList.toggle('cancelled',a.cancelled);
+  if(d<=dead){
+   a.vector=null;a.ring.firstChild.style.transform='';return
+  }
+  // A button close to the bottom or right edge still needs full reach.
+  // Shorten travel only along rays which would otherwise exit the screen.
+  const ux=dx/d,uy=dy/d;
+  const edge=(v,c,max)=>v>0?(max-c-9)/v:v<0?(9-c)/v:Infinity;
+  const reach=Math.max(dead+8,Math.min(a.r,edge(ux,a.cx,a.w),edge(uy,a.cy,a.h)));
+  const force=Math.min(1,(d-dead)/(reach-dead));
+  a.vector={x:ux*force,y:uy*force};
+  const shift=Math.min(d,reach);
+  a.ring.firstChild.style.transform='translate('+(ux*shift)+'px,'+(uy*shift)+'px)'
+ },
+ clear(){
+  if(!this.active)return;
+  this.active.ring.remove();this.active.cancel.remove();this.active=null
+ }
 };
 
 // A training partner sends the same stick and button inputs as a second player.
@@ -286,9 +419,9 @@ window.finishPad=function(button){
     const space=seek>0?p.x-F.arena.left:F.arena.right-p.x;
     if(space<145||d>180){turn++;return input()}
    }
-   const inRange=d<=reach&&lane<=24;
+   const inRange=d<=reach&&lane<=21;
    // Directional attacks are cast only after turning to face the player.
-   const turnFirst=k===2&&(id===0||id===2||id===3||id===4)&&p.face!==seek;
+   const turnFirst=p.face!==seek;
    if(inRange&&!turnFirst&&!p.cd[k]&&!q.inv&&q.air<96&&(!next||follow)){
     if(!follow){
      turn++;
@@ -299,7 +432,11 @@ window.finishPad=function(button){
      if(id===5&&k===6)next=30;
      follow=k===0
     }else follow=false;
-    return input(k)
+    const keys=input(k);
+    if(F.canAim(p,k)&&F.aimPoint(p,k).kind==='area'){
+     keys.aim={k,x:dx/850,y:dz/180};
+    }
+    return keys
    }
    // Close the gap even with all special moves on cooldown. Sidestep briefly
    // after every other exchange, then give the trainee time to line up a hit.
@@ -321,11 +458,18 @@ const training=new URLSearchParams(location.search).get('mode')==='training';
 
 // Slot 6 stays reserved for an extra ability, including on heroes without one.
 const keyList=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','KeyP','Space'],JUMP=7;
+const version=27;
+function inputAim(k,v){
+ if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y))return null;
+ const len=Math.max(1,Math.hypot(v.x,v.y));
+ return {k,x:v.x/len,y:v.y/len,face:v.face===1||v.face===-1?v.face:0,tap:v.tap===true}
+}
 function buttons(attack=false){const hit=Array(keyList.length).fill(false);hit[0]=attack;return hit}
 const imgs={},zero=()=>({x:0,y:0,hit:buttons()});
 let room=null,mode='lobby',game=null,hero=0,seal=0,slot=0,me=0,ready=false,round=0;
 let lastView=0,lastPacket=0,frameNo=0,muted=false,started=0,loading=true;
 let pulses=Array(keyList.length).fill(0),lastInput=0;
+let pendingAims={},cancelledAt=null,urgentUntil=0;
 let picked=false,paused=false,didEnd=false,sentAt=0,timerMsg=0,rtt=0,snd=null;
 let alive=0,stepLeft=0;
 const arena=$('#arena'),canvas=$('#field'),ctx=canvas.getContext('2d',{alpha:false});
@@ -381,13 +525,29 @@ function openPicker(){
 $('#confirmPick').onclick=()=>{$('#picker').hidden=true};
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||e.repeat)return;
+ if(AimPad.active){cancelAim();return}
  if(training){
   if(!$('#overlay').hidden)closeModal();
   else if(game)practiceSettings();
   else $('#trainingHeader a').click()
  }else if(mode==='lobby'){$('#picker').hidden=true;closeModal()}
 });
-$('#help').onclick=()=>modal('<h3>天台对决</h3><p>建房时选择双人、四人或六人。多人房分为蓝红两队，加入后可点空位换队。满员且全员准备后开战。</p><p>每局 60 秒，镜头跟随自己，走近后自动瞄准画面中最近的敌人。没有目标时仍能移动、突进和使用秘卷。击倒对面全队获胜，时间到比较双方剩余总血量，同血量平局。</p><p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p><p>点按或按住普攻打出五段连招。每个角色的招式不同，选人时点普攻可看顺序、特性和克制对象。</p><p><b>英雄克制</b> 对克制的英雄普攻伤害增加 '+Fight.counterBonus+'%，按实际命中目标结算。技能、秘卷不享受克制加成。训练场使用相同规则。</p><p><b>跳跃</b> 所有角色都能跳。按空格或点跳跃键，配合方向越过对手和低空攻击。空中仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p><p><b>硬直和击飞</b> 此时停手，只有替身可以脱身。连续受控会触发保护，落地后短时间内不会再被打出硬直或击飞。</p><p><b>替身</b> 受击时点亮起的替身键，闪到攻击者身后，短暂无敌。冷却 15 秒。</p><p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。如果没有同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p><p><b>轴系偏差 · 定身封印</b> 使最近的可见敌人僵直 2 秒，无法移动、跳跃、普攻或放技能。替身可解，霸体、无敌和受击保护可挡。冷却 15 秒。</p><p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p><p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p><p>电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身。P 可发动朱品的羽绒膨胀或轴系偏差的定身封印。手机横握游玩。多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
+$('#help').onclick=()=>modal('<h3>天台对决</h3>'+
+ '<p>选择双人、四人或六人房。多人房分蓝红两队，点空位可换队。满员且全员准备后开战。每局 60 秒，击倒对方全队即获胜。时间到比剩余总血量，相同则平局。</p>'+
+ '<p><b>普攻</b> 面朝左右沿直线出招，先上下走位对准对手。连续点按或按住可打出五段。选人时点普攻可查看连招和克制关系。</p>'+
+ '<p><b>瞄准</b> 点按技能，按摇杆方向或当前朝向出招。按住方向技或范围技拖动，预览弹道或落点，松手施放。移到「取消」松手可收招。</p>'+
+ '<p><b>盲放</b> 对手在屏幕外也能出招。预判他的走位，攻击可能命中，也可能打空。空放照常消耗冷却。</p>'+
+ '<p><b>位移</b> 左右推摇杆转身，松开后保持朝向。突进和疾风沿面朝方向移动，后撤步往身后退。</p>'+
+ '<p><b>连击保护</b> 第五段后还能追击浮空的对手。一段连击中累计掉血达到最大生命的 '+(Fight.protectionFraction===1/3?'三分之一':Math.round(Fight.protectionFraction*100)+'%')+' 时，触发 1.05 秒保护，减伤 50%，免疫普通硬直和击飞。脱离受控且 '+Fight.comboWindow+' 秒没再受伤，累计值清零。</p>'+
+ '<p><b>替身</b> 硬直、被击飞时无法行动，可点右侧亮起的替身键脱身，短暂无敌。冷却 15 秒。</p>'+
+ '<p><b>跳跃</b> 配合方向越过对手和低空攻击。主动跳跃时仍可移动，落地后才能出招、用秘卷或替身。每次按下只跳一次。</p>'+
+ '<p><b>英雄克制</b> 对克制的英雄普攻伤害增加 '+Fight.counterBonus+'%，按实际命中目标结算。技能、秘卷不享受克制加成。训练场使用相同规则。</p>'+
+ '<p><b>白帽遮眼</b> 戴上后遮挡视野并僵直 3 秒，不能移动、普攻或放技能。替身可以解帽。若未同时受到普通硬直或击飞，也可以用「散」打掉白帽。</p>'+
+ '<p><b>轴系偏差 · 定身封印</b> 命中后使对手僵直 2 秒，无法移动、跳跃、普攻或放技能。替身可解，霸体、无敌和受击保护可挡。冷却 15 秒。</p>'+
+ '<p><b>朱品 · 延时纸机</b> 每次连射首次命中使对手的角色技能冷却延长 2 秒。双方的普攻、秘卷和替身不受影响。</p>'+
+ '<p><b>朱品 · 羽绒膨胀</b> 4 秒内获得霸体，减伤 60%，移速减半。冷却 16 秒。与霸体秘卷同时生效时只取较高减伤。</p>'+
+ '<p>手机横握游玩。电脑用 WASD 或方向键走位，空格跳跃，J 普攻，K / L / U 出招，I 秘卷，O 替身，P 发动额外技能。可用鼠标拖动屏幕技能键瞄准，Esc 取消。</p>'+
+ '<p>多人对战中，离开房间或断开超过 18 秒会被淘汰。房主退出会关闭房间。</p>'+action('ok','知道了',true));
 function skills(){
  const a=loadoutMoves(hero)[slot];
  $('#skillText').textContent=slot?(a.short?a.name+'　':'')+a.desc+' · '+a.cd+' 秒冷却':'五段普攻　'+Fight.basics[hero].map(m=>m.name).join(' › ');
@@ -417,7 +577,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=26#'+room.code}
+function invite(){return location.origin+location.pathname+'?v='+version+'#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
@@ -486,7 +646,7 @@ function playerCard(p,i){
 function updateRoom(){
  if(!room||game)return;
  if(!me||hostId)members[me]=localMember();
- for(const p of members)if(p)window.MatchArt.use(p.hero);
+ for(const p of members)if(p)window.MatchArt?.use(p.hero);
  const joined=members.filter(Boolean).length,full=joined===size;
  const waiting=!!me&&!hostId;
  txt($('#roomId'),room.code);
@@ -536,12 +696,12 @@ function sync(){
  alive=clock();
  if(me){
   if(hostId)members[me]=localMember();
-  room.send({k:'join15',version:25,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
+  room.send({k:'join15',version,...localMember(),defaultPick:!picked,seat:pendingSeat,n:++moveSeq,time:Date.now()},hostId);
   pendingSeat=-1
  }else{
   members[0]=localMember();
   const ids=peers.map(p=>p?.id||'');
-  if(ids.some(Boolean))room.send({k:'list15',version:25,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
+  if(ids.some(Boolean))room.send({k:'list15',version,members,ids,n:++rosterSeq,hold:holdReason,time:Date.now()},'',ids)
  }
 }
 function dropSeat(i){
@@ -558,7 +718,7 @@ function dropSeat(i){
 }
 function memberValid(p){return p&&validHero(p.hero)&&[0,1,2].includes(p.seal)}
 function onJoin(m,id,i){
- if(m.version!==25)return room.send({k:'version21'},id);
+ if(m.version!==version)return room.send({k:'version21'},id);
  if(!memberValid(m)||!Number.isInteger(m.n)||!Number.isInteger(m.round))return;
  const first=i<1;
  if(first){
@@ -589,7 +749,7 @@ function onJoin(m,id,i){
  }
 }
 function receiveList(m,id){
- if(m.version!==25)return leave('房主的版本不同，请双方刷新游戏后重新建房');
+ if(m.version!==version)return leave('房主的版本不同，请双方刷新游戏后重新建房');
  if(!Array.isArray(m.ids)||!Array.isArray(m.members)||m.members.length!==m.ids.length||![2,4,6].includes(m.ids.length)||!Number.isInteger(m.n)||m.n<=rosterSeq)return;
  const i=m.ids.indexOf(room.id);
  if(i<1||!m.members[i]||!m.members[0]||!m.members.every(v=>v===null||memberValid(v)))return;
@@ -627,9 +787,24 @@ function accept(m,id){
   const input=inputs[i];
   input.x=Number.isFinite(m.x)?Math.min(1,Math.max(-1,m.x)):0;
   input.y=Number.isFinite(m.y)?Math.min(1,Math.max(-1,m.y)):0;
-  input.hit[0]=!!m.a;
+  input.hit[0]=!paused&&!!m.a;
+  // A reset can overtake a press, or be the first packet after a pause.
+  // Consume discarded counters without turning them into new casts.
+  if(Array.isArray(m.clear))for(let k=0;k<keyList.length;k++){
+   const limit=m.clear[k];
+   if(Number.isSafeInteger(limit)&&limit<=m.btn[k]&&limit>=link.seen[k]){
+    link.seen[k]=limit;link.taps[k]=false
+   }
+  }
   for(let k=0;k<keyList.length;k++)if(Number.isSafeInteger(m.btn[k])&&m.btn[k]>link.seen[k]){
-   link.seen[k]=m.btn[k];link.taps[k]=true;
+   link.seen[k]=m.btn[k];
+   if(paused)continue;
+   link.taps[k]=true;
+   const aim=inputAim(k,m.aims?.[k]);
+   if(aim&&Fight.canAim(game.p[i],k)){
+    if(!input.aims)input.aims={};
+    input.aim=input.aims[k]=aim
+   }
    if(k===2)input.dash=m.dash===1||m.dash===-1?m.dash:0;
    if(k===4)input.wind=m.wind===1||m.wind===-1?m.wind:0
   }
@@ -651,6 +826,11 @@ function accept(m,id){
  if(m.round>round)begin(g,m.round);
  if(!game)return;
  const now=clock();
+ const applied=m.ack?.[me]?.[0];
+ if(Number.isSafeInteger(applied)&&applied<=lastInput){
+  for(const k in pendingAims)if(pendingAims[k].n<=applied)delete pendingAims[k];
+  if(cancelledAt&&cancelledAt.n<=applied)cancelledAt=null
+ }
  reconcile(g,m,now);
  frameNo=m.n;lastPacket=lastView=now;holdReason=m.hold||'';
  // Retain the fractional tick across snapshots. Resetting it on receipt
@@ -667,11 +847,12 @@ function tryStart(){
 }
 function begin(s,r){
  lastSnap.fill(-10);lastResult=null;holdReason='';
- for(const p of s.p){window.MatchArt.use(p.hero);CombatArt.load(p.hero);StrideArt.load(p.hero)}
+ for(const p of s.p){window.MatchArt?.use(p.hero);CombatArt.load(p.hero);StrideArt.load(p.hero);MotionArt.load(p.hero)}
  game=s;round=r;mode='match';ready=false;paused=false;didEnd=false;stepLeft=0;
  members.forEach(p=>{if(p)p.ready=false});
  closeModal();$('#picker').hidden=true;$('#toast').hidden=true;$('#lobby').hidden=true;arena.hidden=false;document.body.classList.add('playing');
- inputs=game.p.map(zero);pulses.fill(0);tap.dash=tap.wind=undefined;frameNo=lastInput=0;releaseAll();
+ inputs=game.p.map(zero);pulses.fill(0);pendingAims={};cancelledAt=null;
+ tap.dash=tap.wind=undefined;frameNo=lastInput=0;releaseAll();
  clearPrediction();jitter=0;
  for(const p of peers)if(p){p.seen=Array(keyList.length).fill(0);p.taps=buttons();p.jumpAck=0;p.applied=p.usedAt=p.lastInputAt=p.lastInput=0}
  hero=s.p[me].hero;seal=s.p[me].seal;
@@ -683,7 +864,12 @@ const defaults=Fight.create().p[0];
 let lastActionBits=0;
 function actionBits(s){
  let bits=0;
- for(const p of s.p)bits=(bits<<5)|(p.moving?1:0)|(p.jumping?2:0)|(p.act?4:0)|(p.flash?8:0)|(p.inv?16:0);
+ for(const p of s.p){
+  // Chain stages and instant skills can change with no idle frame in between.
+  const flags=(p.moving?1:0)|(p.jumping?2:0)|(p.act?4:0)|(p.flash?8:0)|(p.inv?16:0)|
+   (p.combo<<5)|(p.bind?256:0)|(p.blind?512:0)|(p.coat?1024:0)|(p.armor?2048:0);
+  bits=(Math.imul(bits,4099)^flags)|0
+ }
  return bits
 }
 function wirePlayer(player){
@@ -711,13 +897,39 @@ function sendInput(){
  const i=control(),n=++lastInput,x=+i.x.toFixed(2),y=+i.y.toFixed(2);sentAt=clock();
  historyAxes.push({n,x,y,at:sentAt});
  if(historyAxes.length>64)historyAxes.shift();
- room.send({k:'input',round,n,x,y,btn:pulses.slice(),a:i.hit[0],dash:tap.dash,wind:tap.wind},hostId)
+ // Repeat the vector with its button counter until the host consumes it.
+ // A later movement or release packet can arrive first on the fast channel.
+ const aims=Object.keys(pendingAims).length?{...pendingAims}:undefined;
+ room.send({k:'input',round,n,x,y,btn:pulses.slice(),a:i.hit[0],dash:tap.dash,wind:tap.wind,aims,clear:cancelledAt?.btn},hostId)
 }
 // The guest's monotonic clock is the only clock used here. The two phones
 // may have different times, and a clock adjustment must not move a fighter.
 const historyAxes=[];
-let corrections=[],jitter=0;
-function clearPrediction(){historyAxes.length=0;corrections=[]}
+let corrections=[],jitter=0,startup=null;
+function clearPrediction(){historyAxes.length=0;corrections=[];startup=null;urgentUntil=0}
+// Start the local wind-up on a detached pose. A pre-ack snapshot should
+// neither erase it nor cause a second dash, projectile or hit. The host
+// controls the active frames, movement of attacks and all combat outcomes.
+function previewPress(k){
+ const p=game.p[me];
+ if(k>3||p.cd[k]||p.swing||Fight.locked(p)||p.jumping)return;
+ const sim={...game,shots:[],fx:[],p:game.p.map(a=>({...a,cd:a.cd.slice()}))};
+ const frames=[],hit=buttons();hit[k]=true;
+ frames[me]={...control(),hit,dash:tap.dash,aim:tap.aim,aims:tap.aims};
+ Fight.step(sim,frames,1/60,true);
+ const pose=sim.p[me];
+ if(pose.swing&&pose.act)startup={pose,n:lastInput+1,k,at:clock()}
+}
+function displayWindup(p){
+ const {pose,k,at}=startup,ms=clock()-at;
+ if(ms>950||p.hp!==pose.hp||Fight.locked(p)||p.jumping||p.act||p.cd[k]){
+  startup=null;return p
+ }
+ const cd=p.cd.slice(),age=Math.min(ms*.001,.075,pose.dur*.2);
+ cd[k]=pose.cd[k]-age;
+ return {...p,cd,act:pose.act,combo:pose.combo,face:pose.face,cast:pose.cast,
+   dur:pose.dur,swing:pose.dur-age,moving:false}
+}
 function freeMotion(p){
  return p.hp>0&&!p.act&&!p.flash&&!p.inv&&!p.swing&&!Fight.locked(p)
 }
@@ -764,6 +976,7 @@ function reconcile(g,m,now){
  if(g.win!==-1||g.count||game.count||m.hold||paused||now-lastView>500){
   clearPrediction();return
  }
+ if(startup&&m.ack?.[me]?.[0]>=startup.n)startup=null;
  predictMotion(g,m,now);
  // The residual from uneven arrival intervals is cosmetic. It never
  // changes the physics state, aiming, health, or the result of a hit.
@@ -786,8 +999,9 @@ function settleMotion(){
  })
 }
 function visualFrame(s){
- if(!me||!corrections.some(Boolean))return s;
+ if(!me||(!startup&&!corrections.some(Boolean)))return s;
  return {...s,p:s.p.map((p,i)=>{
+  if(i===me&&startup)p=displayWindup(p);
   const o=corrections[i];
   return o?{...p,x:p.x+o.x,z:p.z+o.z}:p
  })}
@@ -938,11 +1152,21 @@ function control(){
 function stopStick(){
  stickBtn.classList.remove('engaged');joy={id:null,x:0,y:0};stickBtn.style.left=stickBtn.style.top='';stickBtn.firstElementChild.style.transform=''
 }
+function cancelAim(){
+ const a=AimPad.active;
+ if(!a)return;
+ fingers.delete(a.id);
+ if(!held(a.k))$('#moves button[data-attack="'+a.k+'"]').classList.remove('pressed');
+ AimPad.clear()
+}
 function releaseAll(){
- const reset=physical.size||fingers.size||joy.id!==null;
- physical.clear();fingers.clear();tap.hit.fill(false);stopStick();
+ const reset=physical.size||fingers.size||joy.id!==null||tap.hit.some(Boolean)||Object.keys(pendingAims).length;
+ AimPad.clear();physical.clear();fingers.clear();tap.hit.fill(false);stopStick();
+ tap.aim=tap.aims=undefined;startup=null;
  $$('#moves button').forEach(e=>e.classList.remove('pressed'));
- if(reset&&me&&game&&room)sendInput()
+ if(reset&&me&&game&&room){
+  pendingAims={};cancelledAt={n:lastInput+1,btn:pulses.slice()};sendInput()
+ }
 }
 function hint(text,kind=''){
  hintKind=kind;
@@ -951,42 +1175,56 @@ function hint(text,kind=''){
 function blockedByHit(p,k){
  return Fight.locked(p)&&k!==5&&!(k===4&&Fight.canCleanse(p))
 }
-function press(k){
- if(!game||didEnd||paused||game.count>0||!game.p[me].hp)return;
+function skillAim(p,k,vector){
+ const {x,y}=vector||control();
+ return inputAim(k,{x,y,face:Fight.facing(p,x/Math.max(1,Math.hypot(x,y))),tap:!vector})
+}
+function press(k,vector){
+ if(!game||didEnd||paused||game.win!==-1||game.count>0||!game.p[me].hp)return;
  if(k===6&&!H[hero].extra)return;
  const p=game.p[me];
  // Discard taps during control locally too, so delayed packets cannot cast on wakeup.
  if(p.jumping||tap.hit[JUMP]||blockedByHit(p,k))return;
  if(k===JUMP){
   if(!Fight.canJump(p))return;
-  tap.hit.fill(false)
- }
- if(k!==JUMP&&Fight.needsTarget(hero,k)&&!Fight.hasTarget(game,me,k)){
-  if(!p.cd[k]){
-   if(hero===2&&k===1)hint('距离太远，靠近后再用高位下拉','pull');
-   else hint('靠近对手，进入视野后再出招','range')
-  }
-  return
+  cancelAim();tap.hit.fill(false);tap.aim=tap.aims=undefined
  }
  if(k===5&&!Fight.canSub(p)){if(!p.cd[k])hint('受击后才能使用替身');return}
+ if(k===5)cancelAim();
+ if(Fight.canAim(p,k)){
+  const aim=skillAim(p,k,vector);
+  if(!tap.aims)tap.aims={};
+  tap.aim=tap.aims[k]=aim;
+  if(me)pendingAims[k]={...aim,n:lastInput+1}
+ }
  // Keep the facing sample with the button edge even if a subsequent
  // release packet overtakes it on the way to the host.
- if((k===2&&!Fight.needsTarget(p.hero,k))||(k===4&&p.seal===2)){
+ if((k===2&&!Fight.canAim(p,k))||(k===4&&p.seal===2)){
   const {x,y}=control();
   tap[k===2?'dash':'wind']=Fight.facing(p,x/Math.max(1,Math.hypot(x,y)))
  }
- pulses[k]++;tap.hit[k]=true;if(me)sendInput()
+ pulses[k]++;tap.hit[k]=true;
+ if(me){
+  if(k===JUMP||k===5)startup=null;
+  previewPress(k);urgentUntil=clock()+100;sendInput()
+ }
 }
 const surface=$('#ui');
 function down(id,x,y,element){
- if(!game||didEnd||paused||!game.p[me].hp||!$('#overlay').hidden)return;
+ if(!game||didEnd||paused||game.win!==-1||!game.p[me].hp||!$('#overlay').hidden)return;
  if(element.closest('#trainPad,#quit,#sound'))return;
  const el=element.closest('[data-attack]');
  if(blockedByHit(game.p[me],Number(el?.dataset.attack)))return true;
  if(el){
-  const k=Number(el.dataset.attack);
-  if(game.p[me].jumping||tap.hit[JUMP]||k===JUMP&&held(k))return true;
-  el.classList.add('pressed');fingers.set(id,k);press(k);return true
+  const k=Number(el.dataset.attack),p=game.p[me];
+  if(p.jumping||tap.hit[JUMP]||k===JUMP&&held(k))return true;
+  if(Fight.canAim(p,k)){
+   if(game.count>0||p.cd[k]>.2)return true;
+   cancelAim();AimPad.begin(surface,turned,id,k,x,y)
+  }
+  el.classList.add('pressed');fingers.set(id,k);
+  if(AimPad.active?.id!==id)press(k);
+  return true
  }
  if(!element.closest('#joypad')||joy.id!==null)return false;
  const touch=point(x,y);
@@ -999,6 +1237,7 @@ function down(id,x,y,element){
  stickBtn.classList.add('engaged');joy={id,cx,cy,r:r*.62,x:0,y:0};drag(id,x,y);return true
 }
 function drag(id,x,y){
+ if(AimPad.active?.id===id){AimPad.move(id,x,y);return}
  if(id!==joy.id)return;
  const touch=point(x,y);
  const dx=touch.x-joy.cx,dy=touch.y-joy.cy,d=Math.max(.01,Math.hypot(dx,dy)),a=Math.max(0,Math.min(1,(d/joy.r-.16)/.84));
@@ -1008,7 +1247,14 @@ function drag(id,x,y){
  stickBtn.firstElementChild.style.transform='translate('+joy.x*joy.r+'px,'+joy.y*joy.r+'px)';
  if(me&&(active!==(a>.075)||turn||clock()-lastMove>(room&&room.relay?85:28))){lastMove=clock();sendInput()}
 }
-function up(id){
+function up(id,x,y,commit){
+ const a=AimPad.active;
+ if(a&&a.id===id){
+  if(commit)AimPad.move(id,x,y);
+  cancelAim();
+  if(commit&&!a.cancelled&&$('#overlay').hidden)press(a.k,a.vector);
+  return
+ }
  if(id===joy.id)stopStick();
  else if(fingers.has(id)){const k=fingers.get(id);fingers.delete(id);if(!held(k))$('#moves button[data-attack="'+k+'"]').classList.remove('pressed')}
  else return;
@@ -1016,22 +1262,26 @@ function up(id){
 }
 if(window.PointerEvent){
  surface.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
   if(down(e.pointerId,e.clientX,e.clientY,e.target)){
    e.preventDefault();try{e.target.setPointerCapture(e.pointerId)}catch{}
   }
  });
  window.addEventListener('pointermove',e=>drag(e.pointerId,e.clientX,e.clientY));
- for(const t of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(t,e=>up(e.pointerId),true)
+ for(const t of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(t,e=>up(e.pointerId,e.clientX,e.clientY,t==='pointerup'),true)
 }else{
  for(const t of ['touchstart','touchmove','touchend','touchcancel'])surface.addEventListener(t,e=>{
   for(const f of e.changedTouches){
    if(t==='touchstart'){if(down(f.identifier,f.clientX,f.clientY,f.target))e.preventDefault()}
-   else if(t==='touchmove')drag(f.identifier,f.clientX,f.clientY);else up(f.identifier)
+   else if(t==='touchmove')drag(f.identifier,f.clientX,f.clientY);else up(f.identifier,f.clientX,f.clientY,t==='touchend')
   }
  },{passive:false})
+ surface.addEventListener('mousedown',e=>{if(e.button===0&&down('mouse',e.clientX,e.clientY,e.target))e.preventDefault()});
+ window.addEventListener('mousemove',e=>drag('mouse',e.clientX,e.clientY));
+ window.addEventListener('mouseup',e=>up('mouse',e.clientX,e.clientY,e.button===0))
 }
 window.addEventListener('keydown',e=>{
- if(mode!=='match'||!game.p[me].hp||!$('#overlay').hidden||e.ctrlKey||e.metaKey)return;
+ if(mode!=='match'||didEnd||paused||game.win!==-1||!game.p[me].hp||!$('#overlay').hidden||e.ctrlKey||e.metaKey)return;
  const k=keyList.indexOf(e.code);
  if(k>=0||e.code.startsWith('Arrow'))e.preventDefault();
  if(e.repeat||physical.has(e.code))return;
@@ -1058,6 +1308,7 @@ function setupHUD(){
  moveEls=$$('#moves [data-attack]').map(el=>{
   const k=Number(el.dataset.attack);
   if(k===JUMP)el.setAttribute('aria-keyshortcuts','Space');
+  if(Fight.canAim(game.p[me],k))el.setAttribute('aria-description','点按向前施放，按住拖动瞄准，松手施放');
   return {el,k,num:el.querySelector('strong'),mask:el.querySelector('em'),cd:actions[k].cd}
  });
  $('#moves').classList.toggle('puffer',hero===0);
@@ -1102,8 +1353,11 @@ function draw(){
  if(!game)return;
  const s=game,m=s.p[me];
  updateFeedback(m);
- const rivals=paintArena(ctx,visualFrame(s),imgs,me,s.t)||[];
- const inView=p=>Fight.inView(s,me,p),hasTarget=Fight.hasTarget(s,me);
+ if(AimPad.active&&(m.jumping||!m.hp||s.win!==-1||paused||didEnd))cancelAim();
+ const rendered=visualFrame(s),a=AimPad.active,self=rendered.p[me];
+ const preview=a&&!a.cancelled?{...Fight.aimPoint(self,a.k,skillAim(self,a.k,a.vector)),k:a.k}:null;
+ const rivals=paintArena(ctx,rendered,imgs,me,s.t,preview)||[];
+ const inView=p=>Fight.inView(s,me,p);
  const bound=m.bind>0,opposite=s.p.find((p,i)=>i%2!==me%2&&p.bind>0&&inView(p)),notice=$('#bindNotice');
  notice.hidden=didEnd||paused||!m.hp||(!bound&&(!opposite||m.blind>0));
  if(!notice.hidden){
@@ -1119,8 +1373,6 @@ function draw(){
  arena.classList.toggle('watching',out);$('#spectate').hidden=!out||paused;
  if(out&&!paused)txt($('#spectate'),'正在观战　'+(Fight.camera(s,me).seat+1)+'P');
  const guidance=$('#hint');
- const canPull=m.hero===2&&Fight.hasTarget(s,me,1);
- if((hasTarget&&hintKind==='range')||(canPull&&hintKind==='pull'))guidance.hidden=true;
  for(let i=0;i<s.p.length;i++){
   const p=s.p[i],b=barEls[i];
   b.num.closest('.hp').classList.toggle('out',p.hp<=0);
@@ -1145,19 +1397,12 @@ function draw(){
   });
   b.el.classList.toggle('seeThrough',overlaps);
   const jump=b.k===JUMP;
-  const left=jump?0:m.cd[b.k],usable=jump?Fight.canJump(m)&&!s.count&&!paused&&!didEnd:
+  const left=jump?0:self.cd[b.k],usable=jump?Fight.canJump(m)&&!s.count&&!paused&&!didEnd:
    !m.jumping&&(b.k===5?Fight.canSub(m):!blockedByHit(m,b.k));
   if(jump){
    b.el.classList.toggle('airborne',!!m.jumping);
    const unavailable=String(!usable);
    if(b.el.getAttribute('aria-disabled')!==unavailable)b.el.setAttribute('aria-disabled',unavailable)
-  }
-  const pull=hero===2&&b.k===1;
-  const outside=pull?!canPull:!jump&&!hasTarget&&Fight.needsTarget(hero,b.k);
-  const dimmed=outside&&!left&&!didEnd&&usable;
-  if(dimmed!==b.el.classList.contains('outOfReach')){
-   b.el.classList.toggle('outOfReach',dimmed);
-   if(dimmed)b.el.setAttribute('aria-description',pull?'靠近对手后可用':'对手进入视野后可用');else b.el.removeAttribute('aria-description')
   }
   const cd=left>0&&b.k>0;
   if(b.k===6||b.k>=1&&b.k<=3)b.el.classList.toggle('delayed',s.fx.some(v=>v.type==='delay'&&v.target===me));
@@ -1175,18 +1420,19 @@ function draw(){
  linkInfo.classList.toggle('lag',rtt>=160);
  const n=Math.ceil(s.count);if(n!==oldTimer){if(!n)sound('charge');else sound('ok');oldTimer=n}
  const tip=didEnd?s.time<=0?'时间到':'K.O.':paused?holdReason||'等待重连':n?String(n):s.t<3.48?'开战！':'';
- if(oldTimer===0&&s.t>=3.48&&s.t<4.96&&!didEnd&&!paused&&!hasTarget&&m.hp>0&&!m.blind&&guidance.hidden){
-  hintKind='start';txt(guidance,me%2?'←　向左接近对手':'向右接近对手　→');guidance.hidden=false
+ const opening=oldTimer===0&&s.t>=3.48&&s.t<5.42&&!didEnd&&!paused&&!a&&m.hp>0&&!Fight.locked(m)&&!m.swing;
+ if(opening&&guidance.hidden){
+  hintKind='start';txt(guidance,me%2?'←　拖动技能瞄准，可盲射':'拖动技能瞄准，可盲射　→');guidance.hidden=false
  }
- if(hintKind==='start'){
-  if(s.t>=4.96||didEnd||paused||hasTarget||!m.hp||m.blind)guidance.hidden=true
- }
+ if(hintKind==='start'&&!opening)guidance.hidden=true;
  const el=$('#callout');el.hidden=!tip;txt(el,tip);el.classList.toggle('pause',paused)
 }
 function sampleInput(){
  const input=control();
  input.dash=tap.dash;input.wind=tap.wind;
+ input.aim=tap.aim;input.aims=tap.aims;
  for(let k=0;k<tap.hit.length;k++)input.hit[k]=input.hit[k]||tap.hit[k];
+ tap.aim=tap.aims=undefined;
  return input
 }
 function blocked(now){
@@ -1202,7 +1448,10 @@ function simulate(dt,now){
  if(!game||didEnd)return;
  const reason=blocked(now);
  if(!me)holdReason=reason;
- if(!!reason!==paused){paused=!!reason;clearPrediction();releaseAll();stepLeft=0}
+ if(!!reason!==paused){
+  paused=!!reason;clearPrediction();releaseAll();stepLeft=0;
+  if(paused&&!me)peers.forEach((peer,i)=>{if(peer){inputs[i]=zero();peer.taps.fill(false)}})
+ }
  if(paused)return;
  stepLeft+=Math.min(.2,dt);
  let guard=0;
@@ -1210,22 +1459,24 @@ function simulate(dt,now){
   stepLeft-=1/60;
   if(me&&now-lastView>Math.min(330,(room.relay?235:155)+jitter*3))continue;
   const input=sampleInput();
+  if(me)input.hit.fill(false,0,4);
   const frameInputs=inputs.slice();frameInputs[me]=input;
   if(!me)peers.forEach((peer,i)=>{
    if(!peer)return;
    const a=inputs[i];
    if(peer.lastInputAt&&now-peer.lastInputAt>(room.relay?600:365)){
-    a.x=a.y=0;a.hit[0]=false;peer.taps.fill(false)
+    a.x=a.y=0;a.hit[0]=false;peer.taps.fill(false);a.aim=a.aims=undefined
    }
    if(peer.applied!==peer.lastInput){peer.applied=peer.lastInput;peer.usedAt=game.t}
    peer.jumpAck=peer.seen[JUMP];
    const p=game.p[i],hit=a.hit.map((v,k)=>v||peer.taps[k]);
    if(p.jumping)hit.fill(false);
    else if(hit[JUMP]&&Fight.canJump(p))hit.fill(false,0,JUMP);
-   frameInputs[i]={x:a.x,y:a.y,dash:a.dash,wind:a.wind,hit};
+   frameInputs[i]={x:a.x,y:a.y,dash:a.dash,wind:a.wind,hit,aim:a.aim,aims:a.aims};
+   a.aim=a.aims=undefined;
    peer.taps.fill(false)
   });
-  Fight.step(game,frameInputs,1/60);
+  Fight.step(game,frameInputs,1/60,me!==0);
   if(me)settleMotion();
   tap.hit.fill(false);
   if(game.win!==-1){
@@ -1264,7 +1515,7 @@ setInterval(()=>{
   if(now-started>8000&&now-alive<25)updateRoom();
   if(!me)tryStart();return
  }
- const rate=room.relay?125:me||size===2?46:60;
+ const rate=me&&now<urgentUntil?(room.relay?65:25):room.relay?125:me||size===2?46:60;
  if(now-sentAt>(didEnd?420:rate)){if(!me)sendFrame();else if(!didEnd)sendInput()}
 },16);
 // Practice shares the arena and simulation with a duel. Only the second input,

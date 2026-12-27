@@ -137,7 +137,7 @@
     [[-57,72],[-50,85],[-9],[-63,80],[-66,84],[-56,70]]
   ];
   const shadeCache=new WeakMap();
-  window.paintArena=function(c,s,images,me,now){
+  window.paintArena=function(c,s,images,me,now,preview){
     const t=Number.isFinite(now)?now:s.t||0, canvas=c.canvas;
     const view=Fight.camera(s,me),focus=view.x,edgeL=view.left,edgeR=view.right;
     const visible=p=>!!p&&p.x>=edgeL&&p.x<=edgeR;
@@ -145,13 +145,15 @@
     // Keep actor-bound feedback attached to visible actors only.
     const fx=(s.fx||[]).filter(v=>{
       switch(v.type){
-        case 'aim':case 'trace':return visible(s.p[v.owner])||visible({x:v.sx});
+        case 'aim':case 'trace':return Math.max(v.sx,v.x)>=edgeL&&Math.min(v.sx,v.x)<=edgeR;
         case 'warnBolt':case 'warnPot':case 'warnFormula':case 'formula':case 'pot':
         case 'bolt':case 'burst':case 'wukong':case 'nezha':case 'houyi':
           return v.x+(v.r||130)>=edgeL&&v.x-(v.r||130)<=edgeR;
-        case 'cap':case 'cable':case 'cablePull':case 'pull':
+        case 'cap':return visible(v);
+        case 'cable':return visible(v)||visible(s.p[v.owner]);
+        case 'cablePull':case 'pull':
           return !!s.p[v.target]&&visible(s.p[v.owner])&&visible(s.p[v.target]);
-        case 'bind':return s.p[v.target]?.bind>0&&visible(s.p[v.target]);
+        case 'bind':return visible(s.p[v.owner])||visible(s.p[v.target]);
         case 'delay':return visible(s.p[v.target]);
         case 'warnBell':case 'bellImpact':return visible(s.p[v.owner]);
         default:return visible(v)
@@ -175,7 +177,7 @@
     for(let i=0;i<s.p.length;i++)if(visible(s.p[i])&&(!group||s.p[i].hp>0))order.push(i);
     order.sort((i,j)=>s.p[i].z-s.p[j].z);
     const depth=bounds.depth||64,deck=ground-depth-33;
-    const lock=group&&s.p[me]?.hp>0?s.p[me].target:-1;
+    const lock=-1;
     const inView=(x,pad)=>clamp(x,edgeL+pad*stretch,edgeR-pad*stretch);
     const delta=(p)=>p.swing>0&&p.dur?clamp(1-p.swing/p.dur):1;
     const flying=p=>p.air>0||p.vy>0;
@@ -484,8 +486,30 @@
       c.scale(k,k);c.rotate(p.face*(-.06+.22*pop));
       whiteCap();c.restore()
     }
+    // This overlay lives only on the aiming player's canvas, never in a snapshot.
+    function drawAim(a,p){
+      if(!a||!p||!p.hp||p.blind)return;
+      const x=p.x,y=ground+p.z,u=a.x,v=ground+a.z,r=a.r;
+      const color=['#62eaff','#ffb04d','#cd9bff','#ff7873','#67ffae','#ffd66d'][p.hero];
+      c.save();c.lineJoin='round';
+      if(a.kind==='area'){
+        oval(u,v,r,r*.47,color+'32',color,3);
+        oval(u,v,r*.84,r*.395,null,white,1.4);
+        poly([u-13,v,u+13,v],null,white,3,false);
+        poly([u,v-12,u,v+12],null,white,3,false)
+      }else{
+        poly([x,y-r,u,v-r,u,v+r,x,y+r],color+'28',color,2);
+      }
+      c.setLineDash([13,8]);
+      poly([x,y,u,v],null,white,2.5,false);c.setLineDash([]);
+      const px=clamp(u,edgeL+34,edgeR-34),py=y+(v-y)*(px-x)/(u-x||1);
+      c.translate(px,py);c.rotate(Math.atan2(v-y,u-x));
+      poly([-19,-11,3,0,-19,11,-12,0],white,ink,1.8);
+      c.restore();
+      if(a.kind==='area'&&!visible(a))type('屏外 '+Math.round(Math.abs(u-x)),px-a.face*52,py-23,18,color,ink)
+    }
     function flyingCap(v){
-      const u=clamp(1-v.life/v.max),end=s.p[v.target]||s.p[v.owner^1];
+      const u=clamp(1-v.life/v.max),end={x:v.tx,z:v.tz};
       const sx=v.sx+size*.42*stretch*v.face;
       const arc=q=>[sx+(end.x-sx)*q,ground+v.sz+(end.z-v.sz-(end.air||0))*q-size*(.63+.37*q)-414*q*(1-q)];
       const [x,y]=arc(u);
@@ -547,7 +571,7 @@
       c.restore()
     }
     function bindFlash(v){
-      const q=clamp(1-v.life/v.max),d=s.p[v.target]||s.p[v.owner^1];
+      const q=clamp(1-v.life/v.max),d=v.quest?{x:v.tx,z:v.tz}:s.p[v.target];
       if(!d)return;
       const gap=calm?0:67*(1-clamp(q*2.6))**2;
       c.save();c.translate(d.x,ground+d.z-(d.air||0)-84);c.scale(stretch,1);
@@ -603,10 +627,10 @@
         }
       }else if(v.type==='nezha'&&age<.3){
         c.save();c.globalAlpha=clamp((.3-age)*8);
-        const y=ground+v.tz;
-        poly([v.sx,y-37,v.tx,y-37,v.tx,y+37,v.sx,y+37],'#ff422539');
+        const y=ground+v.tz,start=ground+v.sz;
+        poly([v.sx,start-37,v.tx,y-37,v.tx,y+37,v.sx,start+37],'#ff422539');
         c.setLineDash([23,11]);
-        for(const d of [-37,37])poly([v.sx,y+d,v.tx,y+d],null,'#ff9477',3,false);
+        for(const d of [-37,37])poly([v.sx,start+d,v.tx,y+d],null,'#ff9477',3,false);
         c.restore()
       }
     }
@@ -1164,7 +1188,16 @@
       }
       const alpha=p.inv>0?.72:1;
       const run=(gait.walk||gait.jump)&&!p.coat&&window.StrideArt?.draw(c,p.hero,gait.k,x,y+gait.liftHeel,gait.height,p.face,gait.tilt,alpha,stretch);
-      const art=frame>=0&&window.CombatArt?.draw(c,p.hero,frame,x,y+dy,size,p.face,lean,alpha,stretch);
+      let key=-1;
+      if(!run&&p.hp>0&&!flying(p)&&!Fight.locked(p)){
+        if(attack)key=Motion27.select(p.hero,act,age,p.dur,p.combo,move?.at);
+        else if(p.hero===5&&!p.moving){
+          const seal=fx.find(v=>v.type==='bind'&&v.owner===i);
+          if(seal)key=Motion27.select(5,'bind',seal.max-seal.life,seal.max)
+        }
+      }
+      const active=key>=0&&Motion27.draw(c,p.hero,key,x,y+dy,size,p.face,lean,alpha,stretch);
+      const art=active||frame>=0&&window.CombatArt?.draw(c,p.hero,frame,x,y+dy,size,p.face,lean,alpha,stretch);
       if(act==='vortex'){
         cyclone(x,y,a,false);
         const spin=Math.cos(5*TAU*a);
@@ -1174,7 +1207,7 @@
       }else if(!art&&!run)avatar(p,x,y+dy,pose,lean,alpha,c,gait.height,
         gait.absorb?stretch*(1+.024*gait.absorb)*size/gait.height:stretch);
       if(p.blind>0&&p.hp>0)wornCap(p,x,run?y+gait.liftHeel:y+dy+(gait.absorb?size-gait.height:0),pose,run?gait.tilt:lean,
-        run?gait.head:art?crowns[p.hero][frame]:null);
+        run?gait.head:art&&frame>=0?crowns[p.hero][frame]:null);
       if(move&&act==='card')rangedHand(act,age,dir,x,y+dy,size,lean,pose,p.combo,art);
       else if(move&&frame>=0&&frame<=5)basicLight(p,move,x,y+dy,lean,age,art,frame===5);
       else if(attack&&(act==='shot'||act==='orb'))rangedHand(act,age,dir,x,y+dy,size,lean,pose);
@@ -1435,18 +1468,20 @@
     }
     // The marked strip is the locked depth, even when the defender moves away.
     function sightLane(v,end=v.face>0?bounds.max:bounds.min){
-      const y=ground+v.z, x=v.sx, r=v.rz||v.r;
+      const y=ground+v.sz, x=v.sx, r=v.rz||v.r;
+      end=v.x??end;
+      const yy=ground+v.z;
       c.save();c.globalAlpha=.48+.41*clamp(1-v.life/v.max);
       const g=c.createLinearGradient(x,0,end,0);
       g.addColorStop(0,'#ff3d3100');g.addColorStop(.23,'#ff321d3b');g.addColorStop(1,'#ff263a57');
-      c.fillStyle=g;c.fillRect(x,y-r,end-x,2*r);
+      poly([x,y-r,end,yy-r,end,yy+r,x,y+r],g);
       c.setLineDash([15,12]);
-      for(const sign of [-1,1])poly([x,y+r*sign,end,y+r*sign],null,'#ff9892',2,false);
+      for(const sign of [-1,1])poly([x,y+r*sign,end,yy+r*sign],null,'#ff9892',2,false);
       c.restore()
     }
-    function rifle(v,defender=s.p[v.target]||s.p[v.owner^1]){
+    function rifle(v){
       const aim=v.type==='aim',q=clamp(1-v.life/v.max),d=v.face;
-      const tx=aim&&defender&&(defender.x-v.sx)*d>0?defender.x:v.x;
+      const tx=v.x;
       const x=v.sx+size*stretch*.693*d,y=ground+v.sz-size*.650,ty=ground+v.z-size*.60;
       const gold='#ffae29', red='#ff2b36';
       c.save();
@@ -1650,9 +1685,10 @@
     rooftop();
     c.translate(640,floorY);c.scale(zoom,1);c.translate(-focus,-ground);
     court();
-    for(const v of fx)if(v.type==='aim')sightLane(v,clamp(v.sx+v.face*view.halfWidth,bounds.min,bounds.max));else if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot'||v.type==='warnFormula'||v.type==='formula')field(v);
+    for(const v of fx)if(v.type==='aim')sightLane(v);else if(v.type==='warnPot'||v.type==='warnBolt'||v.type==='warnBell'||v.type==='pot'||v.type==='warnFormula'||v.type==='formula')field(v);
     for(const v of fx)if(v.type==='nezha'||v.type==='wukong')spiritFloor(v);
     for(const i of order)shadow(s.p[i],i);
+    drawAim(preview,s.p[me]);
     for(const v of fx)if(v.type==='houyi'||v.type==='nezha'||v.type==='wukong')summon(v);
     for(const i of order)if(s.p[i].bind>0&&s.p[i].hp>0)bindRing(s.p[i]);
     for(const i of order)fighter(s.p[i],i);
@@ -1668,11 +1704,17 @@
         cableLine(s.p[v.owner],v.type==='cable'?v:s.p[v.target]||s.p[v.owner^1],v.face,v.max-v.life,v.type==='cablePull')
       }
       else if(v.type==='aim'||v.type==='trace'){
-        const q=s.p[v.target],x=clamp(v.x,v.sx-view.halfWidth,v.sx+view.halfWidth);
-        rifle({...v,x},visible(q)&&Fight.inView(s,v.owner,q)?q:null)
+        const x=visible(s.p[v.owner])&&v.type==='aim'?clamp(v.x,edgeL+60,edgeR-60):v.x;
+        rifle({...v,x,z:v.sz+(x-v.sx)*v.face*v.slope})
       }
       else if(v.type==='cap')flyingCap(v);
-      else if(v.type==='bind')bindFlash(v);
+      else if(v.type==='bind'){
+        const to=s.p[v.target]||v;
+        c.save();c.globalAlpha=clamp(v.life/v.max*2);
+        poly([v.sx,ground+v.sz-100,to.x,ground+to.z-100],null,'#ff55c5af',5,false);
+        c.restore();
+        if(to.bind&&visible(to))bindFlash(v)
+      }
       else if(v.type==='wukong'&&v.n)staffImpact(v);
       else effect(v)
     }
