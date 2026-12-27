@@ -417,7 +417,7 @@ $('.roster').onclick=e=>{
 };
 const readCode=v=>v.trim().toUpperCase().replace(/[\s-]/g,'');
 const valid=c=>/^[DR][23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/.test(c);
-function invite(){return location.origin+location.pathname+'?v=25#'+room.code}
+function invite(){return location.origin+location.pathname+'?v=26#'+room.code}
 function showQR(){
  const qr=qrcode(0,'M');qr.addData(invite());qr.make();
  modal('<h3>邀请好友</h3><div id="square">'+qr.createSvgTag(5,20)+'</div><p>房间码　<b>'+room.code+'</b></p><div class="buttons">'+action('close','关闭')+action('copy','复制邀请',true)+'</div>')
