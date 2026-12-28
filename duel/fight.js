@@ -622,11 +622,11 @@
     }
     if(a==='rush'&&!p.mark&&t>=.075&&t<.36){
       advance(p,dt*1550);
-      contact(s,i,hits,130,32,29,{dmg:46,stun:.36,force:1320,lift:595});
+      contact(s,i,hits,130,32,29,{lunge:true,dmg:46,stun:.36,force:1320,lift:595});
     }
     if(a==='drive'&&!p.mark&&t>=.066&&t<.29){
       advance(p,dt*1320);
-      contact(s,i,hits,135,32,20,{dmg:39,stun:.35,force:260});
+      contact(s,i,hits,135,32,20,{lunge:true,dmg:39,stun:.35,force:260});
     }
     if(a==='backstep'){
       p.x=bounded(p.x-p.face*(backstepAt(t+dt)-backstepAt(t)));
@@ -638,7 +638,7 @@
     }
     if(a==='dashPalm'&&!p.mark&&t>=.08&&t<.30-1e-7){
       advance(p,dt*1520);
-      contact(s,i,hits,151,32,20,{dmg:42,stun:.28,force:790,lift:550});
+      contact(s,i,hits,151,32,20,{lunge:true,dmg:42,stun:.28,force:790,lift:550});
     }
   }
   function fly(s,dt,hits){
@@ -696,7 +696,7 @@
       }
       if(e.type==='wukong'&&!e.n&&age>=.75-1e-7){
         e.n=1;
-        area(s,hits,i,e,e.r,{dmg:88,stun:.41,force:860,lift:790,direction:e.face});
+        area(s,hits,i,e,e.r,{crush:true,dmg:88,stun:.41,force:860,lift:790,direction:e.face});
       }
       if(e.type==='aim'){
         const p=s.p[i];
@@ -748,12 +748,12 @@
         if(!e.life){
           e.type='bellImpact';e.life=e.max=.43;
           s.shots=s.shots.filter(a=>ally(a.owner,i)||gap(e,a)>e.r);
-          area(s,hits,i,e,e.r,{dmg:91,stun:.36,force:650,lift:785});
+          area(s,hits,i,e,e.r,{crush:true,dmg:91,stun:.36,force:650,lift:785});
         }
       }
       if(!e.life&&e.type==='warnBolt'){
         e.type='bolt';e.life=e.max=.39;
-        area(s,hits,i,e,e.r,{dmg:82,stun:.44,force:520,lift:765});
+        area(s,hits,i,e,e.r,{crush:true,dmg:82,stun:.44,force:520,lift:765});
       }
       if(!e.life&&e.type==='warnPot'){
         e.type='pot';e.life=e.max=1.65;e.tick=0;
@@ -813,7 +813,13 @@
         const before=q.hp;
         q.hp=Math.max(0,Math.round((before-dmg)*10)/10);q.flash=.12;q.escape=.55;
         q.striker=i;
-        effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10,target);
+        const impact=effect(s,'hit',i,q,.48,0,Math.round(dmg*10)/10,target);
+        // Record contact before any displacement. Graphics never feed back into the simulation.
+        impact.id=s.hitSerial=(s.hitSerial||0)+1;
+        impact.face=h.direction||Math.sign(q.x-p.x)||p.face;
+        impact.style=armored||q.safe?'armor':h.pull?'pull':h.slam||h.crush?'slam':
+          h.lift?'launch':h.dmg>=28||!q.hp?'heavy':'tap';
+        if(h.melee||h.lunge)impact.m=1;
         // Accumulate actual HP lost across all attackers and skills. Damage
         // taken during protection cannot build up another protection window.
         if(!q.safe){
@@ -896,7 +902,7 @@
     p.hp=0;p.moving=false;p.blind=p.bind=p.stun=p.coat=p.inv=p.armor=p.speed=p.hits=p.link=p.v=0;
     ground(p);p.safe=p.flash=p.stride=p.walkZ=0;p.held=false;
     s.shots=s.shots.filter(a=>a.owner!==i);
-    s.fx=s.fx.filter(e=>e.owner!==i&&(e.target!==i||e.type!=='cap'&&e.type!=='cable'));
+    s.fx=s.fx.filter(e=>e.type==='hit'||e.owner!==i&&(e.target!==i||e.type!=='cap'&&e.type!=='cable'));
   }
   function settle(s){
     const totals=[0,0];

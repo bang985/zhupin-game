@@ -184,6 +184,7 @@
     const jumping=p=>!!p.jumping&&p.hp>0&&flying(p);
     const lift=p=>Math.min(p.air||0,floorY+p.z-.8*size-90);
     const statusOf=p=>p.bind>0?'定身':jumping(p)?'跳跃':flying(p)?'浮空':p.blind>0?'僵直':p.stun>0?'硬直':p.armor>0?'霸体':p.safe>0?'保护':p.speed>0?'疾风':'';
+    const contacts=fx.filter(v=>v.type==='hit').map(v=>v.age==null?{...v,age:v.max-v.life,style:v.style||(v.n>=28?'heavy':'tap')}:v);
     const landing=i=>fx.find(v=>v.type==='land'&&v.owner===i);
     function aboveHead(p,i){
       const land=landing(i);
@@ -1005,25 +1006,6 @@
       }
       c.restore()
     }
-    function rangedHit(v){
-      const shot=v.type==='shotHit',a=clamp(v.life/v.max),q=1-a;
-      const card=v.type==='cardHit';
-      const tint=card?'#f02447':shot?'#ffac2a':'#00f783',spark=card?gold:shot?'#ffed79':'#baff89';
-      c.save();c.translate(v.x,ground+v.z-(v.air||0)-size*(card?.67:shot?.65:.625));c.scale(stretch,1);
-      c.globalAlpha=clamp(2*a);halo(0,0,94*a,tint);
-      if(!shot&&!card)emeraldRing(29+51*(1-a*a),q*2);
-      for(let j=0;j<10;j++){
-        const theta=j*TAU/10+.23,dx=Math.cos(theta),dy=Math.sin(theta);
-        const r=(j%2?98:69)*(1-a*a),len=(shot?37:25)*a+6;
-        poly([dx*r,dy*r,dx*(r-len)+4*dy,dy*(r-len)-4*dx,dx*(r-len)-4*dy,dy*(r-len)+4*dx],j%2?tint:spark);
-        if(card){
-          const x=dx*(r+7),y=dy*(r+7),s=a*11;
-          poly([x-s*.62,y,x,y-s,x+s*.62,y,x,y+s],j%2?gold:tint,white,1.7)
-        }else if(!shot)star(dx*(r+7),dy*(r+7)-q*29,8*a,4,white,q)
-      }
-      star(0,0,68*a*a,shot?7:5,tint,q);
-      star(0,0,42*a*a,shot?6:4,white,q-.31);c.restore()
-    }
     function cablePosition(o,x,z,u){
       const a=calm?0:(1-clamp(u))**2;
       return {...o,x:o.x+(x-o.x)*a,z:o.z+(z-o.z)*a}
@@ -1072,7 +1054,17 @@
       const a=delta(p),act=gait.walk||gait.jump?'':p.act,dir=p.face,y=ground+gait.z-lift(p);
       const charge=(act==='rush'||act==='drive'||act==='dashPalm')&&a<.91, attack=act&&act!=='hurt'&&p.swing>0;
       const move=attack&&(act==='punch'||act==='shot'||act==='orb'||act==='card')&&Fight.strikes?.[p.hero]?.[p.combo-1];
-      const land=landing(i),age=p.dur-p.swing;
+      const land=landing(i);
+      let age=p.dur-p.swing;
+      // Hold the strike pose for a few visual frames only. Input and collision time keep flowing.
+      if(!calm&&(act==='punch'&&move||charge)){
+        const strike=contacts.find(v=>v.m&&v.owner===i&&v.age<.125);
+        const start=move?move.at:0;
+        if(strike&&age>=start){
+          const hold=strike.style==='tap'?.033:.052;
+          age-=Math.min(age-start,hold,strike.age)*clamp((.125-strike.age)/(.125-hold))
+        }
+      }
       let lean=0, pose=0, dx=0,dy=0,frame=-1;
       if(p.hp<=0){lean=-dir*1.21;dy=-8}
       else if(gait.jump){
@@ -1156,6 +1148,17 @@
         pose=5
       }else{
         pose=gait.pose;lean=gait.lean;dy=gait.dy
+      }
+      if(!calm&&p.hp>0&&!gait.jump&&!p.inv&&!p.safe&&!p.armor&&!p.coat&&(frame===7||frame===6)){
+        const blow=contacts.find(v=>v.target===i&&v.age<.15&&v.style!=='armor');
+        if(blow){
+          const dirHit=blow.face*(blow.style==='pull'?-1:1),light=blow.style==='tap';
+          const u=clamp(1-blow.age/.15),power=(light?.6:1)*u;
+          if(blow.age<(light?.029:.048))frame=6;
+          lean=lean*(1-u)+dirHit*power*.172;
+          dx=dx*(1-u)+dirHit*power*6;
+          if(blow.style==='slam')dy+=power*8
+        }
       }
       const x=gait.x+dx*stretch;
       if(land||flying(p))reaction(p,x,y,land);
@@ -1445,10 +1448,9 @@
     }
     function slamFloor(v){
       const p=s.p[v.owner];
-      const foes=s.p.filter((o,i)=>i%2!==v.owner%2&&o.hp>0&&visible(o)&&Math.abs(o.x-v.x)<=view.halfWidth);
       const a=clamp(v.life/v.max),u=1-a*a,spot=p.x+105*stretch*v.face;
       c.save();c.translate(spot,ground+p.z);c.globalAlpha=clamp(a*3);
-      const dist=view.halfWidth+105*stretch;
+      const dist=v.r;
       for(const k of [1,.74]){
         const r=dist*k*u;
         oval(0,0,r,86*u*k,null,'#8839e1ad',32*a+1);
@@ -1464,7 +1466,6 @@
         star(dx*r,dy*r-48*Math.sin(u*Math.PI),14*a,4,white,u)
       }
       star(0,-15,83*a,9,violet,u);star(0,-15,54*a,6,white,u*.45);c.restore();
-      for(const q of foes)oval(q.x,ground+q.z-32,141*u*stretch,64*u,null,'#d9aaff',11*a+1)
     }
     // The marked strip is the locked depth, even when the defender moves away.
     function sightLane(v,end=v.face>0?bounds.max:bounds.min){
@@ -1554,8 +1555,7 @@
       }
     }
     function effect(v){
-      if(v.type==='shotHit'||v.type==='orbHit'||v.type==='cardHit'){rangedHit(v);return}
-      if(v.type==='land')return;
+      if(v.type==='land'||v.type==='hit'||v.type==='shotHit'||v.type==='orbHit'||v.type==='cardHit')return;
       const r=v.r||130,a=clamp(v.life/v.max),q=1-a,owner=s.p[v.owner];
       c.save();c.translate(v.x,ground+v.z);c.globalAlpha=clamp(a*2.6);
       if(v.type==='formula'){
@@ -1563,10 +1563,11 @@
       }else if(v.type==='bellImpact'){
         c.restore();slamFloor(v);return
       }else if(v.type==='bolt'){
-        const line=[0,0],jig=Math.floor(q*6);
+        const line=[0,0],jig=calm?0:Math.floor(q*6);
         for(let j=1;j<=14;j++)line.push(37*Math.sin(j*36+jig*9)+(j%3===0?32:-9),-43*j);
-        poly(line,null,'#537bff74',76*a+10,false);poly(line,null,cyan,33*a+8,false);poly(line,null,white,15*a+2,false);
-        for(let j=0;j<5;j++)star(Math.cos(j*11)*r*.67,-23-18*(j%3),58*a,6,'#eeffff',j+q);
+        c.globalAlpha*=calm?.4:.86;
+        poly(line,null,'#537bff74',54*a+6,false);poly(line,null,cyan,20*a+4,false);poly(line,null,white,7*a+1,false);
+        if(!calm)for(let j=0;j<4;j++)star(Math.cos(j*11)*r*.67,-22-14*(j%3),26*a,4,'#eeffff',j+q);
         oval(0,0,r*(1-a*a),r*.42*(1-a*a),null,cyan,13*a+3)
       }else if(v.type==='burst'){
         for(let j=-5;j<=5;j++){
@@ -1574,19 +1575,6 @@
           poly([x-26,0,x*1.4,-h,x+24,0],j%2?'#ff4221':'#ff9610');
           poly([x-15,0,x*1.28,-h*.62,x+18,0],lemon);
           oval(x*1.48,-h*1.4,5,9,'#fff8ad')
-        }
-      }else if(v.type==='hit'){
-        c.translate(0,-105-lift(v));c.scale(stretch,1);
-        const range=clamp((v.n||10)*1.3+43,47,101),impact=clamp(1-q*2);
-        if(impact>0){
-          const magic=owner&&owner.hero===4;
-          star(0,0,range*impact,10,impactColors[owner.hero]||hot,q);
-          star(0,0,range*.82*impact,8,magic?'#adff8d':lemon,-q);
-          star(0,0,range*.65*impact,6,white,.22);
-          for(let j=0;j<7;j++){
-            const angle=j*.898+v.x,dx=Math.cos(angle),dy=Math.sin(angle),l=range*(1+q);
-            poly([dx*l,dy*l,dx*l*.65+4*dy,dy*l*.65-4*dx,dx*l*.65-4*dy,dy*l*.65+4*dx],white)
-          }
         }
       }else if(v.type==='scatter'){
         for(let j=0;j<3;j++){
@@ -1651,12 +1639,25 @@
       type('技能冷却 +2秒',13,0,21,'#fff0a0',3);
       c.restore()
     }
+    function contact(v){
+      const flat=v.style==='slam',height=flat?68:103;
+      Impact31.draw(c,{x:v.x-(v.face||1)*(flat?0:v.style==='armor'?48:23)*stretch,
+        y:ground+v.z-lift(v)-height,stretch,face:v.face,hero:s.p[v.owner].hero,age:v.age,
+        style:v.style,dmg:v.n,floor:height/1.25},calm)
+    }
     function damage(v){
-      const a=clamp(v.life/v.max),q=1-a;
       if(!visible(s.p[v.target])||group&&v.target!==me&&v.owner!==me)return;
-      c.save();c.translate(inView(v.x+(v.face||1)*(45+44*q)*stretch,57),ground+v.z-lift(v)-149-92*q);
-      c.scale(stretch,1);c.transform(1,0,-.16,1,0,0);c.globalAlpha=clamp(a*3);
-      type(String(v.n),0,0,(v.n>=28?45:35)+19*clamp(1-q*4),v.n>=28?lemon:white,6);
+      const q=clamp(v.age/v.max),shield=v.style==='armor',heavy=!shield&&v.style!=='tap';
+      const drift=calm?0:1-(1-q)**2;
+      let sign=v.face||1;
+      if((sign>0?edgeR-v.x:v.x-edgeL)<170*stretch)sign=-sign;
+      const shift=(heavy?117:94)+44*drift;
+      const x=inView(v.x+sign*shift*stretch,64);
+      const y=Math.max(125+view.z,ground+v.z-lift(v)-166-103*drift+24*q*q);
+      c.save();c.translate(x,y);
+      c.scale(stretch,1);c.transform(1,0,-.14,1,0,0);c.globalAlpha=clamp((1-q)*3.6);
+      const pop=calm?0:clamp(1-Math.abs(q-.09)*5.1);
+      type(String(v.n),0,0,(heavy?45:34)+pop*(heavy?17:10),shield?'#b1efff':heavy?lemon:white,6);
       c.restore()
     }
     function combo(p,i){
@@ -1676,10 +1677,16 @@
     }
     c.save();c.lineJoin='round';c.lineCap='round';
     if(!calm){
-      let shake=0;
-      for(const v of fx)if((!group||v.owner===me||v.target===me)&&
-        (v.type==='hit'&&v.n>12||v.type==='bolt'||v.type==='bellImpact'))shake=Math.max(shake,clamp(1-(v.max-v.life)*7));
-      if(shake)c.translate(Math.sin(t*116)*shake*5,Math.cos(t*86)*shake*4)
+      // Never kick the camera on a telegraph, a whiff or a distant team fight.
+      let dx=0,dy=0;
+      for(const v of contacts){
+        if(v.age>=.135||v.style==='tap'||v.style==='armor'||group&&v.owner!==me&&v.target!==me)continue;
+        const u=v.age/.135,weight=(1-u)**2*Math.cos(9*u);
+        const x=weight*v.face*(v.style==='pull'?-4:v.style==='slam'?1.8:5);
+        const y=weight*(v.style==='slam'?7:v.style==='launch'?-4:-1.8);
+        if(Math.abs(x)+Math.abs(y)>Math.abs(dx)+Math.abs(dy)){dx=x;dy=y}
+      }
+      if(dx||dy)c.translate(dx*ratio,dy)
     }
     c.save();
     rooftop();
@@ -1718,8 +1725,10 @@
       else if(v.type==='wukong'&&v.n)staffImpact(v);
       else effect(v)
     }
+    for(const v of contacts)contact(v);
     if(!group)for(const i of order)tag(s.p[i],i);
-    for(const v of fx)if(v.type==='hit'&&v.n)damage(v);else if(v.type==='delay')delayed(v);
+    for(const v of contacts)if(v.n)damage(v);
+    for(const v of fx)if(v.type==='delay')delayed(v);
     c.restore();
     if(group){teamTags();if(s.p[me]?.hp>0)combo(s.p[me],me)}
     else for(const i of order)combo(s.p[i],i);
